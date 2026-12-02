@@ -3,6 +3,14 @@ title: Changelog
 description: Merchant documentation and API changes
 ---
 
+<Update label="2026-12-02" description="API change">
+  - [Error Codes](/en/API/error-codes): added 1023–1026 for HTTP 404 / 405 / 415 / 406; 3008 is still returned when the debit account cannot be classified; list queries no longer reject by day span
+  - [Response Parameters](/en/API/api-list/common/response-params): HTTP statuses updated; responses ignore `Accept` and always return JSON
+  - [Request Headers](/en/API/api-list/common/request-headers): timestamp must be within 30 seconds of server time (inclusive)
+  - [Cardholder Authentication Application](/en/API/api-list/cardholder/apply): merchant unique number maximum length is 64 characters
+  - List `page` allows 0 through 999: [Cardholder List](/en/API/api-list/cardholder/list), [Card List](/en/API/api-list/card/list), [Consumption List](/en/API/api-list/consume/list), [Transfer Flow](/en/API/api-list/account/transfer-list), [Reserve Fund Details](/en/API/api-list/account/reserve-fund-list), [Card Packages](/en/API/api-list/card/package-list), [Supported BINs](/en/API/api-list/card/support-bins)
+</Update>
+
 <Update label="2026-11-26" description="API change">
   - [Transaction Simulation Overview](/en/API/api-list/mock/overview): removed Simulate KYC Review
   - [Cardholder Authentication Application](/en/API/api-list/cardholder/apply): success response adds `status`; merchant unique number character set restricted

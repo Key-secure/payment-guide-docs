@@ -47,11 +47,11 @@ Queries the account transfer flow list (**credit extension mode only**).
 </ParamField>
 
 <ParamField body="end_time" type="string">
-  End time, optional (same format). When both times are sent, the interval must be ≤ 90 days.
+  End time, optional (same format). When both times are sent, the end time cannot be earlier than the start time.
 </ParamField>
 
 <ParamField body="page" type="number" default="0">
-  Query page number. Defaults to `0`.
+  Page number starting at 0 (0 is the first page). Defaults to `0`. Maximum is 999.
 </ParamField>
 
 <ParamField body="size" type="number" default="10">

@@ -7,13 +7,13 @@ title: 请求头参数
 | **字段名** | **描述** | **必填** | **说明** |
 | --- | --- | --- | --- |
 | Api-Key | apiKey（商户凭证，与 IP 白名单绑定） | 是* | 除获取 Token 外必填；获取 Token 仅需此项 |
-| Timestamp | Unix 时间戳（毫秒） | 是* | 无效时返回 **1005**，HTTP **400** |
+| Timestamp | Unix 时间戳（毫秒） | 是* | 与服务器相差超过 30 秒（含边界）或无法解析时返回 **1005**，HTTP **400** |
 | Access-Token | 登录标识 | 是* | 除获取 Token 外必填。缺失返回 **1006**，失效返回 **1007**，HTTP **401** |
 | Signature | 签名值 | 否 | **平台→商户回调**时使用 |
 | Sign-Version | 签名算法版本 | 否 | 默认 V1（回调时使用） |
 | Timezone | 时区 | 否 | 默认 UTC+8，影响列表查询时间边界 |
 | Language | 响应 `msg` 语言 | 否 | 如 `zh_CN` / `en_US`；影响错误码多语言 |
-| Content-Type | 请求内容类型 | 是 | 固定值：`application/json` |
+| Content-Type | 请求内容类型 | 是 | 固定值：`application/json`。其他类型返回 **1025**，HTTP **415** |
 
 ### 使用说明
 
@@ -25,7 +25,9 @@ title: 请求头参数
 #### 时间校验
 
 - `Timestamp` 必须为 **Unix 毫秒时间戳**（13 位数字）
-- 时间戳无法解析时返回 **1005**，HTTP **400**
+- 与服务器当前时间相差不得超过 **30 秒**（前后均可，含边界）
+- 超限或无法解析时返回 **1005**，HTTP **400**
+- 响应忽略请求头 `Accept`，固定返回 `application/json`
 
 #### IP 白名单
 
@@ -81,5 +83,9 @@ curl --request POST \
 | 1002 | Api-Key 不能为空 | Api-Key is required |
 | 1003 | IP 地址不正确 | IP address not allowed |
 | 1005 | 时间戳已失效 | Timestamp invalid or expired |
+| 1023 | 接口不存在 | API not found |
+| 1024 | 请求方法不支持 | HTTP method not allowed |
+| 1025 | 请求 Content-Type 不支持 | Content-Type not supported |
+| 1026 | 不支持请求的响应格式 | Response format not acceptable |
 | 1006 | Access-Token 不能为空 | Access-Token is required |
 | 1007 | Access-Token 已失效 | Access-Token invalid or expired |

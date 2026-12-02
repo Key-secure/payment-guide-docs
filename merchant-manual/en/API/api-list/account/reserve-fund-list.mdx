@@ -4,7 +4,7 @@ api: POST /open-api/v1/reserve/fund/transaction/list
 authMethod: none
 ---
 
-Queries the merchant reserve fund account balance details. The query window is at most 31 days.
+Queries the merchant reserve fund account balance details.
 
 ## Request Headers
 
@@ -35,7 +35,7 @@ Queries the merchant reserve fund account balance details. The query window is a
 </ParamField>
 
 <ParamField body="end_time" type="string">
-  End time, optional (same format). When both times are sent, the interval must be ≤ 31 days.
+  End time, optional (same format). When both times are sent, the end time cannot be earlier than the start time.
 </ParamField>
 
 <ParamField body="type" type="string">
@@ -43,7 +43,7 @@ Queries the merchant reserve fund account balance details. The query window is a
 </ParamField>
 
 <ParamField body="page" type="number" default="0">
-  Query page number, starting from `0`.
+  Page number starting at 0 (0 is the first page). Defaults to `0`. Maximum is 999.
 </ParamField>
 
 <ParamField body="size" type="number" default="10">

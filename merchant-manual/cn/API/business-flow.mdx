@@ -161,7 +161,7 @@ title: 业务流程说明
 | 接口 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
 | 备付金充值 | — | — | 目前没开放接口，需要手动在商户后台完成充值 |
-| 查询备付金余额明细列表 | POST | `/open-api/v1/reserve/fund/transaction/list` | 按时间范围查询备付金账户余额明细，最多 31 天 |
+| 查询备付金余额明细列表 | POST | `/open-api/v1/reserve/fund/transaction/list` | 按时间范围查询备付金账户余额明细 |
 | **持卡人金额划转** | POST | `/open-api/v1/account/transfer` | 在持卡人资金有变动时（充值或提现），需要同步进行资金划转，保持两边资金一致；固定币种 TUSDT |
 | 获取持卡人账户信息列表 | GET | `/open-api/v1/account/{cardholder_no}/info` | 持卡人授信模式下，账户的可用资产 |
 | 获取账户交易流水列表 | POST | `/open-api/v1/account/transfer/list` | 持卡人资金的划转历史 |

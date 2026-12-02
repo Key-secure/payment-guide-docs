@@ -47,11 +47,11 @@ authMethod: none
 </ParamField>
 
 <ParamField body="end_time" type="string">
-  结束时间，可选（同上）。与开始时间同时传入时间隔 ≤90 天
+  结束时间，可选（同上）。与开始时间同时传入时，结束时间不能早于开始时间
 </ParamField>
 
 <ParamField body="page" type="number" default="0">
-  查询页码，默认 `0`
+  查询页码，从 0 开始（0 为第一页），默认 `0`，最大 999
 </ParamField>
 
 <ParamField body="size" type="number" default="10">

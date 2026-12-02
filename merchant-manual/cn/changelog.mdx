@@ -3,6 +3,14 @@ title: 更新日志
 description: 商户文档与接口变更记录
 ---
 
+<Update label="2026-12-02" description="接口调整">
+  - [错误码](/cn/API/error-codes)：补充 1023～1026，对应 HTTP 404 / 405 / 415 / 406；3008 在无法区分扣款账户时仍会返回；列表查询不再按天数拒绝
+  - [返回参数](/cn/API/api-list/common/response-params)：同步上述 HTTP 状态；响应忽略 `Accept`，固定 JSON
+  - [请求头参数](/cn/API/api-list/common/request-headers)：时间戳与服务器相差不超过 30 秒（含边界）
+  - [持卡人认证申请](/cn/API/api-list/cardholder/apply)：商户唯一单号最长 64 字符
+  - 列表页码允许 0 至 999：[持卡人列表](/cn/API/api-list/cardholder/list)、[卡列表](/cn/API/api-list/card/list)、[消费记录列表](/cn/API/api-list/consume/list)、[划转流水](/cn/API/api-list/account/transfer-list)、[备付金明细](/cn/API/api-list/account/reserve-fund-list)、[卡套餐](/cn/API/api-list/card/package-list)、[支持卡 BIN](/cn/API/api-list/card/support-bins)
+</Update>
+
 <Update label="2026-11-26" description="接口调整">
   - [交易模拟说明](/cn/API/api-list/mock/overview)：下线模拟 KYC 审核
   - [持卡人认证申请](/cn/API/api-list/cardholder/apply)：成功响应增加 `status`；商户唯一单号限制可用字符

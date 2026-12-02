@@ -2,7 +2,7 @@
 title: Response Parameters
 ---
 
-All API responses use a unified JSON structure. HTTP **200** means the request succeeded or the business operation failed; use the response body `code` to judge the result. HTTP **400 / 401 / 403 / 429 / 500** are common errors, and the body still returns `code` and `msg`.
+All API responses use a unified JSON structure. HTTP **200** means the request succeeded or the business operation failed; use the response body `code` to judge the result. HTTP **400 / 401 / 403 / 404 / 405 / 406 / 415 / 429 / 500** are common errors, and the body still returns `code` and `msg`. Responses ignore the `Accept` header and are always `application/json`.
 
 ### Response Structure
 
@@ -116,9 +116,13 @@ Examples:
 | **HTTP Status Code** | **Description** |
 | --- | --- |
 | 200 | The request succeeded, or the business operation failed. Use the response body `code` to judge the result |
-| 400 | Invalid parameter, expired timestamp, or invalid query time range. The body still returns `code` and `msg` |
+| 400 | Invalid parameter, expired timestamp, or invalid query time. The body still returns `code` and `msg` |
 | 401 | Missing, invalid, or expired credentials. The body still returns `code` and `msg` |
 | 403 | IP, permission, PCI, or merchant-status restriction. The body still returns `code` and `msg` |
+| 404 | API not found (1023). The body still returns `code` and `msg` |
+| 405 | HTTP method not allowed (1024). The body still returns `code` and `msg`, and may include `Allow` |
+| 406 | Response format not acceptable (1026). Normal requests ignore `Accept`; this status is a fallback |
+| 415 | Request `Content-Type` is not `application/json` (1025) |
 | 429 | Requests are too frequent. The body still returns `code` and `msg` |
 | 500 | System error. The body still returns `code` and `msg` |
 

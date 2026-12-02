@@ -4,7 +4,7 @@ title: Error Codes
 
 <Note>
 - HTTP **200**: the request succeeded, or the business operation failed. Use the response body `code` to judge the result. `code = 0` means success.
-- HTTP **400 / 401 / 403 / 429 / 500**: common errors. The body still returns `code` and `msg`. Read non-2xx response bodies. See the table below for each status.
+- HTTP **400 / 401 / 403 / 404 / 405 / 406 / 415 / 429 / 500**: common errors. The body still returns `code` and `msg`. Read non-2xx response bodies. See the table below for each status.
 - **Multi-language**: request header `Language` controls Chinese and English (for example `zh_CN` / `en_US`).
 - For parameter errors, `msg` includes the **snake_case** field name before or after the description.
 </Note>
@@ -13,9 +13,13 @@ title: Error Codes
 
 | HTTP | Description |
 | --- | --- |
-| 400 | Invalid parameter, expired timestamp, or invalid query time range |
+| 400 | Invalid parameter, expired timestamp, or invalid query time |
 | 401 | Missing, invalid, or expired credentials |
 | 403 | IP, permission, PCI, or merchant-status restriction |
+| 404 | API not found (1023) |
+| 405 | HTTP method not allowed (1024). The response may include `Allow` |
+| 406 | Response format not acceptable (1026). Normal requests ignore `Accept` and always return JSON; this status is a fallback |
+| 415 | Request `Content-Type` is not `application/json` (1025) |
 | 429 | Requests are too frequent |
 | 500 | System error |
 
@@ -37,7 +41,7 @@ title: Error Codes
 | 1002 | Api-Key is required |
 | 1003 | IP address not allowed |
 | 1004 | Invalid request parameter |
-| 1005 | Timestamp invalid or expired |
+| 1005 | Timestamp invalid or expired. Must be a Unix timestamp in milliseconds, within 30 seconds of server time (inclusive) |
 | 1006 | Access-Token is required |
 | 1007 | Access-Token invalid or expired |
 | 1008 | Api-Key does not exist |
@@ -52,9 +56,13 @@ title: Error Codes
 | 1017 | Request replay or nonce already used |
 | 1018 | Sec-Fetch validation failed |
 | 1019 | Query end time must be after start time |
-| 1020 | Query time range exceeds the allowed limit |
+| 1020 | Query time range exceeds the allowed limit. Current list queries do not reject by day span; when both times are sent, an end time before the start time returns 1019 |
 | 1021 | Merchant does not exist |
 | 1022 | Merchant status is abnormal, please contact administrator |
+| 1023 | API not found. HTTP 404 |
+| 1024 | HTTP method not allowed. HTTP 405 |
+| 1025 | Request Content-Type is not supported. Use `application/json`. HTTP 415 |
+| 1026 | Requested response format is not supported. Use `application/json`. HTTP 406. Normal requests ignore `Accept` and always return JSON |
 
 ## 9.2 Cardholder (2xxx)
 
@@ -83,7 +91,7 @@ title: Error Codes
 | 3005 | Invalid transfer amount format or precision |
 | 3006 | Invalid transfer type |
 | 3007 | Insufficient merchant account balance. Returned when the reserve fund (merchant account) balance is insufficient |
-| 3008 | Insufficient account balance. Kept for existing integrations. New insufficient-balance failures no longer return this code |
+| 3008 | Insufficient account balance. Returned when the balance is insufficient but the debit account cannot be classified as the cardholder account or the merchant reserve fund. Classified cases return 3002 or 3007 |
 
 ## 9.4 Card / Consumption / PIN / Privacy (4xxx)
 
