@@ -1,0 +1,27 @@
+---
+title: Reserve Fund Guide
+description: Learn which reserve fund currencies are supported in sandbox and production and how to make a deposit
+---
+
+## Supported Currencies
+
+| Environment | Currency | Network | Token Contract Address |
+| --- | --- | --- | --- |
+| Sandbox | `TUSDT_NILE` | TRON Nile testnet (TRC20) | `TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf` |
+| Production | `TUSDT` | TRON mainnet (TRC20) | `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t` |
+
+For sandbox testing, visit the [TRON Nile faucet](https://nileex.io/join/getJoinPage) and enter your Nile wallet address in the USDT test token section.
+
+<Warning>
+The addresses above are token contract addresses, not deposit addresses. Before transferring funds, verify the currency, network, and receiving address shown on the deposit page. Do not send mainnet assets to a sandbox deposit address.
+</Warning>
+
+## Deposit Process
+
+### Option 1: Deposit Through the Merchant Portal
+
+Open the reserve fund deposit page in the merchant portal. Select the currency for your environment, obtain the deposit address, and transfer funds from an external wallet. You can check the deposit status in the merchant portal. See [Reserve Fund Management](/en/feature-guide/finance/reserve) for details.
+
+### Option 2: Deposit via API (Coming Soon)
+
+Once available, merchants will be able to obtain a deposit address via API and receive a notification from the platform when the deposit is credited. Until then, use the merchant portal to make deposits.

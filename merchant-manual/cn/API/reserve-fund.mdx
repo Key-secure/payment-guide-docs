@@ -1,0 +1,27 @@
+---
+title: 备付金说明
+description: 了解沙盒和正式环境支持的备付金币种及充值方式
+---
+
+## 支持币种
+
+| 环境 | 币种 | 网络 | 代币合约地址 |
+| --- | --- | --- | --- |
+| 沙盒 | `TUSDT_NILE` | TRON Nile 测试网（TRC20） | `TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf` |
+| 正式 | `TUSDT` | TRON 主网（TRC20） | `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t` |
+
+沙盒联调时，可前往 [TRON Nile 测试币领取页面](https://nileex.io/join/getJoinPage)，在 USDT 测试币领取区域填写 Nile 钱包地址。
+
+<Warning>
+上表为代币合约地址，不是充值收款地址。转账前，请核对充值页面显示的币种、网络和收款地址。请勿将主网资产转入沙盒充值地址。
+</Warning>
+
+## 充值流程
+
+### 方案一：通过商户后台充值
+
+在商户后台进入备付金充值页面，选择对应环境的币种并获取充值地址，然后使用外部钱包转账。转账后，可在商户后台查看到账情况。具体操作见[备付金管理](/cn/feature-guide/finance/reserve)。
+
+### 方案二：通过 API 充值（即将上线）
+
+上线后，商户可通过 API 获取充值地址，转账后接收平台发送的充值到账通知。该方案目前尚未开放，请先通过商户后台充值。

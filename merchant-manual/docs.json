@@ -166,6 +166,7 @@
                   "cn/API/error-codes",
                   "cn/API/code-utils",
                   "cn/API/sdk-download",
+                  "cn/API/reserve-fund",
                   "cn/changelog"
                 ]
               }
@@ -371,6 +372,7 @@
                   "en/API/error-codes",
                   "en/API/code-utils",
                   "en/API/sdk-download",
+                  "en/API/reserve-fund",
                   "en/changelog"
                 ]
               }
