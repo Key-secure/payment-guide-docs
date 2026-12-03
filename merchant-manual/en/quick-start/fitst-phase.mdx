@@ -2,7 +2,7 @@
 title: Quick Start Guide
 ---
 
-This guide walks you through the overall flow from first-time configuration to daily operations. Use the quick links below to jump to the information you need.
+First confirm your fund management model, then choose app customization or API integration and follow the corresponding setup and operations guidance.
 
 ## Confirm Cooperation Model
 <CardGroup cols={2}>
@@ -14,7 +14,22 @@ This guide walks you through the overall flow from first-time configuration to d
   </Card>
 </CardGroup>
 
-## First-time Configuration
+## Choose an Integration Method
+
+<CardGroup cols={2}>
+  <Card title="App Customization (White Label)" icon="mobile-screen" href="#app-customization">
+    KeySecure helps you customize a website and app under your own brand.
+  </Card>
+  <Card title="API Integration" icon="code" href="#api-integration">
+    Integrate KeySecure payment card capabilities into your own products and systems.
+  </Card>
+</CardGroup>
+
+## App Customization
+
+KeySecure helps you customize your branded website and app through its white-label offering. Prepare an **Apple Developer account, a Google Play developer account, and a domain name for your website**.
+
+### First-time Configuration
 <CardGroup cols={5}>
   <Card title="Open Account & Create Roles" href="/en/quick-start/preparation/back-end-permission">
     Open an account and complete the setup of organization roles.
@@ -33,7 +48,7 @@ This guide walks you through the overall flow from first-time configuration to d
   </Card>
 </CardGroup>
 
-## Daily Operations
+### Daily Operations
 <CardGroup cols={5}>
   <Card title="Manage Budget Funds" href="/en/quick-start/operation/budget-fund">
     Top up and monitor the budget reserve account.
@@ -48,6 +63,22 @@ This guide walks you through the overall flow from first-time configuration to d
     View daily user activities such as spending, deposits, and withdrawals.
   </Card>
 </CardGroup>
+
+## API Integration
+
+### Integration Steps
+
+1. Confirm with KeySecure whether to use credit extension or authorization mode, and request a sandbox merchant account and API credentials.
+2. Configure the IP whitelist and Notification URL, then test cardholder verification, card issuance, and transaction notifications in the sandbox.
+3. After sandbox testing, follow the Access Guide to configure the production environment.
+
+### Daily Operations
+
+After launch, manage reserve funds in the merchant portal. Use API queries and notifications to track card and transaction statuses and reconcile transactions.
+
+<Card title="API Access Guide" icon="code" href="/en/API/access-guide">
+  Review integration modes, prerequisites, and sandbox and production setup.
+</Card>
 
 ## Go to Admin Console
 <Card title="Admin Console" icon="desktop" href="https://payconsole.keysecure.io/">
