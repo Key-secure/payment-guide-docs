@@ -62,7 +62,24 @@ title: 接入说明
 | **密钥管理** | 安全保管 `SecretKey`，用于加解密敏感信息（CVV/PIN）和验签 | 商户后端 |
 | **测试对接** | 在沙盒环境完成全流程测试（用户认证→开卡→消费等） | 商户 |
 
-### 完成API基础配置
+### 完成 API 基础配置
+
+选择对应环境的商户后台：
+
+<CardGroup cols={2}>
+  <Card title="沙盒环境" icon="flask" href="https://sandbox-payconsole.keysecure.io/">
+    用于开发和联调。
+  </Card>
+  <Card title="正式环境" icon="building" href="https://payconsole.keysecure.io/">
+    用于上线前配置和正式运营。
+  </Card>
+</CardGroup>
+
+登录后，依次进入 **系统管理 → 商户配置 → API配置管理**，完成 API 基础配置。
+
+<Frame caption="商户后台 API 配置管理（示例数据）">
+  ![API 配置管理页面，展示 API 凭证、IP 白名单和通知地址](/cn/images/api-basic-configuration.png)
+</Frame>
 
 
 ### 环境说明
