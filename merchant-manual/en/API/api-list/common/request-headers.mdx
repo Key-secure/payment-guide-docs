@@ -2,18 +2,30 @@
 title: Request Headers
 ---
 
-All API requests must include the following parameters in the HTTP request headers (unless otherwise specified):
+All API requests must include the following request headers (except those marked as callback-only):
 
 | **Field Name** | **Description** | **Required** | **Notes** |
 | --- | --- | --- | --- |
-| Api-Key | apiKey (merchant credential, bound to IP whitelist) | Yes* | Required for all except Get Token; Get Token only needs this field |
-| Timestamp | Unix timestamp in milliseconds | Yes* | A value more than 30 seconds from server time (inclusive) or that cannot be parsed returns **1005** with HTTP **400** |
+| Api-Key | apiKey (merchant credential, bound to IP whitelist) | Yes | Required for all endpoints; Get Token only needs this field (with Timestamp) |
+| Timestamp | Unix timestamp in milliseconds | Yes | A value more than 30 seconds from server time (inclusive) or that cannot be parsed returns **1005** with HTTP **400** |
 | Access-Token | Login token | Yes* | Required for all except Get Token. Missing returns **1006**, expired returns **1007**, both with HTTP **401** |
-| Signature | Signature value | No | Used for **platform → merchant callbacks** |
-| Sign-Version | Signature algorithm version | No | Defaults to V1 (used in callbacks) |
-| Timezone | Timezone | No | Defaults to UTC+8, affects list query time boundaries |
+| Timezone | Timezone | No | Defaults to UTC+8. Accepts Java ZoneId formats such as `Asia/Shanghai`, `UTC+8`, `+08:00`; only affects list queries with `start_time` / `end_time` and returned times. An invalid value returns **1001** as a system error |
 | Language | Response `msg` language | No | e.g. `zh_CN` / `en_US`; affects multilingual error messages |
-| Content-Type | Request content type | Yes | Fixed value: `application/json`. Any other type returns **1025** with HTTP **415** |
+| Content-Type | Request content type | Yes* | Endpoints with a request body must use `application/json`, optionally with a charset parameter (e.g. `application/json; charset=utf-8`); GET requests without a body may omit it. Any other type returns **1025** with HTTP **415** |
+
+### Callback Headers (Platform → Merchant)
+
+The platform includes the following headers when pushing notifications to merchants; merchant API calls do not need them:
+
+| **Field Name** | **Description** |
+| --- | --- |
+| Timestamp | Signature timestamp (Unix milliseconds) |
+| Signature | HMAC-SHA256 signature |
+| Sign-Version | Signature algorithm version, `V1` or `V2` |
+| Timezone | Defaults to UTC+8 |
+| Content-Type | `application/json` for V1; `application/json; charset=utf-8` for V2 |
+
+See [Code Utilities - SignUtils](/en/API/code-utils) for signature verification rules.
 
 ### Usage Notes
 
@@ -34,10 +46,19 @@ All API requests must include the following parameters in the HTTP request heade
 - The requesting IP must be in the **IP whitelist** associated with the `Api-Key`.
 - Non-whitelisted IPs return **1003** (IP address not allowed).
 
+#### Content-Type
+
+- Endpoints with a request body (POST / PUT / PATCH) must use `application/json`, optionally with a charset parameter (e.g. `application/json; charset=utf-8`)
+- Endpoints without a request body (e.g. GET requests such as Get Token) may omit `Content-Type`
+- Any other type returns **1025** with HTTP **415**
+- The `Accept` header is ignored; responses are always `application/json`
+
 #### Timezone and List Queries
 
-- List interfaces with `start_time` / `end_time` should include the `Timezone` header (defaults to UTC+8).
-- This affects day boundary calculation; use `Language: zh_CN` or `en_US` to control the language of error messages.
+- `Timezone` accepts Java ZoneId formats such as `Asia/Shanghai`, `UTC+8`, `+08:00`; when omitted, UTC+8 is used
+- It only affects day boundary calculation for list queries with `start_time` / `end_time`, and returned times
+- An invalid timezone makes the list query fail with **1001** (HTTP 500)
+- Optionally use `Language: zh_CN` or `en_US` to control the language of error messages
 
 ### curl Examples
 

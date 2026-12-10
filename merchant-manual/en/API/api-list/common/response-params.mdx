@@ -53,6 +53,7 @@ curl --request GET \
      --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
      --header 'Api-Key: your_api_key' \
      --header 'Timestamp: 1716307200000' \
+     --header 'Content-Type: application/json' \
      --header 'Language: zh_CN'
 ```
 
@@ -122,7 +123,7 @@ Examples:
 | 404 | API not found (1023). The body still returns `code` and `msg` |
 | 405 | HTTP method not allowed (1024). The body still returns `code` and `msg`, and may include `Allow` |
 | 406 | Response format not acceptable (1026). Normal requests ignore `Accept`; this status is a fallback |
-| 415 | Request `Content-Type` is not `application/json` (1025) |
+| 415 | The request has a body but `Content-Type` is not `application/json` (1025; a charset parameter such as `application/json; charset=utf-8` is allowed) |
 | 429 | Requests are too frequent. The body still returns `code` and `msg` |
 | 500 | System error. The body still returns `code` and `msg` |
 

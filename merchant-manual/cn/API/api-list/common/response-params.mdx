@@ -53,6 +53,7 @@ curl --request GET \
      --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
      --header 'Api-Key: your_api_key' \
      --header 'Timestamp: 1716307200000' \
+     --header 'Content-Type: application/json' \
      --header 'Language: zh_CN'
 ```
 
@@ -122,7 +123,7 @@ curl --request GET \
 | 404 | 接口不存在（1023）。响应体仍返回 `code` 与 `msg` |
 | 405 | 请求方法不支持（1024）。响应体仍返回 `code` 与 `msg`，可带 `Allow` |
 | 406 | 不支持请求的响应格式（1026）。正常请求忽略 `Accept`；此状态仅作兜底 |
-| 415 | 请求 `Content-Type` 不是 `application/json`（1025） |
+| 415 | 带请求体的请求 `Content-Type` 不是 `application/json`（1025；允许附加 charset，如 `application/json; charset=utf-8`） |
 | 429 | 操作频繁。响应体仍返回 `code` 与 `msg` |
 | 500 | 系统异常。响应体仍返回 `code` 与 `msg` |
 

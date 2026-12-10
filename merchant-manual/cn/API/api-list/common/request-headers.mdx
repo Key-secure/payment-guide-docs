@@ -2,18 +2,30 @@
 title: 请求头参数
 ---
 
-所有 API 请求均需在 HTTP 请求头中携带以下参数（除特殊说明外）：
+所有 API 请求均需携带以下请求头（标注为回调专用的除外）：
 
 | **字段名** | **描述** | **必填** | **说明** |
 | --- | --- | --- | --- |
-| Api-Key | apiKey（商户凭证，与 IP 白名单绑定） | 是* | 除获取 Token 外必填；获取 Token 仅需此项 |
-| Timestamp | Unix 时间戳（毫秒） | 是* | 与服务器相差超过 30 秒（含边界）或无法解析时返回 **1005**，HTTP **400** |
+| Api-Key | apiKey（商户凭证，与 IP 白名单绑定） | 是 | 所有接口均必填；获取 Token 时仅需此项（配合 Timestamp） |
+| Timestamp | Unix 时间戳（毫秒） | 是 | 与服务器相差超过 30 秒（含边界）或无法解析时返回 **1005**，HTTP **400** |
 | Access-Token | 登录标识 | 是* | 除获取 Token 外必填。缺失返回 **1006**，失效返回 **1007**，HTTP **401** |
-| Signature | 签名值 | 否 | **平台→商户回调**时使用 |
-| Sign-Version | 签名算法版本 | 否 | 默认 V1（回调时使用） |
-| Timezone | 时区 | 否 | 默认 UTC+8，影响列表查询时间边界 |
+| Timezone | 时区 | 否 | 默认 UTC+8。支持 Java ZoneId 格式（如 `Asia/Shanghai`、`UTC+8`、`+08:00`），仅影响带 `start_time` / `end_time` 的列表查询与返回时间；非法值按系统异常返回 **1001** |
 | Language | 响应 `msg` 语言 | 否 | 如 `zh_CN` / `en_US`；影响错误码多语言 |
-| Content-Type | 请求内容类型 | 是 | 固定值：`application/json`。其他类型返回 **1025**，HTTP **415** |
+| Content-Type | 请求内容类型 | 是* | 带请求体的接口必须为 `application/json`，可附加 charset（如 `application/json; charset=utf-8`）；GET 等无请求体接口可不携带。其他类型返回 **1025**，HTTP **415** |
+
+### 回调请求头（平台 → 商户）
+
+平台向商户推送通知时携带以下请求头，商户调用 API 时无需携带：
+
+| **字段名** | **描述** |
+| --- | --- |
+| Timestamp | 签名时间戳（Unix 毫秒） |
+| Signature | HMAC-SHA256 签名值 |
+| Sign-Version | 签名算法版本，`V1` 或 `V2` |
+| Timezone | 默认 UTC+8 |
+| Content-Type | V1 为 `application/json`；V2 为 `application/json; charset=utf-8` |
+
+验签规则见 [代码工具类 - 签名工具类](/cn/API/code-utils)。
 
 ### 使用说明
 
@@ -34,10 +46,19 @@ title: 请求头参数
 - 请求来源 IP 须在 Api-Key 对应的 **IP 白名单**内
 - 非白名单 IP 返回 **1003**（IP 地址不正确）
 
+#### Content-Type
+
+- 带请求体（POST / PUT / PATCH）的接口必须为 `application/json`，可附加字符集参数，如 `application/json; charset=utf-8`
+- 无请求体的接口（如获取 Token 等 GET 请求）可不携带 `Content-Type`
+- 其他类型返回 **1025**，HTTP **415**
+- 请求头 `Accept` 会被忽略，响应固定为 `application/json`
+
 #### 时区和列表查询
 
-- 带 `start_time` / `end_time` 的列表接询建议携带 `Timezone` 请求头（默认 UTC+8）
-- 影响日界计算；可选 `Language: zh_CN` 或 `en_US` 控制错误信息语言
+- `Timezone` 支持 Java ZoneId 格式，如 `Asia/Shanghai`、`UTC+8`、`+08:00`；不传时按默认 UTC+8 处理
+- 仅影响带 `start_time` / `end_time` 的列表查询的日界计算及返回时间
+- 传入非法时区时，列表查询会失败并返回 **1001**（HTTP 500）
+- 可选 `Language: zh_CN` 或 `en_US` 控制错误信息语言
 
 ### curl 调用示例
 
