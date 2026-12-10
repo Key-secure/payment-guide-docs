@@ -48,18 +48,20 @@ The following lists were updated on September 10.
 
 ## Channel 02
 
-Channel 02 does not currently support physical cards.
-
 ### KYC Restricted Regions
 
-For KYC applications from the following countries or regions, only a passport together with an overseas visa or overseas residence permit is accepted:
+KYC applications are assessed by two independent dimensions: nationality and residence address.
 
-| Country | Additional Document Requirements |
-| --- | --- |
-| Turkey | Passport + overseas visa/overseas residence permit |
-| India | Passport + overseas visa/overseas residence permit |
-| Indonesia | Passport + overseas visa/overseas residence permit |
-| China | Passport + overseas visa/overseas residence permit |
+**Nationality-based** — for applicants whose nationality is one of the following countries or regions, only a passport together with an overseas visa or overseas residence permit is accepted:
+
+| Country | ISO2 | Additional Document Requirements |
+| --- | --- | --- |
+| Turkey | TR | Passport + overseas visa/overseas residence permit |
+| India | IN | Passport + overseas visa/overseas residence permit |
+| Indonesia | ID | Passport + overseas visa/overseas residence permit |
+| China | CN | Passport + overseas visa/overseas residence permit |
+
+**Residence address-based** — the following countries or regions are not eligible for card opening:
 
 | Country or Region |
 | --- |
@@ -71,7 +73,7 @@ For KYC applications from the following countries or regions, only a passport to
 | Ashmore and Cartier Islands |
 | Bassas da India |
 | Belarus |
-| Bosnia-Herzegovinaa |
+| Bosnia-Herzegovina |
 | Bouvet Island |
 | Burundi |
 | Central African Republic |
@@ -128,6 +130,10 @@ For KYC applications from the following countries or regions, only a passport to
 | Yemen |
 | Bangladesh |
 | Zimbabwe |
+
+<Note>
+When calling the API, the `country` field uses ISO 3166-1 alpha-2 codes, e.g. `TR` (Turkey), `US` (United States of America), `RU` (Russian Federation).
+</Note>
 
 ### Billing/Residence Restricted Regions
 
