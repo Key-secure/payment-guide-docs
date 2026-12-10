@@ -62,6 +62,8 @@ authMethod: none
     <ResponseField name="account_list" type="object[]">
       账户列表
       <Expandable title="account_list">
+        <ResponseField name="symbol" type="string">币种</ResponseField>
+        <ResponseField name="symbol_chain" type="string">币种主链</ResponseField>
         <ResponseField name="balance" type="string">币种金额</ResponseField>
         <ResponseField name="usd_balance" type="string">USD 金额</ResponseField>
       </Expandable>
@@ -96,7 +98,7 @@ curl --request GET \
     "total_balance": "1000",
     "time": 1773541800000,
     "card_list": [{"card_no": "C202605220001", "card_last_no": "0001", "card_type": "Virtual", "time": 1773541800000}],
-    "account_list": [{"balance": "500", "usd_balance": "500"}]
+    "account_list": [{"symbol": "TUSDT", "symbol_chain": "TRON", "balance": "500", "usd_balance": "500"}]
   }
 }
 ```

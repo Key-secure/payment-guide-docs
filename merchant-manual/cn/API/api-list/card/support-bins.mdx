@@ -67,10 +67,19 @@ authMethod: none
           卡 BIN 限额信息
 
           <Expandable title="balance_limit">
-            <ResponseField name="limit_balance" type="string">终身限额</ResponseField>
-            <ResponseField name="limit_week_balance" type="string">每周限额</ResponseField>
-            <ResponseField name="limit_atm_day_balance" type="string">ATM 每天限额</ResponseField>
-            <ResponseField name="limit_atm_month_balance" type="string">ATM 每月限额</ResponseField>
+            <ResponseField name="limit_amount" type="string">终身限额</ResponseField>
+            <ResponseField name="limit_online_txn_amount" type="string">每笔限额-线上</ResponseField>
+            <ResponseField name="limit_online_day_amount" type="string">每日限额-线上</ResponseField>
+            <ResponseField name="limit_online_week_amount" type="string">每周限额-线上</ResponseField>
+            <ResponseField name="limit_online_month_amount" type="string">每月限额-线上</ResponseField>
+            <ResponseField name="limit_pos_txn_amount" type="string">每笔限额-POS</ResponseField>
+            <ResponseField name="limit_pos_day_amount" type="string">每日限额-POS</ResponseField>
+            <ResponseField name="limit_pos_week_amount" type="string">每周限额-POS</ResponseField>
+            <ResponseField name="limit_pos_month_amount" type="string">每月限额-POS</ResponseField>
+            <ResponseField name="limit_atm_txn_amount" type="string">每笔限额-ATM</ResponseField>
+            <ResponseField name="limit_atm_day_amount" type="string">每日限额-ATM</ResponseField>
+            <ResponseField name="limit_atm_week_amount" type="string">每周限额-ATM</ResponseField>
+            <ResponseField name="limit_atm_month_amount" type="string">每月限额-ATM</ResponseField>
           </Expandable>
         </ResponseField>
       </Expandable>
@@ -110,10 +119,19 @@ curl --request POST \
       "support_virtual": true,
       "currencies": ["USD"],
       "balance_limit": {
-        "limit_balance": "5000",
-        "limit_week_balance": "2000",
-        "limit_atm_day_balance": "500",
-        "limit_atm_month_balance": "1000"
+        "limit_amount": "5000",
+        "limit_online_txn_amount": "1000",
+        "limit_online_day_amount": "2000",
+        "limit_online_week_amount": "5000",
+        "limit_online_month_amount": "10000",
+        "limit_pos_txn_amount": "1000",
+        "limit_pos_day_amount": "2000",
+        "limit_pos_week_amount": "5000",
+        "limit_pos_month_amount": "10000",
+        "limit_atm_txn_amount": "500",
+        "limit_atm_day_amount": "1000",
+        "limit_atm_week_amount": "3000",
+        "limit_atm_month_amount": "5000"
       }
     }]
   }

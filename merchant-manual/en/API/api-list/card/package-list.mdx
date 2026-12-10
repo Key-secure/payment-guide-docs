@@ -76,10 +76,19 @@ Retrieves the card package list (**credit extension mode**).
           Consumption limits.
 
           <Expandable title="consumption_limit">
-            <ResponseField name="limit_balance" type="string">Lifetime limit</ResponseField>
-            <ResponseField name="limit_week_balance" type="string">Weekly limit</ResponseField>
-            <ResponseField name="limit_atm_day_balance" type="string">ATM daily limit</ResponseField>
-            <ResponseField name="limit_atm_month_balance" type="string">ATM monthly limit</ResponseField>
+            <ResponseField name="limit_amount" type="string">Lifetime limit</ResponseField>
+            <ResponseField name="limit_online_txn_amount" type="string">Per-transaction limit — online</ResponseField>
+            <ResponseField name="limit_online_day_amount" type="string">Daily limit — online</ResponseField>
+            <ResponseField name="limit_online_week_amount" type="string">Weekly limit — online</ResponseField>
+            <ResponseField name="limit_online_month_amount" type="string">Monthly limit — online</ResponseField>
+            <ResponseField name="limit_pos_txn_amount" type="string">Per-transaction limit — POS</ResponseField>
+            <ResponseField name="limit_pos_day_amount" type="string">Daily limit — POS</ResponseField>
+            <ResponseField name="limit_pos_week_amount" type="string">Weekly limit — POS</ResponseField>
+            <ResponseField name="limit_pos_month_amount" type="string">Monthly limit — POS</ResponseField>
+            <ResponseField name="limit_atm_txn_amount" type="string">Per-transaction limit — ATM</ResponseField>
+            <ResponseField name="limit_atm_day_amount" type="string">Daily limit — ATM</ResponseField>
+            <ResponseField name="limit_atm_week_amount" type="string">Weekly limit — ATM</ResponseField>
+            <ResponseField name="limit_atm_month_amount" type="string">Monthly limit — ATM</ResponseField>
           </Expandable>
         </ResponseField>
 
@@ -154,10 +163,19 @@ curl --request POST \
       "en_tag_list": ["instant-issue", "no-annual-fee"],
       "cn_tag_list": ["即时发卡", "免年费"],
       "consumption_limit": {
-        "limit_balance": "5000",
-        "limit_week_balance": "2000",
-        "limit_atm_day_balance": "500",
-        "limit_atm_month_balance": "1000"
+        "limit_amount": "5000",
+        "limit_online_txn_amount": "1000",
+        "limit_online_day_amount": "2000",
+        "limit_online_week_amount": "5000",
+        "limit_online_month_amount": "10000",
+        "limit_pos_txn_amount": "1000",
+        "limit_pos_day_amount": "2000",
+        "limit_pos_week_amount": "5000",
+        "limit_pos_month_amount": "10000",
+        "limit_atm_txn_amount": "500",
+        "limit_atm_day_amount": "1000",
+        "limit_atm_week_amount": "3000",
+        "limit_atm_month_amount": "5000"
       },
       "fee_detail": {
         "consume_rate": "0.01",
