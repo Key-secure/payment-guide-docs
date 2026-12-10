@@ -153,7 +153,7 @@ Examples:
 
 ### Timestamp Format
 
-All time fields in responses are **Unix millisecond timestamps** (13 digits). Example:
+All time fields in responses are **Unix millisecond timestamps** (13 digits), except `ctime` in the reserve fund transaction list (`/reserve/fund/transaction/list`), which is a formatted string in `yyyy-MM-dd HH:mm:ss`. Example:
 
 ```json
 {

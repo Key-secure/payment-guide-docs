@@ -77,6 +77,12 @@ Sumsub generates the corresponding English fields, and the generated English fie
 - **Identity document photo**: The photo must be clear and legible. ID cards and passports are currently supported. Submit the applicable document according to the KYC restricted-region requirements.
 - **Proof of address**: Required for certain countries.
 
+### Duplicate Submission (Deduplication)
+
+`cardholder_unique_no` is the deduplication key for the first application. Submitting the same unique number again returns **2001** (cardholder already exists) and does not return the result of the first submission.
+
+If a request times out or the result is unknown due to a network error, call [Get Cardholder List](/en/API/api-list/cardholder/list) and filter by `cardholder_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">

@@ -21,9 +21,9 @@ The platform includes the following headers when pushing notifications to mercha
 | --- | --- |
 | Timestamp | Signature timestamp (Unix milliseconds) |
 | Signature | HMAC-SHA256 signature |
-| Sign-Version | Signature algorithm version, `V1` or `V2` |
+| Sign-Version | Signature algorithm version, fixed to `V1` |
 | Timezone | Defaults to UTC+8 |
-| Content-Type | `application/json` for V1; `application/json; charset=utf-8` for V2 |
+| Content-Type | `application/json` |
 
 See [Code Utilities - SignUtils](/en/API/code-utils) for signature verification rules.
 

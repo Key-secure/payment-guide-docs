@@ -109,6 +109,12 @@ Canceled cards do not count toward these limits.
 - Address fields must be filled in English and conform to the address format of the relevant country.
 </Note>
 
+### Duplicate Submission (Deduplication)
+
+`card_unique_no` is the deduplication key for card applications. Submitting the same unique number again returns **4003** (merchant card unique number already exists) and does not return the result of the first submission.
+
+Card applications incur fees. If a request times out or the result is unknown due to a network error, call [Get Card List](/en/API/api-list/card/list) and filter by `card_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">

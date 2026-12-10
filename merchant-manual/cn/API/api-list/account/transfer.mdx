@@ -43,6 +43,12 @@ authMethod: none
   划转金额（支持小数点后两位）
 </ParamField>
 
+### 防重说明
+
+`transfer_unique_no` 为划转的防重键：同一唯一单号重复提交返回 **3004**（划转流水号已存在）；并发重复提交时后到的请求返回 **1009**（操作频繁）。接口不会返回首次提交的结果。
+
+划转会变动持卡人余额。若请求超时或网络异常导致结果未知，请先调用 [获取账户划转流水列表](/cn/API/api-list/account/transfer-list) 并按 `transfer_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
+
 ## 返回参数
 
 <ResponseField name="code" type="number">

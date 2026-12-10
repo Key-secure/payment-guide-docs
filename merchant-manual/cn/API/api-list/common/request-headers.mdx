@@ -21,9 +21,9 @@ title: 请求头参数
 | --- | --- |
 | Timestamp | 签名时间戳（Unix 毫秒） |
 | Signature | HMAC-SHA256 签名值 |
-| Sign-Version | 签名算法版本，`V1` 或 `V2` |
+| Sign-Version | 签名算法版本，固定 `V1` |
 | Timezone | 默认 UTC+8 |
-| Content-Type | V1 为 `application/json`；V2 为 `application/json; charset=utf-8` |
+| Content-Type | `application/json` |
 
 验签规则见 [代码工具类 - 签名工具类](/cn/API/code-utils)。
 

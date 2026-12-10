@@ -45,7 +45,7 @@ title: Error Codes
 | 1006 | Access-Token is required |
 | 1007 | Access-Token invalid or expired |
 | 1008 | Api-Key does not exist |
-| 1009 | Operation too frequent, please try again later |
+| 1009 | Operation too frequent, please try again later (caused by concurrency or rate limiting; retry later) |
 | 1010 | Api-Key is not enabled |
 | 1011 | Api-Key has expired |
 | 1012 | Merchant integration mode not supported |
@@ -68,7 +68,7 @@ title: Error Codes
 
 | code | Description |
 | ---- | -------- |
-| 2001 | Cardholder already exists |
+| 2001 | Cardholder already exists (deduplication hit: query by the unique number to confirm; do not resubmit) |
 | 2002 | Cardholder does not exist |
 | 2003 | Cardholder already verified |
 | 2004 | Cardholder has a pending verification |
@@ -87,7 +87,7 @@ title: Error Codes
 | 3001 | Currency not supported by merchant |
 | 3002 | Insufficient cardholder account balance. Returned when the cardholder balance is insufficient |
 | 3003 | Currency chain mismatch |
-| 3004 | Transfer reference number already exists |
+| 3004 | Transfer reference number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) |
 | 3005 | Invalid transfer amount format or precision |
 | 3006 | Invalid transfer type |
 | 3007 | Insufficient merchant account balance. Returned when the reserve fund (merchant account) balance is insufficient |
@@ -99,7 +99,7 @@ title: Error Codes
 | ---- | -------- |
 | 4001 | Card BIN not available |
 | 4002 | Card package not found |
-| 4003 | Merchant card unique number already exists |
+| 4003 | Merchant card unique number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) |
 | 4004 | Card does not exist |
 | 4005 | Card status does not allow this operation |
 | 4006 | Card issuance limit reached |

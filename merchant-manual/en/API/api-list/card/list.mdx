@@ -58,6 +58,13 @@ Queries the card list.
   Number of records per page. Defaults to `10` (max 100).
 </ParamField>
 
+### Pagination
+
+- `page` starts at 0 and is capped at 999; `size` defaults to 10 and is capped at 100.
+- The response only contains the current page `list` and **does not return a total count**; the current page is the last one when the number of returned items is less than `size`.
+- Ordering: records are returned by creation order (`id` ascending). New records are appended at the end and do not shift pages already fetched.
+- For large datasets, query in time segments instead of using deep pagination near `page = 999`.
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">

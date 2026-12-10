@@ -43,6 +43,12 @@ Cardholder spending and account queries are also displayed in TUSDT (the USD exc
   Transfer amount (supports up to 2 decimal places).
 </ParamField>
 
+### Duplicate Submission (Deduplication)
+
+`transfer_unique_no` is the deduplication key for transfers. Submitting the same unique number again returns **3004** (transfer serial number already exists); for concurrent duplicate submissions, the later request returns **1009** (operation too frequent). The endpoint does not return the result of the first submission.
+
+Transfers change cardholder balances. If a request times out or the result is unknown due to a network error, call [Get Account Transfer List](/en/API/api-list/account/transfer-list) and filter by `transfer_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">
