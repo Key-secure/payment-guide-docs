@@ -113,7 +113,6 @@ curl --request POST \
   --header 'Timestamp: 1716307200000' \
   --header 'Access-Token: your_access_token' \
   --data '{
-    "cardholder_no": "",
     "cardholder_unique_no": "MERCHANT_USER_001",
     "sumsub_share_token": "your_sumsub_share_token"
   }'
@@ -128,8 +127,8 @@ curl --request POST \
   "code": 0,
   "msg": "Success",
   "data": {
-    "cardholder_no": "",
-    "cardholder_unique_no": "",
+    "cardholder_no": "CD202603150001",
+    "cardholder_unique_no": "MERCHANT_USER_001",
     "status": "In_progress"
   }
 }

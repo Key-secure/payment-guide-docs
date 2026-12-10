@@ -63,7 +63,7 @@ Retrieves the cardholder account information list (**credit extension mode only*
 
 ```bash Request
 curl --request GET \
-  --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/U202605220001/info \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/CD202603150001/info \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000' \
   --header 'Access-Token: your_access_token'
@@ -79,13 +79,13 @@ curl --request GET \
   "msg": "Success",
   "data": {
     "list": [{
-      "cardholder_no": "",
+      "cardholder_no": "CD202603150001",
       "symbol": "TUSDT",
-      "symbol_chain": "",
-      "balance": "",
-      "usd_balance": "",
-      "bonus_balance": "",
-      "usd_bonus_balance": ""
+      "symbol_chain": "TRON",
+      "balance": "500",
+      "usd_balance": "500",
+      "bonus_balance": "0",
+      "usd_bonus_balance": "0"
     }]
   }
 }

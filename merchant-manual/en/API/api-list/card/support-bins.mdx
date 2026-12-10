@@ -88,7 +88,6 @@ curl --request POST \
   --header 'Timestamp: 1716307200000' \
   --header 'Access-Token: your_access_token' \
   --data '{
-    "card_bin_no": "",
     "page": 0,
     "size": 10
   }'
@@ -104,17 +103,17 @@ curl --request POST \
   "msg": "Success",
   "data": {
     "list": [{
-      "card_bin_no": "",
-      "card_bin": "",
-      "organization": "",
+      "card_bin_no": "BIN202603150001",
+      "card_bin": "428888",
+      "organization": "VISA",
       "support_physical": true,
       "support_virtual": true,
       "currencies": ["USD"],
       "balance_limit": {
-        "limit_balance": "",
-        "limit_week_balance": "",
-        "limit_atm_day_balance": "",
-        "limit_atm_month_balance": ""
+        "limit_balance": "5000",
+        "limit_week_balance": "2000",
+        "limit_atm_day_balance": "500",
+        "limit_atm_month_balance": "1000"
       }
     }]
   }

@@ -80,7 +80,7 @@ Retrieves details of a single consumption record.
 
 ```bash Request
 curl --request GET \
-  --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/consume/CONSUME202605220001/info \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/consume/CONSUME2026090500001/info \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000' \
@@ -96,14 +96,26 @@ curl --request GET \
   "code": 0,
   "msg": "Success",
   "data": {
-    "consume_no": "",
-    "card_no": "",
+    "consume_no": "CONSUME2026090500001",
+    "consume_relate_no": "AUTH2026090500001",
+    "card_no": "C202605220001",
+    "cardholder_no": "CD202603150001",
     "type": "Consumption",
-    "amount": "100.00",
+    "amount": "100",
+    "local_amount": "100",
     "local_currency": "USD",
-    "fee": "1.00",
+    "fee": "1",
+    "fee_list": [
+      { "fee_type": "Consume_fee", "amount": "1" }
+    ],
+    "merchant_info": {
+      "merchant_name": "Example Store",
+      "merchant_mcc": "5411",
+      "city": "New York",
+      "country": "US"
+    },
     "status": "Success",
-    "time": 1716307200000
+    "time": 1788592277000
   }
 }
 ```

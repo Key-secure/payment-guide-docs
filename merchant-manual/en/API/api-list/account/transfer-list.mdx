@@ -108,9 +108,7 @@ curl --request POST \
   --header 'Access-Token: your_access_token' \
   --header 'Timezone: UTC+8' \
   --data '{
-    "cardholder_no": "",
-    "transfer_no": "",
-    "transfer_unique_no": "",
+    "cardholder_no": "CD202603150001",
     "start_time": "2026-01-01",
     "end_time": "2026-03-31",
     "page": 0,
@@ -128,16 +126,16 @@ curl --request POST \
   "msg": "Success",
   "data": {
     "list": [{
-      "cardholder_no": "",
-      "transfer_no": "",
-      "transfer_unique_no": "",
+      "cardholder_no": "CD202603150001",
+      "transfer_no": "TR260315000000358089878975545344",
+      "transfer_unique_no": "TRANSFER_202605220001",
       "symbol": "TUSDT",
-      "symbol_chain": "",
-      "before_balance": "",
-      "after_balance": "",
-      "balance": "",
+      "symbol_chain": "TRON",
+      "before_balance": "500",
+      "after_balance": "600",
+      "balance": "100",
       "status": "Success",
-      "time": 1716307200000
+      "time": 1773541800000
     }]
   }
 }

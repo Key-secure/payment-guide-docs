@@ -66,34 +66,34 @@ Both modes require a pre-funded reserve fund. The purchase amount and platform f
 
 ```json Request
 {
-  "id": "",
-  "action": "",
+  "id": "N20260905000003",
+  "action": "Consumption",
   "data": {
-    "consume_no": "",
-    "consume_relate_no": "",
-    "card_no": "",
-    "cardholder_no": "",
-    "type": "",
-    "amount": 0,
-    "local_amount": 0,
-    "local_currency": "",
-    "remark": "",
-    "detail": "",
-    "fee": 0,
+    "consume_no": "CONSUME2026090500001",
+    "consume_relate_no": "AUTH2026090500001",
+    "card_no": "C202605220001",
+    "cardholder_no": "CD202603150001",
+    "type": "Consumption",
+    "amount": 100,
+    "local_amount": 100,
+    "local_currency": "USD",
+    "remark": "Online purchase",
+    "detail": "Example Store, New York",
+    "fee": 1,
     "fee_detail": [
       {
-        "fee_type": "",
-        "amount": 0
+        "fee_type": "Consume_fee",
+        "amount": 1
       }
     ],
     "merchant_info": {
-      "merchant_name": "",
-      "merchant_mcc": "",
-      "city": "",
-      "country": ""
+      "merchant_name": "Example Store",
+      "merchant_mcc": "5411",
+      "city": "New York",
+      "country": "US"
     },
-    "status": "",
-    "time": 0
+    "status": "Success",
+    "time": 1788592277000
   }
 }
 ```
@@ -114,8 +114,7 @@ Both modes require a pre-funded reserve fund. The purchase amount and platform f
 
 ```json Response
 {
-  "code": 0,
-  "message": ""
+  "code": 0
 }
 ```
 

@@ -106,9 +106,7 @@ curl --request POST \
   --header 'Access-Token: your_access_token' \
   --header 'Timezone: UTC+8' \
   --data '{
-    "cardholder_no": "",
-    "card_unique_no": "",
-    "card_no": "",
+    "cardholder_no": "CD202603150001",
     "start_time": "2026-01-01",
     "end_time": "2026-03-31",
     "page": 0,
@@ -126,14 +124,14 @@ curl --request POST \
   "msg": "Success",
   "data": {
     "list": [{
-      "card_no": "",
-      "card_unique_no": "",
-      "cardholder_no": "",
+      "card_no": "C202605220001",
+      "card_unique_no": "MERCHANT_CARD_001",
+      "cardholder_no": "CD202603150001",
       "card_type": "Virtual",
-      "card_last_no": "",
-      "organization": "",
+      "card_last_no": "0001",
+      "organization": "VISA",
       "status": "Activated",
-      "time": 1716307200000
+      "time": 1773541800000
     }]
   }
 }

@@ -148,23 +148,10 @@ curl --request POST \
   --header 'Timestamp: 1716307200000' \
   --header 'Access-Token: your_access_token' \
   --data '{
-    "card_bin_no": "",
-    "cardholder_no": "",
-    "package_no": "",
+    "cardholder_no": "CD202603150001",
+    "package_no": "PKG202603150001",
     "card_type": "Virtual",
-    "card_unique_no": "",
-    "address_info": {
-      "first_name": "",
-      "last_name": "",
-      "phone_code": "86",
-      "phone": "",
-      "postal_code": "",
-      "country": "CN",
-      "state": "",
-      "city": "",
-      "address_line1": "",
-      "address_line2": ""
-    }
+    "card_unique_no": "MERCHANT_CARD_001"
   }'
 ```
 
@@ -177,8 +164,8 @@ curl --request POST \
   "code": 0,
   "msg": "Success",
   "data": {
-    "card_no": "",
-    "card_unique_no": "",
+    "card_no": "C202605220001",
+    "card_unique_no": "MERCHANT_CARD_001",
     "status": "Pending"
   }
 }

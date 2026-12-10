@@ -1,5 +1,5 @@
 ---
-title: 获取 Token接口
+title: 获取 Token 接口
 api: GET /open-api/v1/merchant/token
 authMethod: none
 ---
@@ -56,7 +56,6 @@ authMethod: none
 ```bash Request
 curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
-  --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000'
 ```
@@ -70,8 +69,8 @@ curl --request GET \
   "code": 0,
   "msg": "Success",
   "data": {
-    "access_token": "",
-    "expired_time": 1
+    "access_token": "av5cXfEHYue1Id0wnfulgw--e_AvS27OFbDsvozbUPg",
+    "expired_time": 1716393600000
   }
 }
 ```

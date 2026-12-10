@@ -118,8 +118,6 @@ curl --request POST \
   --header 'Access-Token: your_access_token' \
   --header 'Timezone: UTC+8' \
   --data '{
-    "cardholder_no": "",
-    "cardholder_unique_no": "",
     "start_time": "2026-01-01",
     "end_time": "2026-03-31",
     "page": 0,
@@ -138,12 +136,11 @@ curl --request POST \
   "data": {
     "list": [
       {
-        "cardholder_no": "",
-        "cardholder_unique_no": "",
-        "email": "",
-        "fail_reason": "",
-        "status": "",
-        "time": 1716307200000
+        "cardholder_no": "CD202603150001",
+        "cardholder_unique_no": "MERCHANT_USER_001",
+        "email": "user001@example.com",
+        "status": "Approved",
+        "time": 1773541800000
       }
     ]
   }

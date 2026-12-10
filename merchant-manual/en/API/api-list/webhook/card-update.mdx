@@ -35,14 +35,14 @@ The platform sends a POST request to the configured merchant **Notification URL*
 
 ```json Request
 {
-  "id": "",
-  "action": "",
+  "id": "N20260905000002",
+  "action": "Card_update",
   "data": {
-    "card_no": "",
-    "before_status": "",
-    "after_status": "",
-    "reason": "",
-    "time": 0
+    "card_no": "C202605220001",
+    "before_status": "Activated",
+    "after_status": "Frozen",
+    "reason": "Merchant requested freeze",
+    "time": 1788592277000
   }
 }
 ```
@@ -63,8 +63,7 @@ The platform sends a POST request to the configured merchant **Notification URL*
 
 ```json Response
 {
-  "code": 0,
-  "message": ""
+  "code": 0
 }
 ```
 

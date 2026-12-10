@@ -108,11 +108,9 @@ curl --request POST \
   --header 'Access-Token: your_access_token' \
   --header 'Timezone: UTC+8' \
   --data '{
-    "cardholder_no": "",
-    "consume_no": "",
-    "card_no": "",
-    "start_time": "2026-01-01",
-    "end_time": "2026-03-31",
+    "cardholder_no": "CD202603150001",
+    "start_time": "2026-09-01",
+    "end_time": "2026-09-30",
     "page": 0,
     "size": 10
   }'
@@ -128,12 +126,16 @@ curl --request POST \
   "msg": "Success",
   "data": {
     "list": [{
-      "consume_no": "",
-      "card_no": "",
+      "consume_no": "CONSUME2026090500001",
+      "card_no": "C202605220001",
+      "cardholder_no": "CD202603150001",
       "type": "Consumption",
-      "amount": "100.00",
+      "amount": "100",
+      "local_amount": "100",
+      "local_currency": "USD",
+      "fee": "1",
       "status": "Success",
-      "time": 1716307200000
+      "time": 1788592277000
     }]
   }
 }
