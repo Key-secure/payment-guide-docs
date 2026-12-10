@@ -89,7 +89,11 @@ title: 接口清单
 2. 执行划转 → `POST /account/transfer`
 3. 查询划转流水 → `POST /account/transfer/list`
 
-**余额流程：**
+**备付金流程（两种模式通用）：**
+
+授信和授权模式均须提前充值备付金。消费本金和平台手续费在交易授权时实时从备付金扣除；余额不足时交易失败。
+充值通过[商户后台](/cn/API/reserve-fund)完成。
+
 1. 查询备付金余额明细 → `POST /reserve/fund/transaction/list`
 
 **交易模拟流程：**

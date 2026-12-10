@@ -46,16 +46,16 @@ Demo地址：
   "version": "0.0.1",
   "profile": "sandbox",
   "files": {
-    "index.min.js": "sha384-/oyM6l1HEDlDCAqArfoAQ+9L00j7o+iTktXxlyZuE4MP5uwvMiXxcpiR18S0sc/h"
+    "index.min.js": "sha384-T5OJTHm1OOjh7CmmlY4qJ6tNO6KNk9Xyp2O0+aNZbRikX2H4d7odZklgrFzyDcaR"
   },
-  "generatedAt": "2026-06-03T06:40:52.946Z"
+  "generatedAt": "2026-08-17T02:35:00.822Z"
 }
 ```
 
 将 `files["index.min.js"]` 的完整值复制到 `<script>` 标签的 `integrity` 属性中。
 
 <Warning>
-  SDK 文件更新后，`integrity` 哈希也会变化。请在每次更新 SDK 或发布应用前重新获取 `integrity.json`。不要长期使用本文示例中的固定哈希，实际值始终以该地址的最新返回结果为准。
+  本文使用 SDK 版本 `0.0.1`。已发布的版本化文件及其 SRI 校验值保持不变；SDK 更新通过新版本发布。升级时，请同时更新 `src` 的版本路径和 `integrity`，并从同一环境、同一版本的 `integrity.json` 读取校验值。仅发布应用而未升级 SDK 时，无需更换校验值。
 </Warning>
 
 ### 引入 SDK
@@ -65,8 +65,8 @@ Demo地址：
 ```html
 <script
   id="sdk-script"
-  src="https://paysdk.keysecure.io/Sbox/index.min.js"
-  integrity="sha384-/oyM6l1HEDlDCAqArfoAQ+9L00j7o+iTktXxlyZuE4MP5uwvMiXxcpiR18S0sc/h"
+  src="https://paysdk.keysecure.io/Sbox/0.0.1/index.min.js"
+  integrity="sha384-T5OJTHm1OOjh7CmmlY4qJ6tNO6KNk9Xyp2O0+aNZbRikX2H4d7odZklgrFzyDcaR"
   crossorigin="anonymous"
 ></script>
 ```
@@ -278,7 +278,7 @@ display, width, height, borderRadius, border, opacity, cursor
 
 - [ ] 页面 origin 已完成报备，并且与实际 HTTPS 页面完全一致
 - [ ] SDK 地址与当前环境一致
-- [ ] `integrity` 使用对应 SDK 文件的最新 SRI 哈希
+- [ ] `src` 使用带版本号的地址，且 `integrity` 与对应环境和版本的 SDK 文件匹配。
 - [ ] Client Access Token 由后端获取，前端不持有服务端凭据
 - [ ] token 未被记录、持久化或重复使用
 - [ ] 复制按钮容器设置了 `position: relative` 和明确尺寸

@@ -48,7 +48,9 @@ The platform sends a POST request to the configured merchant **Notification URL*
 <ResponseField name="amount" type="number">Fee amount</ResponseField>
 
 <Note>
-**Fee details differ by integration mode:**
+Both modes require a pre-funded reserve fund. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails.
+
+**The following are the fee types reported in the notification, not the timing of the deduction:**
 - **Credit extension mode**: `Consume_fee`, `Exchange_fee`, `Atm_fee` / `Apple_auth_fee`, `Small_fee`, `Decline_fee` (only pushed when amount > 0).
 - **Authorization mode**: Reserve fund side fees, including `Consume_fee`, `Exchange_fee`, `Apple_auth_fee`, `Atm_fee`, `Small_fee`, `Refund_fee`, `Cancel_fee`.
 </Note>

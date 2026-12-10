@@ -144,16 +144,18 @@ See [Constants - Card Status](/en/API/constants#card-status).
 
 ---
 
-## Stage 3: Account & Fund Management (Credit Mode)
+## Stage 3: Reserve Fund and Cardholder Spending Limits
 
-**Scenario**: Check cardholder account balance and execute fund transfers. Credit mode only.
+Both modes require a pre-funded reserve fund. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails.
+
+Both modes can query reserve fund balance details. The cardholder limit queries, transfers, and transfer history below apply only to credit extension mode. Transfers update the spending limit recorded by KeySecure and do not move the cardholder's actual assets.
 
 ### Flow Steps
 
 1. **Recharge Reserve** — Merchant manually recharges reserve in backend (no interface currently)
 2. **Query Reserve Fund Balance Details** — Query deposits, withdrawals, consumption, card issuance, and shipping by time range
-3. **Query Account Balance** — Get cardholder account info to confirm available assets
-4. **Execute Fund Transfer** — Perform fund transfer when cardholder funds change (top-up or withdrawal)
+3. **Query Cardholder Spending Limit** — Check the available spending limit recorded by KeySecure (credit extension only)
+4. **Update Cardholder Spending Limit** — Use the transfer API to sync the spending limit when the cardholder’s assets change (credit extension only)
 5. **Query Transfer Flow** — Check transfer history for reconciliation
 
 ### Related Interfaces
@@ -163,7 +165,7 @@ See [Constants - Card Status](/en/API/constants#card-status).
 | Reserve Recharge | — | — | Currently no interface available, must manually recharge in merchant backend |
 | Query Reserve Fund Balance Details | POST | `/open-api/v1/reserve/fund/transaction/list` | Query reserve fund account balance details by time range |
 | **Cardholder Fund Transfer** | POST | `/open-api/v1/account/transfer` | Perform fund transfer when cardholder funds change (top-up or withdrawal); keep both sides in sync; fixed currency TUSDT |
-| Get Cardholder Account Info List | GET | `/open-api/v1/account/{cardholder_no}/info` | Available assets in cardholder's credit mode account |
+| Get Cardholder Account Info List | GET | `/open-api/v1/account/{cardholder_no}/info` | Query the cardholder’s available spending limit recorded by KeySecure (credit extension only) |
 | Get Account Transfer Flow List | POST | `/open-api/v1/account/transfer/list` | Cardholder fund transfer history |
 
 ### Typical Flow
@@ -250,9 +252,9 @@ Merchant must confirm within 800 ms
     ↓
 Return response { "code": 0 }
     ↓
-Authorization approved → Transaction continues ✓
+Merchant approves and reserve funds are sufficient → Purchase amount and platform fees are deducted in real time; transaction continues ✓
     or
-Authorization denied → Transaction fails ✗
+Merchant declines, response times out, or reserve funds are insufficient → Transaction fails ✗
     ↓
 [Webhook Consumption Notification] Final result notification
 ```
@@ -284,7 +286,7 @@ A: Yes, cardholders must complete KYC authentication with status `Approved` befo
 A: Virtual cards are immediately available after application; physical cards require activation after user receives them.
 
 **Q3: How do I distinguish between credit and authorization modes?**  
-A: Based on the `integration_mode` confirmed with business before integration:
+A: Confirm `integration_mode` with the KeySecure business team during initial discussions. KeySecure opens the account in the agreed mode. Modes cannot be switched after go-live, and no API is available to look up the configured mode.
 - `CREDIT_EXTENSION` = Credit mode
 - `AUTHORIZATION` = Authorization mode
 
@@ -292,4 +294,4 @@ A: Based on the `integration_mode` confirmed with business before integration:
 A: Authorization mode settles funds in real-time. Merchants must confirm within 800 milliseconds whether to allow the transaction. Timeout defaults to transaction rejection.
 
 **Q5: How are consumption fees calculated?**  
-A: Fee details are in the card package configuration at application time, including consumption rate, fees, exchange rate, etc. See [Constants](/en/API/constants) for details.
+A: In credit extension mode, merchants configure card fees through KeySecure card packages. In authorization mode, merchants define and implement their own card fee collection process. For platform fee types, see [Constants](/en/API/constants#fee-type).

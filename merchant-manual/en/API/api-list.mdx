@@ -89,7 +89,11 @@ Path prefix:
 2. Execute transfer → `POST /account/transfer`
 3. Query transfer flow → `POST /account/transfer/list`
 
-**Balance Flow:**
+**Reserve Fund Flow (Both Modes):**
+
+Both modes require a pre-funded reserve fund. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails.
+Make deposits through the [merchant portal](/en/API/reserve-fund).
+
 1. Query balance details → `POST /reserve/fund/transaction/list`
 
 **Transaction Simulation Flow:**

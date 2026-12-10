@@ -46,16 +46,16 @@ Example response:
   "version": "0.0.1",
   "profile": "sandbox",
   "files": {
-    "index.min.js": "sha384-/oyM6l1HEDlDCAqArfoAQ+9L00j7o+iTktXxlyZuE4MP5uwvMiXxcpiR18S0sc/h"
+    "index.min.js": "sha384-T5OJTHm1OOjh7CmmlY4qJ6tNO6KNk9Xyp2O0+aNZbRikX2H4d7odZklgrFzyDcaR"
   },
-  "generatedAt": "2026-06-03T06:40:52.946Z"
+  "generatedAt": "2026-08-17T02:35:00.822Z"
 }
 ```
 
 Copy the complete value of `files["index.min.js"]` into the `integrity` attribute of the `<script>` tag.
 
 <Warning>
-  The `integrity` hash changes whenever the SDK file is updated. Retrieve `integrity.json` again before every SDK update or application release. Do not rely on the fixed hash shown in this example; always use the latest value returned by the URL above.
+  This guide uses SDK version `0.0.1`. Published versioned files and their SRI hashes remain unchanged; SDK updates are published under new version numbers. When upgrading, update the versioned `src` and `integrity` together, using the hash from `integrity.json` for the same environment and version. No hash change is needed when releasing your application without upgrading the SDK.
 </Warning>
 
 ### Load the SDK
@@ -65,8 +65,8 @@ Add the following `<script>` tag to your HTML page to load the sandbox SDK:
 ```html
 <script
   id="sdk-script"
-  src="https://paysdk.keysecure.io/Sbox/index.min.js"
-  integrity="sha384-/oyM6l1HEDlDCAqArfoAQ+9L00j7o+iTktXxlyZuE4MP5uwvMiXxcpiR18S0sc/h"
+  src="https://paysdk.keysecure.io/Sbox/0.0.1/index.min.js"
+  integrity="sha384-T5OJTHm1OOjh7CmmlY4qJ6tNO6KNk9Xyp2O0+aNZbRikX2H4d7odZklgrFzyDcaR"
   crossorigin="anonymous"
 ></script>
 ```
@@ -278,7 +278,7 @@ display, width, height, borderRadius, border, opacity, cursor
 
 - [ ] The page origin is registered and exactly matches the actual HTTPS page.
 - [ ] The SDK URL matches the current environment.
-- [ ] `integrity` contains the latest SRI hash for the selected SDK file.
+- [ ] Use a versioned `src` and an `integrity` hash that matches the SDK file for that environment and version.
 - [ ] The backend obtains the Client Access Token, and the frontend never receives server credentials.
 - [ ] The token is not logged, persisted, or reused.
 - [ ] Copy button containers have `position: relative` and explicit dimensions.
