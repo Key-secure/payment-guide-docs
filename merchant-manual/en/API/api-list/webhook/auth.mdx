@@ -3,17 +3,17 @@ title: Auth Order Notification (Authorization Mode)
 playground: none
 ---
 
-In authorization mode, the platform sends a POST request to the configured merchant **Notification URL** when a user initiates a consumption authorization and the merchant needs to verify the amount and fees.
+In authorization mode, the platform sends a POST request to the configured merchant **Notification URL** when a user initiates a consumption authorization and the merchant needs to verify the authorized amount.
 
 <Note>
 - Only merchants in **authorization mode** (AUTHORIZATION) receive this notification.
 - Request body structure: `{ "id": "...", "action": "...", "data": { ... } }`.
-- The merchant must return a response within the timeout; if timeout occurs or `code ≠ 0`, the platform handles it according to the authorization orchestration strategy.
+- The merchant must return a response within 800 milliseconds; see "Response Codes and Timeout Handling" and "Fund Handling" below.
 </Note>
 
 ## Trigger Scenarios
 
-- User initiates a consumption authorization, requiring amount and fee verification.
+- User initiates a consumption authorization; the merchant verifies the authorized amount and decides whether to approve.
 
 ## Push Parameters
 
@@ -97,3 +97,33 @@ In authorization mode, the platform sends a POST request to the configured merch
 ```
 
 </ResponseExample>
+
+## Response Codes and Timeout Handling
+
+| Response | Platform behavior |
+| --- | --- |
+| `code = 0` | Authorization approved |
+| `code = 101` | Authorization declined; reason: insufficient balance |
+| Any other `code` | Authorization declined |
+| No response within 800 ms | Authorization declined |
+| Notification URL not configured | Authorization declined immediately |
+
+- The timeout starts when the platform sends the request and **includes network round-trip and merchant processing time**. Deploy your response service in a low-latency region.
+- Any HTTP response (including a decline) is treated as delivered; the platform does not resend the authorization notification. The decline fallback only applies on timeout or when no notification URL is configured.
+- The response body must be JSON and `code` is required. `message` is recorded only as the decline reason and does not affect the decision based on `code`.
+
+## Fund Handling (Authorization Mode)
+
+In authorization mode, cardholder assets are managed by the merchant; the platform does not freeze or deduct cardholder funds on the merchant's behalf. The merchant should handle its ledger as follows:
+
+| Scenario | Merchant action |
+| --- | --- |
+| Received this notification and returned `code = 0` | Freeze the authorized amount; do not deduct before clearing |
+| Consumption order notification: consumption succeeded | Convert the frozen amount into an actual deduction |
+| Consumption order notification: reversal | Release the frozen amount; refund the reversed amount if already deducted |
+| Consumption order notification: refund | Return the refund amount to the cardholder's available balance |
+| Authorization declined, timed out, or subsequent clearing failed | Release the frozen amount |
+
+<Note>
+If the merchant returns `code = 0` but the platform fails local accounting, the transaction still fails. The merchant must roll back the frozen funds according to the final status in subsequent consumption order notifications.
+</Note>

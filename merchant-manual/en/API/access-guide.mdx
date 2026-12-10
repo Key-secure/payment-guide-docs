@@ -16,7 +16,7 @@ Merchants manage the cardholder's actual assets, including deposits and withdraw
 
 ### Authorization Mode (AUTHORIZATION)
 
-KeySecure does not record cardholder spending limits. For each purchase, KeySecure sends a real-time authorization webhook. The merchant decides whether to approve the transaction based on its own account balances and business rules. The merchant must respond **within 800 milliseconds**; otherwise, the transaction is declined.
+KeySecure does not record cardholder spending limits. For each purchase, KeySecure sends a real-time authorization webhook. The merchant decides whether to approve the transaction based on its own account balances and business rules. The merchant must respond **within 800 milliseconds** (measured from request dispatch, including network round-trip); otherwise, or if the response is not `code = 0`, the transaction is declined. See [Auth Order Notification](/en/API/api-list/webhook/auth) for response codes and fund handling.
 
 Merchants manage cardholder assets, deposits, and withdrawals, and define and implement their own card fee collection rules.
 

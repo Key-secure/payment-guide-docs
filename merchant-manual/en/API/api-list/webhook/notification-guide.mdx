@@ -13,7 +13,7 @@ For asynchronous notifications that support retries, the platform automatically 
 Automatic retries may cause the same notification to be sent more than once. Merchants must implement idempotent processing based on the notification ID or business order number to prevent duplicate processing.
 </Note>
 
-In authorization mode, Auth order notifications are used for real-time authorization confirmation and must be answered within the specified time. If the request times out or the response fails, the platform processes it according to the authorization orchestration policy. The standard asynchronous notification retry mechanism does not apply.
+In authorization mode, Auth order notifications are used for real-time authorization confirmation and must be answered within the specified time. If the request times out or the response fails, the platform processes it according to the authorization orchestration policy. The standard asynchronous notification retry mechanism does not apply. See [Auth Order Notification](/en/API/api-list/webhook/auth) for response codes and timeout rules.
 
 ## Manual Resending
 
