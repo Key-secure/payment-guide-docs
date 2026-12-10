@@ -6,6 +6,13 @@ authMethod: none
 
 获取商户 API 访问凭证，用于后续接口鉴权。本接口仅需 `Api-Key` 与 `Timestamp`，无需 `Access-Token`。
 
+## Token 有效期与单活规则
+
+- 同一 `Api-Key` 任意时刻仅有一个有效 `Access-Token`。
+- 再次调用本接口会签发新 Token，并使该 `Api-Key` 的旧 Token **立即失效**；多进程/多实例请勿并发获取，应共享缓存同一个 Token。
+- `expired_time` 为签发时间起 24 小时后的 Unix 毫秒时间戳，不支持滑动续期；到期或收到 `1007` 时重新获取。
+- 建议商户缓存并复用 Token，避免每次请求前重复获取。
+
 ## 请求头
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">

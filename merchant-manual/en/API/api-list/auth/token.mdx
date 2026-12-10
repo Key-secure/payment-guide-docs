@@ -6,6 +6,13 @@ authMethod: none
 
 Obtains a merchant API access token used for authentication on subsequent API calls. This endpoint only requires `Api-Key` and `Timestamp` — no `Access-Token` is needed.
 
+## Token Validity and Single-Active Rule
+
+- Only one `Access-Token` is valid per `Api-Key` at any time.
+- Calling this endpoint again issues a new token and **immediately invalidates** the previous one for that `Api-Key`. Do not fetch tokens concurrently from multiple processes or instances; share one cached token instead.
+- `expired_time` is the Unix timestamp in milliseconds 24 hours after issuance; expiry is not sliding. Re-fetch when it expires or when you receive `1007`.
+- Cache and reuse the token instead of fetching a new one before every request.
+
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
