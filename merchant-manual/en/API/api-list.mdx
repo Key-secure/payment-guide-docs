@@ -81,8 +81,8 @@ Path prefix:
 5. Set PIN → `POST /card/pin/set` (physical cards, optional)
 
 **Transaction Flow:**
-1. Query consumption details → `GET /consume/{consume_no}/info`
-2. Query consumption list → `POST /consume/list`
+1. Query consumption details → `GET /card/consume/{consume_no}/info`
+2. Query consumption list → `POST /card/consume/list`
 
 **Account Flow (Credit Extension Mode):**
 1. Query account info → `GET /account/{cardholder_no}/info`
@@ -108,7 +108,7 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - `/cardholder/{cardholder_no}/info` — Cardholder details
 - `/card/{card_no}/detail` — Card details
 - `/card/{card_no}/private/info` — Card privacy info (PCI)
-- `/consume/{consume_no}/info` — Consumption details
+- `/card/consume/{consume_no}/info` — Consumption details
 - `/account/{cardholder_no}/info` — Account info
 - `/merchant/client/{card_no}/token` — PCI Client Token
 
@@ -122,7 +122,7 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - `/card/pin/set` — Set PIN
 - `/card/package/list` — Card packages (credit)
 - `/card/support/bins` — Supported BINs (auth)
-- `/consume/list` — Consumption list
+- `/card/consume/list` — Consumption list
 - `/account/transfer` — Transfer (credit)
 - `/account/transfer/list` — Transfer flow (credit)
 - `/reserve/fund/transaction/list` — Balance details

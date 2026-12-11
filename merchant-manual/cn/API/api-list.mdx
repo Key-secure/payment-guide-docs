@@ -81,8 +81,8 @@ title: 接口清单
 5. 设置 PIN → `POST /card/pin/set`（实体卡可选）
 
 **交易流程：**
-1. 查询消费详情 → `GET /consume/{consume_no}/info`
-2. 查询消费列表 → `POST /consume/list`
+1. 查询消费详情 → `GET /card/consume/{consume_no}/info`
+2. 查询消费列表 → `POST /card/consume/list`
 
 **账户流程（授信模式）：**
 1. 查询账户信息 → `GET /account/{cardholder_no}/info`
@@ -108,7 +108,7 @@ title: 接口清单
 - `/cardholder/{cardholder_no}/info` —— 持卡人详情
 - `/card/{card_no}/detail` —— 卡详情
 - `/card/{card_no}/private/info` —— 卡隐私信息（PCI）
-- `/consume/{consume_no}/info` —— 消费详情
+- `/card/consume/{consume_no}/info` —— 消费详情
 - `/account/{cardholder_no}/info` —— 账户信息
 - `/merchant/client/{card_no}/token` —— PCI Client Token
 
@@ -122,7 +122,7 @@ title: 接口清单
 - `/card/pin/set` —— 设置 PIN
 - `/card/package/list` —— 卡套餐（授信）
 - `/card/support/bins` —— 支持 BIN（授权）
-- `/consume/list` —— 消费列表
+- `/card/consume/list` —— 消费列表
 - `/account/transfer` —— 划转（授信）
 - `/account/transfer/list` —— 划转流水（授信）
 - `/reserve/fund/transaction/list` —— 余额明细
