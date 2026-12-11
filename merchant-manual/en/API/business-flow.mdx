@@ -18,6 +18,8 @@ KYC currently supports Sumsub only. The merchant must add ChainUp (`clientId: ch
 
 ### Flow Steps
 
+Before starting, follow the [Access Guide](/en/API/access-guide) to open and contract your Sumsub account and configure the verification level and recipient. The KeySecure sandbox also requires a working Sumsub integration and does not support simulated KYC review.
+
 1. **Frontend Integration of SumSub KYC Component** — User completes identity verification
 2. **Backend Initiates Cardholder Authentication** — Add ChainUp (`clientId: chainup.com_135887`) as a recipient, obtain the Sumsub `shareToken`, and pass it through the `sumsub_share_token` field when calling the API to create the cardholder and initiate authentication
 3. **Query Authentication Status** — Get cardholder list or details to confirm authentication passes
@@ -164,9 +166,9 @@ Both modes can query reserve fund balance details. The cardholder limit queries,
 | --- | --- | --- | --- |
 | Reserve Recharge | — | — | Currently no interface available, must manually recharge in merchant backend |
 | Query Reserve Fund Balance Details | POST | `/open-api/v1/reserve/fund/transaction/list` | Query reserve fund account balance details by time range |
-| **Cardholder Fund Transfer** | POST | `/open-api/v1/account/transfer` | Perform fund transfer when cardholder funds change (top-up or withdrawal); keep both sides in sync; fixed currency TUSDT |
+| **Cardholder Spending Limit Transfer** | POST | `/open-api/v1/account/transfer` | Increase or decrease the recorded cardholder spending limit using In / Out; fixed currency TUSDT |
 | Get Cardholder Account Info List | GET | `/open-api/v1/account/{cardholder_no}/info` | Query the cardholder’s available spending limit recorded by KeySecure (credit extension only) |
-| Get Account Transfer Flow List | POST | `/open-api/v1/account/transfer/list` | Cardholder fund transfer history |
+| Get Account Transfer Flow List | POST | `/open-api/v1/account/transfer/list` | Cardholder Spending Limit Transfer history |
 
 ### Typical Flow
 
@@ -186,7 +188,7 @@ Transfer successful ✓ (returns transfer reference)
 
 | Type | Direction | Description |
 | --- | --- | --- |
-| In | Company → Cardholder | User top-up (merchant account can go negative) |
+| In | Company → Cardholder | Increase the cardholder’s available spending limit recorded by KeySecure |
 | Out | Cardholder → Company | User withdrawal (requires sufficient balance, otherwise fails) |
 
 ---

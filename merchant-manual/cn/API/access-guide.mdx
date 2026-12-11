@@ -28,7 +28,7 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 | 持卡人额度记在哪里 | KeySecure 记录可消费额度，商户通过额度划转接口更新 | KeySecure 不记录持卡人额度，由商户根据自身账务判断 |
 | 备付金 | 须提前充值；消费本金和平台手续费在授权时实时从备付金扣除，余额不足时交易失败 | 须提前充值；消费本金和平台手续费在授权时实时从备付金扣除，余额不足时交易失败 |
 | 谁配置卡片收费 | 商户使用 KeySecure 卡套餐配置 | 商户自行配置并实现收费流程 |
-| 主要接口和通知 | [账户余额更新](/cn/API/api-list/account/transfer)、[账户信息查询](/cn/API/api-list/account/info)、[卡套餐列表](/cn/API/api-list/card/package-list)、[消费订单通知](/cn/API/api-list/webhook/consumption) | [支持的卡 BIN 列表](/cn/API/api-list/card/support-bins)、[实时授权通知](/cn/API/api-list/webhook/auth)、[消费订单通知](/cn/API/api-list/webhook/consumption) |
+| 主要接口和通知 | [持卡人额度划转](/cn/API/api-list/account/transfer)、[账户信息查询](/cn/API/api-list/account/info)、[卡套餐列表](/cn/API/api-list/card/package-list)、[消费订单通知](/cn/API/api-list/webhook/consumption) | [支持的卡 BIN 列表](/cn/API/api-list/card/support-bins)、[实时授权通知](/cn/API/api-list/webhook/auth)、[消费订单通知](/cn/API/api-list/webhook/consumption) |
 | 商户账户体系 | 商户维护持卡人真实资产账务，并将可消费额度同步给 KeySecure | 商户维护持卡人真实资产账务，并提供可实时判断余额、响应授权的服务 |
 
 请在初期商务沟通阶段与 KeySecure 确认对接模式（`integration_mode`）。KeySecure 会按确认的模式开通商户账号。上线后不支持切换模式，也不提供模式查询 API；请以开户前与商务确认的模式为准。
@@ -46,7 +46,9 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 | **配置 API 凭证** | 商户登录对应环境的商户后台，在「API配置管理」中创建凭证，获取 `Api-Key` 和 `SecretKey`。 | 商户 |
 | **API 请求 IP 白名单（商户 → KeySecure）** | 在对应环境的商户后台添加实际调用 API 的商户服务器公网出口 IPv4 地址。KeySecure 根据该白名单校验 API 请求的来源 IP。 | 商户 |
 | **通知地址配置** | 配置接收交易通知的 URL（用于卡变动、消费订单、授权通知等） | 商户后台 |
-| **集成 SumSub KYC** | 前端集成 KYC 认证组件，用户通过 Sumsub 完成 KYC 认证 | 商户前端 |
+| **准备 Sumsub 账号与审核级别** | 商户自行开通 Sumsub 账号并与 Sumsub 签约，在后台[配置审核级别](https://docs.sumsub.com/docs/configure-verification-levels)。建议尽早启动，以免影响联调。 | 商户 |
+| **配置 KYC 数据共享** | 商户作为数据提供方，在 Sumsub 中[将 ChainUp 添加为接收方](https://docs.sumsub.com/docs/manage-sharing-partners)，接收方 `clientId` 为 `chainup.com_135887`。 | 商户 |
+| **集成并联调 Sumsub KYC** | 前端集成 Sumsub KYC；用户完成验证后，商户后端[生成发给 ChainUp 的 shareToken](https://docs.sumsub.com/reference/generate-share-token)，通过 `sumsub_share_token` 提交[持卡人认证申请](/cn/API/api-list/cardholder/apply)。沙盒也必须走实际的 Sumsub 流程，不支持模拟 KYC 审核。 | 商户前端／后端 |
 | **确认卡片信息获取方式** | 根据是否持有 PCI 证书选择接入方式：未持有 PCI 证书时接入 [Iframe SDK](/cn/API/sdk-download)；持有 PCI 证书并已开通相关权限时，可调用[卡隐私信息查询接口](/cn/API/api-list/card/private-info) | 商户 |
 | **密钥管理** | 安全保管 `SecretKey`，用于加解密敏感信息（CVV/PIN）和验签 | 商户后端 |
 | **测试对接** | 在沙盒环境完成全流程测试（用户认证→开卡→消费等） | 商户 |
@@ -83,9 +85,16 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 | 环境 | 域名 | 说明 |
 | --- | --- | --- |
 | 沙盒 | `https://sandbox-openplatform.keysecure.io` | 测试环境，用于开发和联调 |
-| 生产 | `https://openplatform.keysecure.io` | 正式环境，需商户上线前配置 |
+| 生产 | `https://openplatform.keysecure.io` | 正式业务请求使用的 API 域名 |
 
-所有示例和 curl 请求默认使用沙盒域名，生产环境请替换相应域名。
+文档中的 curl 示例默认使用沙盒 API 域名。切换到生产环境时，将域名替换为生产 API 域名，保留接口路径，并使用在正式商户后台创建的 API 凭证。
+
+### 上线流程
+
+1. **完成沙盒联调**：验证关键 API 调用和通知处理流程。
+2. **开通正式商户账号**：联系 KeySecure 商务确认上线安排，并获取正式环境商户账号。
+3. **配置生产环境**：登录正式商户后台创建 API 凭证，配置 API 请求 IP 白名单和通知地址。如商户侧限制入站流量，放行生产环境的回调来源 IP。沙盒和生产凭证分开配置，不要混用。
+4. **切换并验证**：将应用切换到生产 API 域名，使用正式凭证重新获取 `Access-Token`，验证请求鉴权和通知接收。
 
 ### 回调来源 IP
 

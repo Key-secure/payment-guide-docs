@@ -1,11 +1,13 @@
 ---
-title: Cardholder Fund Transfer
+title: Cardholder Spending Limit Transfer
 api: POST /open-api/v1/account/transfer
 authMethod: none
 ---
 
-Performs a cardholder fund transfer (**credit extension mode only**). The transfer currency is fixed to **TUSDT**. Map the amount to the cardholder's actual assets available for card spending.
+This endpoint is available only in **credit extension mode**. Use `In` to increase or `Out` to decrease the cardholder’s available spending limit recorded by KeySecure. It does not set an absolute balance or move the cardholder’s actual assets. Transfers use TUSDT at a 1:1 rate with USD; no currency parameter is required.
 Cardholder spending and account queries are also displayed in TUSDT (the USD exchange rate is fixed at 1:1).
+
+Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information List](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
 
 ## Request Headers
 
@@ -40,7 +42,7 @@ Cardholder spending and account queries are also displayed in TUSDT (the USD exc
 </ParamField>
 
 <ParamField body="balance" type="string" required>
-  Transfer amount (supports up to 2 decimal places).
+  Amount to add or subtract (up to two decimal places), not the target balance. The direction is determined by `type`.
 </ParamField>
 
 ### Duplicate Submission (Deduplication)
@@ -65,8 +67,8 @@ Transfers change cardholder balances. If a request times out or the result is un
   <Expandable title="data">
     <ResponseField name="transfer_no" type="string">Transfer order number</ResponseField>
     <ResponseField name="transfer_unique_no" type="string">Merchant-side unique transfer order number</ResponseField>
-    <ResponseField name="before_balance" type="string">Balance before transfer</ResponseField>
-    <ResponseField name="after_balance" type="string">Balance after transfer</ResponseField>
+    <ResponseField name="before_balance" type="string">Cardholder spending limit before the transfer</ResponseField>
+    <ResponseField name="after_balance" type="string">Cardholder spending limit after the transfer</ResponseField>
     <ResponseField name="status" type="string">Status of this transfer record. A successful synchronous posting currently returns `Success`. See [Constants - Common Status](/en/API/constants#common-status)</ResponseField>
   </Expandable>
 </ResponseField>

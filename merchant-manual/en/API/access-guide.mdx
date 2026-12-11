@@ -28,7 +28,7 @@ Merchants manage cardholder assets, deposits, and withdrawals, and define and im
 | Where the spending limit is recorded | KeySecure records the available spending limit; the merchant updates it through the account balance update API | KeySecure does not record a spending limit; the merchant uses its own ledger |
 | Reserve fund | Pre-funding is required. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails. | Pre-funding is required. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails. |
 | Who configures card fees | The merchant configures fees through KeySecure card packages | The merchant defines and implements its own fee collection process |
-| Key APIs and webhooks | [Account Balance Update](/en/API/api-list/account/transfer), [Account Information](/en/API/api-list/account/info), [Card Package List](/en/API/api-list/card/package-list), [Consumption Notification](/en/API/api-list/webhook/consumption) | [Supported Card BINs](/en/API/api-list/card/support-bins), [Real-Time Authorization Notification](/en/API/api-list/webhook/auth), [Consumption Notification](/en/API/api-list/webhook/consumption) |
+| Key APIs and webhooks | [Cardholder Spending Limit Transfer](/en/API/api-list/account/transfer), [Account Information](/en/API/api-list/account/info), [Card Package List](/en/API/api-list/card/package-list), [Consumption Notification](/en/API/api-list/webhook/consumption) | [Supported Card BINs](/en/API/api-list/card/support-bins), [Real-Time Authorization Notification](/en/API/api-list/webhook/auth), [Consumption Notification](/en/API/api-list/webhook/consumption) |
 | Merchant account system | Maintain a ledger of cardholder assets and sync available spending limits to KeySecure | Maintain a ledger of cardholder assets and provide a service that checks balances and responds to authorization requests in real time |
 
 Confirm your integration mode (`integration_mode`) with the KeySecure business team during initial discussions. KeySecure sets up your merchant account in the agreed mode. You cannot switch modes after going live, and there is no API to look up the configured mode. Refer to the mode confirmed with the business team before account setup.
@@ -46,7 +46,9 @@ Complete the following preparations to ensure smooth API integration:
 | **Configure API Credentials** | Sign in to the merchant portal for the relevant environment. Under **api manage**, create credentials to obtain your `Api-Key` and `SecretKey`. | Merchant |
 | **API Request IP Whitelist (Merchant → KeySecure)** | In the merchant portal for the relevant environment, add the public outbound IPv4 addresses of the merchant servers that call the API. KeySecure checks the source IP of API requests against this whitelist. | Merchant |
 | **Notification URL Configuration** | Configure URL to receive transaction notifications (for card changes, consumption orders, authorization notifications, etc.) | Merchant Backend |
-| **Integrate SumSub KYC** | Frontend integrates KYC authentication component, users complete KYC authentication through Sumsub | Merchant Frontend |
+| **Set Up a Sumsub Account and Verification Level** | Open your own Sumsub account, sign an agreement with Sumsub, and [configure a verification level](https://docs.sumsub.com/docs/configure-verification-levels). Start early to avoid delaying integration testing. | Merchant |
+| **Configure KYC Data Sharing** | As the data donor, [add ChainUp as a recipient](https://docs.sumsub.com/docs/manage-sharing-partners) in Sumsub. The recipient `clientId` is `chainup.com_135887`. | Merchant |
+| **Integrate and Test Sumsub KYC** | Integrate Sumsub KYC into your frontend. After the user completes verification, your backend [generates a share token for ChainUp](https://docs.sumsub.com/reference/generate-share-token) and passes it as `sumsub_share_token` in the [Cardholder Authentication Application](/en/API/api-list/cardholder/apply). The KeySecure sandbox also requires the actual Sumsub workflow; simulated KYC review is not supported. | Merchant Frontend / Backend |
 | **Confirm How to Retrieve Card Information** | Select an integration method based on PCI certification: merchants without a PCI certificate must integrate the [Iframe SDK](/en/API/sdk-download); merchants with a PCI certificate and the required permission enabled may call the [Card Private Information API](/en/API/api-list/card/private-info) | Merchant |
 | **Key Management** | Securely store `SecretKey` for encrypting/decrypting sensitive information (CVV/PIN) and signature verification | Merchant Backend |
 | **Test Integration** | Complete full process testing in sandbox environment (user authentication → card application → consumption, etc.) | Merchant |
@@ -82,9 +84,16 @@ After signing in, go to **System → Company Configuration → api manage** to c
 | Environment | Domain | Description |
 | --- | --- | --- |
 | Sandbox | `https://sandbox-openplatform.keysecure.io` | Test environment for development and integration testing |
-| Production | `https://openplatform.keysecure.io` | Production environment, requires configuration before merchant goes live |
+| Production | `https://openplatform.keysecure.io` | API domain for live requests |
 
-All examples and curl requests default to using sandbox domain. Replace with production domain for production environment.
+The curl examples use the sandbox API domain by default. For production, replace the domain with the production API domain, keep the endpoint path unchanged, and use credentials created in the production merchant portal.
+
+### Go-Live Process
+
+1. **Complete sandbox testing**: Verify key API calls and webhook handling.
+2. **Obtain a production merchant account**: Contact the KeySecure business team to confirm go-live arrangements and obtain your production merchant account.
+3. **Configure production**: Create API credentials in the production merchant portal, then configure the API request IP whitelist and Notification URL. If you restrict inbound traffic, allow the production webhook source IP. Set up separate credentials for sandbox and production; do not reuse them across environments.
+4. **Switch and verify**: Switch to the production API domain, obtain a new `Access-Token` using production credentials, and verify API authentication and webhook delivery.
 
 ### Webhook Source IP Addresses
 

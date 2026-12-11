@@ -1,11 +1,13 @@
 ---
-title: 持卡人账户余额更新
+title: 持卡人额度划转
 api: POST /open-api/v1/account/transfer
 authMethod: none
 ---
 
-更新持卡人授信额度（**仅授信模式**）。当前划转固定币种TUSDT，不支持其他币种，仅更新持卡人的账户授信额度，请根据持卡人真实可用于卡片消费的资产进行映射。
+本接口仅适用于**授信模式**。通过 `In` 增加、`Out` 减少 KeySecure 记录的持卡人可消费额度，不会将额度设为指定值，也不会转移持卡人的真实资产。划转币种固定为 TUSDT，与 USD 按 1:1 折算；请求无需传入币种。
 持卡人消费和查询时同样显示为TUSDT(USD汇率固定为 1 : 1 )
+
+发起 `Out` 前，可通过[获取持卡人账户信息列表](/cn/API/api-list/account/info)查询余额。返回的 `balance` 已扣除已授权但尚未清算的金额，无需重复扣减。
 
 ## 请求头
 
@@ -40,7 +42,7 @@ authMethod: none
 </ParamField>
 
 <ParamField body="balance" type="string" required>
-  划转金额（支持小数点后两位）
+  本次增减的额度金额（最多两位小数），不是目标余额。增减方向由 `type` 决定。
 </ParamField>
 
 ### 防重说明
@@ -65,8 +67,8 @@ authMethod: none
   <Expandable title="data">
     <ResponseField name="transfer_no" type="string">划转流水单号</ResponseField>
     <ResponseField name="transfer_unique_no" type="string">商户侧划转流水唯一单号</ResponseField>
-    <ResponseField name="before_balance" type="string">划转前余额</ResponseField>
-    <ResponseField name="after_balance" type="string">划转后余额</ResponseField>
+    <ResponseField name="before_balance" type="string">划转前的持卡人额度</ResponseField>
+    <ResponseField name="after_balance" type="string">划转后的持卡人额度</ResponseField>
     <ResponseField name="status" type="string">本次划转流水状态。当前同步记账成功时为 `Success`。见 [常量表 - 通用状态](/cn/API/constants#common-status)</ResponseField>
   </Expandable>
 </ResponseField>

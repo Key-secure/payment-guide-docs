@@ -18,6 +18,8 @@ title: 业务流程说明
 
 ### 流程步骤
 
+开始前，请按[接入说明 — 对接前准备](/cn/API/access-guide#对接前准备)完成 Sumsub 开户、签约、审核级别及接收方配置。KeySecure 沙盒同样需要实际接入 Sumsub，不能使用模拟 KYC 审核。
+
 1. **前端集成 SumSub KYC 组件** —— 用户完成身份验证
 2. **发起持卡人认证** —— 将 ChainUp（`clientId: chainup.com_135887`）添加为接收方，获取 Sumsub `shareToken`，并通过 `sumsub_share_token` 字段调用接口创建持卡人并发起认证
 3. **查询认证状态** —— 获取持卡人列表或详情，确认认证是否通过
@@ -164,7 +166,7 @@ title: 业务流程说明
 | --- | --- | --- | --- |
 | 备付金充值 | — | — | 目前没开放接口，需要手动在商户后台完成充值 |
 | 查询备付金余额明细列表 | POST | `/open-api/v1/reserve/fund/transaction/list` | 按时间范围查询备付金账户余额明细 |
-| **持卡人金额划转** | POST | `/open-api/v1/account/transfer` | 在持卡人资金有变动时（充值或提现），需要同步进行资金划转，保持两边资金一致；固定币种 TUSDT |
+| **持卡人额度划转** | POST | `/open-api/v1/account/transfer` | 按 In / Out 增减平台记录的持卡人可消费额度，固定币种 TUSDT |
 | 获取持卡人账户信息列表 | GET | `/open-api/v1/account/{cardholder_no}/info` | 查询平台记录的持卡人可消费额度（仅授信模式） |
 | 获取账户交易流水列表 | POST | `/open-api/v1/account/transfer/list` | 持卡人资金的划转历史 |
 
@@ -186,7 +188,7 @@ title: 业务流程说明
 
 | 类型 | 方向 | 说明 |
 | --- | --- | --- |
-| In | 公司 → 持卡人 | 用户充值（允许商户账户为负） |
+| In | 公司 → 持卡人 | 增加持卡人在平台记录的可消费额度 |
 | Out | 持卡人 → 公司 | 用户提现（需充足余额，否则失败） |
 
 ---

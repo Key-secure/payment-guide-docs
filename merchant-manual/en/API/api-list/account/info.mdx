@@ -6,6 +6,8 @@ authMethod: none
 
 Retrieves the cardholder account information list (**credit extension mode only**). The credit limit is returned in the fixed currency TUSDT (the USD exchange rate is fixed at 1:1).
 
+This endpoint returns the cardholder’s spending limit account recorded by KeySecure, not the actual assets held by the merchant. The response does not expose separate available-balance or frozen-balance fields.
+
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
@@ -50,7 +52,7 @@ Retrieves the cardholder account information list (**credit extension mode only*
         <ResponseField name="cardholder_no" type="string">Cardholder order number</ResponseField>
         <ResponseField name="symbol" type="string">Currency</ResponseField>
         <ResponseField name="symbol_chain" type="string">Currency main chain</ResponseField>
-        <ResponseField name="balance" type="string">Account balance</ResponseField>
+        <ResponseField name="balance" type="string">Cardholder spending limit account balance, net of amounts already authorized but not yet cleared.</ResponseField>
         <ResponseField name="usd_balance" type="string">Account balance (USD)</ResponseField>
         <ResponseField name="bonus_balance" type="string">Account bonus balance</ResponseField>
         <ResponseField name="usd_bonus_balance" type="string">Account bonus balance (USD)</ResponseField>
