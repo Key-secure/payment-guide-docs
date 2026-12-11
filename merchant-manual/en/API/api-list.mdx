@@ -15,7 +15,9 @@ Interfaces supported by both credit extension and authorization modes.
 | Module | Method | Path | Description |
 | ---- | ---- | ---- | ---- |
 | Authentication | GET | /open-api/v1/merchant/token | Get Access-Token (only requires Api-Key; no Access-Token needed) |
-| Cardholder | POST | /open-api/v1/cardholder/apply | Cardholder authentication application |
+| Cardholder | POST | /open-api/v1/cardholder/apply | Cardholder authentication application (ShareToken mode) |
+| Cardholder | POST | /open-api/v1/cardholder/profile/apply | Cardholder authentication application (profile mode) |
+| File | POST | /open-api/v1/files/upload | Upload a profile attachment (`multipart/form-data`) |
 | Cardholder | POST | /open-api/v1/cardholder/list | Cardholder list |
 | Cardholder | GET | /open-api/v1/cardholder/{cardholder_no}/info | Cardholder details |
 | Card | POST | /open-api/v1/card/apply | Apply for card (pass `package_no` for credit, `card_bin_no` for auth) |
@@ -28,6 +30,10 @@ Interfaces supported by both credit extension and authorization modes.
 | Consumption | GET | /open-api/v1/card/consume/{consume_no}/info | Consumption details |
 | Consumption | POST | /open-api/v1/card/consume/list | Consumption list |
 | PCI | GET | /open-api/v1/merchant/client/{card_no}/token | Issue PCI Client Access Token (called when integrating iframe) |
+| Account | GET | /open-api/v1/reserve/fund/balance | Current reserve fund balance |
+| Account | POST | /open-api/v1/reserve/fund/deposit/coins | Supported reserve fund deposit coins |
+| Account | POST | /open-api/v1/reserve/fund/deposit/preview | Reserve fund deposit address and estimated quote |
+| Account | POST | /open-api/v1/reserve/fund/deposit/list | Reserve fund deposit records |
 | Account | POST | /open-api/v1/reserve/fund/transaction/list | Reserve fund balance details list |
 
 ### 2. Credit Extension Mode Interfaces (CREDIT_EXTENSION)

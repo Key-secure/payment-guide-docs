@@ -69,11 +69,12 @@ Queries the merchant reserve fund account balance details.
       <Expandable title="list">
         <ResponseField name="transaction_no" type="string">Balance detail number</ResponseField>
         <ResponseField name="type" type="string">Detail type. See [Constants - Balance Detail Type](/en/API/constants#reserve-fund-type)</ResponseField>
-        <ResponseField name="amount_type" type="string">Balance change direction: `add` increase, `reduce` decrease</ResponseField>
+        <ResponseField name="amount_type" type="string">Balance change direction. See [Constants - Amount Direction](/en/API/constants#amount-type)</ResponseField>
         <ResponseField name="symbol" type="string">Currency</ResponseField>
         <ResponseField name="amount" type="string">Transaction amount</ResponseField>
         <ResponseField name="reserve_amount" type="string">Balance after the transaction</ResponseField>
-        <ResponseField name="ctime" type="string">Transaction time (`yyyy-MM-dd HH:mm:ss`)</ResponseField>
+        <ResponseField name="ctime" type="string">Transaction time (`yyyy-MM-dd HH:mm:ss`). Same instant as `transaction_time`</ResponseField>
+        <ResponseField name="transaction_time" type="number">Transaction time as a millisecond timestamp. New integrations should use this field</ResponseField>
       </Expandable>
     </ResponseField>
   </Expandable>
@@ -114,7 +115,8 @@ curl --request POST \
       "symbol": "USD",
       "amount": "3",
       "reserve_amount": "519.3",
-      "ctime": "2026-06-05 15:11:17"
+      "ctime": "2026-06-05 15:11:17",
+      "transaction_time": 1749107477000
     }]
   }
 }

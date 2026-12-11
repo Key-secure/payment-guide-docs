@@ -1,0 +1,112 @@
+---
+title: 获取备付金充值地址与预估报价
+api: POST /open-api/v1/reserve/fund/deposit/preview
+authMethod: none
+---
+
+获取该商户在指定币种、主链上的充值地址，以及按计划充值数量算出的预估报价。报价只用于展示，不锁价、不落单。`symbol` 与 `network` 取自 [支持充值币种](/cn/API/api-list/account/reserve-fund-deposit-coins)。
+
+## 请求头
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey（商户凭证，与 IP 白名单绑定）
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix 时间戳（毫秒）
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  登录标识（除获取 Token 外必填）
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  固定为 `application/json`
+</ParamField>
+
+## 请求体
+
+<ParamField body="symbol" type="string" required>
+  充值币种，如 `USDT`、`USDC`。忽略大小写
+</ParamField>
+
+<ParamField body="network" type="string" required>
+  主链，如 `TRC20`、`ERC20`。忽略大小写
+</ParamField>
+
+<ParamField body="amount" type="string" required>
+  计划充值数量（原币），十进制字符串，须大于 0，小数位不超过该币种精度
+</ParamField>
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="address" type="string">
+      充值地址密文。用商户 API Secret 解密后使用：对 API Secret 的 UTF-8 字节做 SHA-256，摘要作为 AES-256 密钥，算法为 AES/CBC/PKCS5Padding。密文为 Base64（16 字节 IV + 密文）
+    </ResponseField>
+    <ResponseField name="memo" type="string">地址标签（Memo/Tag）。该链不需要时为空字符串</ResponseField>
+    <ResponseField name="symbol" type="string">充值币种</ResponseField>
+    <ResponseField name="estimated_fee" type="string">预计手续费，币种与 `symbol` 相同</ResponseField>
+    <ResponseField name="settlement_symbol" type="string">到账币种，固定 `USD`</ResponseField>
+    <ResponseField name="rate" type="string">汇率：1 单位充值币种兑换的 USD 数量</ResponseField>
+    <ResponseField name="estimated_arrival_amount" type="string">预计到账 USD：`(amount - estimated_fee) × rate`，保留 2 位、向下取整</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/deposit/preview \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --data '{
+    "symbol": "USDT",
+    "network": "TRC20",
+    "amount": "100"
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "address": "Base64(IV + ciphertext)",
+    "memo": "",
+    "symbol": "USDT",
+    "estimated_fee": "1",
+    "settlement_symbol": "USD",
+    "rate": "0.999",
+    "estimated_arrival_amount": "98.90"
+  }
+}
+```
+
+</ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 5001 | 币种或主链不支持 |
+| 5002 | 低于最低充值数量 |
+| 5003 | 暂时无法报价 |
+| 5004 | 备付金账户未开通 |

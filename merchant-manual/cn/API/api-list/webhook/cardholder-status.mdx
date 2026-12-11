@@ -1,0 +1,75 @@
+---
+title: 持卡人状态通知
+playground: none
+---
+
+持卡人认证进入终态时，POST 至商户配置的通知地址。只推送认证成功和认证失败。[持卡人认证申请（资料模式）](/cn/API/api-list/cardholder/profile-apply) 同步返回的 `In_progress` 不代表终态。
+
+## 触发场景
+
+- 认证状态变为 `Approved` 或 `Rejected`。
+
+## 推送参数
+
+<ParamField body="id" type="string" required>
+  推送 ID。
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  固定为 `Cardholder_status_update`。
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  推送数据。
+</ParamField>
+
+### data 字段
+
+<ResponseField name="cardholder_no" type="string">平台持卡人编号</ResponseField>
+<ResponseField name="cardholder_unique_no" type="string">商户侧持卡人唯一单号</ResponseField>
+<ResponseField name="before_status" type="string">变更前状态，见 [持卡人状态](/cn/API/constants#cardholder-status)</ResponseField>
+<ResponseField name="after_status" type="string">变更后状态：`Approved` 或 `Rejected`</ResponseField>
+<ResponseField name="can_resubmit" type="boolean">失败后能否重新提交。成功时为 `false`</ResponseField>
+<ResponseField name="reason" type="string">失败原因（英文）。成功时为空字符串</ResponseField>
+<ResponseField name="auth_time" type="number">本次状态变更时间，毫秒时间戳</ResponseField>
+
+<RequestExample>
+
+```json Request
+{
+  "id": "N2612110000003",
+  "action": "Cardholder_status_update",
+  "data": {
+    "cardholder_no": "CH2612110000001",
+    "cardholder_unique_no": "MERCHANT_USER_001",
+    "before_status": "In_progress",
+    "after_status": "Approved",
+    "can_resubmit": false,
+    "reason": "",
+    "auth_time": 1765422000000
+  }
+}
+```
+
+</RequestExample>
+
+## 商户应答
+
+<ResponseField name="code" type="number" required>
+  code 码，`0` 表示成功。
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  失败原因，失败时必填。
+</ResponseField>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "message": ""
+}
+```
+
+</ResponseExample>

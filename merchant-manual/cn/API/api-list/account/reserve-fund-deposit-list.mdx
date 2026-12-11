@@ -1,0 +1,138 @@
+---
+title: 查询备付金充值记录
+api: POST /open-api/v1/reserve/fund/deposit/list
+authMethod: none
+---
+
+查询备付金充值记录。充值中、充值成功还会通过 [备付金充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit) 推送，同一笔用 `deposit_no` 关联。本接口额外返回充值失败记录。
+
+## 请求头
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey（商户凭证，与 IP 白名单绑定）
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix 时间戳（毫秒）
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  登录标识（除获取 Token 外必填）
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  固定为 `application/json`
+</ParamField>
+
+<ParamField header="Timezone" type="string" default="UTC+8">
+  时区，影响 `start_time` / `end_time` 的日界计算，默认 UTC+8
+</ParamField>
+
+## 请求体
+
+<ParamField body="txid" type="string">
+  链上交易号，精确匹配。不传则不过滤
+</ParamField>
+
+<ParamField body="address" type="string">
+  充值到账地址，精确匹配。不传则不过滤
+</ParamField>
+
+<ParamField body="start_time" type="string">
+  开始时间，按充值记录创建时间，可选（`yyyy-MM-dd` 或 `yyyy-MM-dd HH:mm:ss`）。可单独传
+</ParamField>
+
+<ParamField body="end_time" type="string">
+  结束时间，格式同上。可单独传；只传日期时包含当天。与开始时间同时传入时，结束时间不能早于开始时间
+</ParamField>
+
+<ParamField body="page" type="number" default="0">
+  查询页码，从 0 开始，默认 `0`，最大 999
+</ParamField>
+
+<ParamField body="size" type="number" default="10">
+  每页数量，默认 `10`，范围 1 至 100
+</ParamField>
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="list" type="object[]">
+      充值记录
+      <Expandable title="list">
+        <ResponseField name="deposit_no" type="string">平台充值单号</ResponseField>
+        <ResponseField name="status" type="string">充值状态，见 [常量表 - 备付金充值状态](/cn/API/constants#reserve-fund-deposit-status)</ResponseField>
+        <ResponseField name="txid" type="string">链上交易号</ResponseField>
+        <ResponseField name="address" type="string">充值到账地址</ResponseField>
+        <ResponseField name="symbol" type="string">充值币种</ResponseField>
+        <ResponseField name="network" type="string">主链</ResponseField>
+        <ResponseField name="amount" type="string">链上充值数量（原币）</ResponseField>
+        <ResponseField name="fee" type="string">结算手续费。未结算为空字符串</ResponseField>
+        <ResponseField name="fee_symbol" type="string">手续费币种。未结算为空字符串</ResponseField>
+        <ResponseField name="settlement_symbol" type="string">结算币种，固定 `USD`</ResponseField>
+        <ResponseField name="rate" type="string">实际结算汇率。未结算为空字符串</ResponseField>
+        <ResponseField name="arrival_amount" type="string">实际到账 USD。未结算为空字符串</ResponseField>
+        <ResponseField name="ctime" type="number">平台记录该笔充值的时间，毫秒时间戳</ResponseField>
+        <ResponseField name="completed_time" type="number">充值完成时间，毫秒时间戳。未完成为 `null`</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/deposit/list \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --header 'Timezone: UTC+8' \
+  --data '{
+    "page": 0,
+    "size": 10
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": [{
+      "deposit_no": "DP2612110000001",
+      "status": "Success",
+      "txid": "0xabc",
+      "address": "TXyz",
+      "symbol": "USDT",
+      "network": "TRC20",
+      "amount": "100",
+      "fee": "1",
+      "fee_symbol": "USDT",
+      "settlement_symbol": "USD",
+      "rate": "0.999",
+      "arrival_amount": "98.90",
+      "ctime": 1765420800000,
+      "completed_time": 1765421100000
+    }]
+  }
+}
+```
+
+</ResponseExample>

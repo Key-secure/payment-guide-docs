@@ -1,0 +1,75 @@
+---
+title: 备付金变动通知
+playground: none
+---
+
+备付金账户发生实际入账或扣款后，POST 至商户配置的通知地址。字段与 [备付金明细](/cn/API/api-list/account/reserve-fund-list) 单条一致，商户按 `transaction_no` 逐笔对账。时间为毫秒时间戳。
+
+## 触发场景
+
+- 备付金流水入账后，包括充值结算到账、开卡、消费、管理费等变动。
+
+## 推送参数
+
+<ParamField body="id" type="string" required>
+  推送 ID。
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  固定为 `Reserve_fund_changed`。
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  推送数据。
+</ParamField>
+
+### data 字段
+
+<ResponseField name="transaction_no" type="string">备付金流水号</ResponseField>
+<ResponseField name="type" type="string">流水类型，见 [常量表 - 余额明细类型](/cn/API/constants#reserve-fund-type)</ResponseField>
+<ResponseField name="amount_type" type="string">账户变动方向，见 [常量表 - 账户变动方向](/cn/API/constants#amount-type)</ResponseField>
+<ResponseField name="symbol" type="string">币种</ResponseField>
+<ResponseField name="amount" type="string">本笔变动金额</ResponseField>
+<ResponseField name="reserve_amount" type="string">本笔入账后的备付金余额</ResponseField>
+<ResponseField name="transaction_time" type="number">流水时间，毫秒时间戳</ResponseField>
+
+<RequestExample>
+
+```json Request
+{
+  "id": "N2612110000002",
+  "action": "Reserve_fund_changed",
+  "data": {
+    "transaction_no": "RF2612110000001",
+    "type": "Deposit",
+    "amount_type": "add",
+    "symbol": "USD",
+    "amount": "98.90",
+    "reserve_amount": "1250",
+    "transaction_time": 1765421100000
+  }
+}
+```
+
+</RequestExample>
+
+## 商户应答
+
+<ResponseField name="code" type="number" required>
+  code 码，`0` 表示成功。
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  失败原因，失败时必填。
+</ResponseField>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "message": ""
+}
+```
+
+</ResponseExample>

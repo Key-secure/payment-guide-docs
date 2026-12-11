@@ -1,0 +1,100 @@
+---
+title: Upload File
+api: POST /open-api/v1/files/upload
+authMethod: none
+---
+
+Uploads one cardholder profile attachment and returns `file_no`. One request carries one file. Use this file number as `files[].file_no` in [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply).
+
+This API uses `multipart/form-data`, not JSON.
+
+## Request Headers
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey (merchant credential, bound to the IP whitelist)
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  Access token (required except when getting a token)
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="multipart/form-data">
+  `multipart/form-data`
+</ParamField>
+
+## Form Fields
+
+<ParamField body="file" type="file" required>
+  File content. It cannot be empty. The default limit is 2,097,151 bytes. Extensions are `jpg`, `jpeg`, `png`, `bmp`, and `pdf`. The file header is checked
+</ParamField>
+
+<ParamField body="biz_type" type="string" default="KYC">
+  File purpose. See [Constants - File Purpose](/en/API/constants#file-biz-type). Omitted means `KYC`
+</ParamField>
+
+`pdf` can only be used as address proof, not for a document, selfie, or handheld photo.
+
+## Response
+
+<ResponseField name="code" type="number">
+  Response code. `0` means success
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  Response message
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Response data
+
+  <Expandable title="data">
+    <ResponseField name="file_no" type="string">Platform file number. Put it in the matching profile field</ResponseField>
+    <ResponseField name="create_time" type="number">Upload time, millisecond timestamp</ResponseField>
+    <ResponseField name="status" type="string">File status. `Success` on a successful upload</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/files/upload \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --form 'biz_type=KYC' \
+  --form 'file=@/path/to/id-front.jpg'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "file_no": "CF2612110000001",
+    "create_time": 1765420800000,
+    "status": "Success"
+  }
+}
+```
+
+</ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1004 | `biz_type` is not a supported value |
+| 6001 | File is empty |
+| 6002 | File exceeds the size limit |
+| 6003 | File type is not supported |
+| 6004 | File header does not match the extension |
+| 6007 | A PDF was used for a document, selfie, or handheld photo (returned by [profile-mode authentication application](/en/API/api-list/cardholder/profile-apply)) |

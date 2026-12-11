@@ -32,6 +32,8 @@ title: Error Codes
 | 2xxx | Cardholder errors |
 | 3xxx | Account and transfer errors |
 | 4xxx | Card, transaction, and privacy errors |
+| 5xxx | Reserve fund deposit errors |
+| 6xxx | File upload errors |
 
 ## 9.1 Common / Auth / PCI (1xxx)
 
@@ -79,6 +81,12 @@ title: Error Codes
 | 2009 | Country is not supported |
 | 2010 | The postal code does not match the selected address (state/province, city) |
 | 2011 | Cardholder unique number mismatch |
+| 2012 | Cardholder KYC information check failed |
+| 2013 | Cardholder profile field is invalid. `msg` includes the field name |
+| 2014 | The field is required for the current card BIN. `msg` includes the field name |
+| 2015 | Document type is not supported for the current card BIN |
+| 2016 | Card BIN is not configured. Please contact the administrator |
+| 2017 | ID number decryption failed. Check the encryption method and key |
 
 ## 9.3 Account / Transfer (3xxx)
 
@@ -116,3 +124,23 @@ title: Error Codes
 | 4017 | Not a physical card, PIN setting not supported |
 | 4018 | No available API credential found |
 | 4019 | CVV decryption failed, check encryption method and key |
+
+## 9.5 Reserve Fund Deposit (5xxx)
+
+| code | Description |
+| ---- | -------- |
+| 5001 | Currency or network is not supported |
+| 5002 | Deposit amount is below the minimum. `msg` includes the minimum amount |
+| 5003 | Quote is temporarily unavailable. Try again later |
+| 5004 | Reserve fund account is not open |
+
+## 9.6 File (6xxx)
+
+| code | Description |
+| ---- | -------- |
+| 6001 | File cannot be empty |
+| 6002 | File size exceeds the limit |
+| 6003 | File type is not supported |
+| 6004 | File content does not match the declared type |
+| 6005 | File does not exist or is not available. `msg` includes the field name |
+| 6007 | This field does not accept the file type. `msg` includes the field name. `pdf` can only be used as address proof |

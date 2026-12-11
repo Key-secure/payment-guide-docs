@@ -1,0 +1,67 @@
+---
+title: 查询备付金当前余额
+api: GET /open-api/v1/reserve/fund/balance
+authMethod: none
+---
+
+查询商户备付金账户当前余额。未开户时 `amount` 为 `0`。
+
+## 请求头
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey（商户凭证，与 IP 白名单绑定）
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix 时间戳（毫秒）
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  登录标识（除获取 Token 外必填）
+</ParamField>
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="symbol" type="string">币种，目前固定 `USD`</ResponseField>
+    <ResponseField name="amount" type="string">当前余额。最多 2 位小数、向下取整、去掉末尾 0；未开户为 `0`</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request GET \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/balance \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "symbol": "USD",
+    "amount": "1250"
+  }
+}
+```
+
+</ResponseExample>

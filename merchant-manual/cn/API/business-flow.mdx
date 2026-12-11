@@ -13,7 +13,9 @@ title: 业务流程说明
 **场景说明**：完成持卡人认证，持卡人需要认证后才能开卡。
 
 <Warning>
-目前 KYC 仅支持 Sumsub。商户需要在 Sumsub 中将 ChainUp（`clientId: chainup.com_135887`）添加为接收方，并获取 `shareToken`；调用持卡人认证申请接口时，通过 `sumsub_share_token` 字段将该 `shareToken` 传入平台。
+持卡人认证申请支持两种模式：
+- **ShareToken 模式**：商户需要在 Sumsub 中将 ChainUp（`clientId: chainup.com_135887`）添加为接收方，并获取 `shareToken`；调用 [持卡人认证申请（ShareToken 模式）](/cn/API/api-list/cardholder/apply) 时，通过 `sumsub_share_token` 字段将该 `shareToken` 传入平台。下方流程以该模式为例。
+- **资料模式**：商户先 [上传文件](/cn/API/api-list/file/upload)，再调用 [持卡人认证申请（资料模式）](/cn/API/api-list/cardholder/profile-apply) 直接提交持卡人资料，认证结果通过 [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) 推送。
 </Warning>
 
 ### 流程步骤
@@ -27,7 +29,8 @@ title: 业务流程说明
 | 接口 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
 | 获取 Token | GET | `/open-api/v1/merchant/token` | 获取 Access-Token，所有后续请求都需要 |
-| **持卡人认证申请** | POST | `/open-api/v1/cardholder/apply` | 通过这个接口完成持卡人创建和认证；持卡人认证失败后，可以通过该接口完成认证信息更新和重新发起认证 |
+| **持卡人认证申请（ShareToken 模式）** | POST | `/open-api/v1/cardholder/apply` | 通过这个接口完成持卡人创建和认证；持卡人认证失败后，可以通过该接口完成认证信息更新和重新发起认证 |
+| **持卡人认证申请（资料模式）** | POST | `/open-api/v1/cardholder/profile/apply` | 直接提交持卡人资料完成创建和认证；认证失败后传 `cardholder_no` 重新提交 |
 | 获取持卡人列表 | POST | `/open-api/v1/cardholder/list` | 获取当前持卡人的列表 |
 | 获取持卡人详细信息 | GET | `/open-api/v1/cardholder/{cardholder_no}/info` | 获取持卡人的卡片列表；可用于验证认证状态 |
 

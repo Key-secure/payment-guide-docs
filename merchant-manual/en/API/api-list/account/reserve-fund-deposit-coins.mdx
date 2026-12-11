@@ -1,0 +1,108 @@
+---
+title: List Reserve Fund Deposit Coins
+api: POST /open-api/v1/reserve/fund/deposit/coins
+authMethod: none
+---
+
+Lists coins and networks that can be deposited into the reserve fund. Filters are optional, exact, and case-insensitive.
+
+## Request Headers
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey (merchant credential, bound to the IP whitelist)
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  Access token (required except when getting a token)
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  Fixed as `application/json`
+</ParamField>
+
+## Request Body
+
+<ParamField body="symbol" type="string">
+  Coin, such as `USDT` or `USDC`. Omitted means no filter
+</ParamField>
+
+<ParamField body="network" type="string">
+  Network, such as `TRC20` or `ERC20`. Omitted means no filter
+</ParamField>
+
+<ParamField body="contract_address" type="string">
+  Token contract address. Omitted means no filter
+</ParamField>
+
+<ParamField body="page" type="number" default="0">
+  Page number, starting at 0. Default `0`, maximum 999
+</ParamField>
+
+<ParamField body="size" type="number" default="10">
+  Page size. Default `10`, from 1 to 100
+</ParamField>
+
+## Response
+
+<ResponseField name="code" type="number">
+  Response code. `0` means success
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  Response message
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Response data
+
+  <Expandable title="data">
+    <ResponseField name="list" type="object[]">
+      Supported deposit coins
+      <Expandable title="list">
+        <ResponseField name="symbol" type="string">Coin, such as `USDT` or `USDC`</ResponseField>
+        <ResponseField name="network" type="string">Network, such as `TRC20` or `ERC20`. Use this as `network` on the quote API</ResponseField>
+        <ResponseField name="contract_address" type="string">Token contract address. Empty string when there is no contract</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/deposit/coins \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --data '{
+    "symbol": "USDT",
+    "page": 0,
+    "size": 10
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": [{
+      "symbol": "USDT",
+      "network": "TRC20",
+      "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    }]
+  }
+}
+```
+
+</ResponseExample>

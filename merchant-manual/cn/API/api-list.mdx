@@ -15,7 +15,9 @@ title: 接口清单
 | 模块 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- | ---- |
 | 认证 | GET | /open-api/v1/merchant/token | 获取 Access-Token（仅需 Api-Key，无需 Access-Token） |
-| 持卡人 | POST | /open-api/v1/cardholder/apply | 持卡人认证申请 |
+| 持卡人 | POST | /open-api/v1/cardholder/apply | 持卡人认证申请（ShareToken 模式） |
+| 持卡人 | POST | /open-api/v1/cardholder/profile/apply | 持卡人认证申请（资料模式） |
+| 文件 | POST | /open-api/v1/files/upload | 上传资料附件（`multipart/form-data`） |
 | 持卡人 | POST | /open-api/v1/cardholder/list | 持卡人列表 |
 | 持卡人 | GET | /open-api/v1/cardholder/{cardholder_no}/info | 持卡人详情 |
 | 卡 | POST | /open-api/v1/card/apply | 开卡（授信传 `package_no`，授权传 `card_bin_no`） |
@@ -28,6 +30,10 @@ title: 接口清单
 | 消费 | GET | /open-api/v1/card/consume/{consume_no}/info | 消费详情 |
 | 消费 | POST | /open-api/v1/card/consume/list | 消费列表 |
 | PCI | GET | /open-api/v1/merchant/client/{card_no}/token | 颁发 PCI Client Access Token（ifram集成时调用） |
+| 账户 | GET | /open-api/v1/reserve/fund/balance | 备付金当前余额 |
+| 账户 | POST | /open-api/v1/reserve/fund/deposit/coins | 备付金支持充值币种 |
+| 账户 | POST | /open-api/v1/reserve/fund/deposit/preview | 备付金充值地址与预估报价 |
+| 账户 | POST | /open-api/v1/reserve/fund/deposit/list | 备付金充值记录 |
 | 账户 | POST | /open-api/v1/reserve/fund/transaction/list | 备付金余额明细列表 |
 
 ### 2. 授信模式接口（CREDIT_EXTENSION）

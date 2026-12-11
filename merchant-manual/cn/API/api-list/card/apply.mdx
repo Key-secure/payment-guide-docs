@@ -105,7 +105,7 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
 
 <Note>
 **重要说明：**
-- `card_bin_no` 与 `package_no` 至少传一个；两者均为空时返回错误码 **1004**
+- `card_bin_no` 与 `package_no` 至少传一个
 - **实体卡**（`card_type = Physical`）时 `address_info` 整体不能为空，且 `first_name`、`last_name`、`phone_code`、`phone` 及所有地址字段均必填
 - **虚拟卡**可按业务需要省略 `address_info`，若传入则必须包含 `postal_code`、`country`、`state`、`city`、`address_line1` 并参与校验
 - `phone_code` 为纯数字，不得含 `+` 号
@@ -179,3 +179,9 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 1004 | `card_bin_no` 与 `package_no` 均为空 |

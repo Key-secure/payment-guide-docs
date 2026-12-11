@@ -128,7 +128,6 @@ The backend only needs to pass `data.client_access_token` to the frontend. See [
 <div id="exp-box"></div>
 <div id="cvv-box"></div>
 
-<!-- The copy component overlays the button area. Set position: relative and explicit dimensions. -->
 <div id="copy-pan-box" style="position: relative; width: 96px; height: 32px;">
   <button type="button">Copy card number</button>
 </div>
@@ -140,21 +139,23 @@ The backend only needs to pass `data.client_access_token` to the frontend. See [
 </div>
 ```
 
+The copy component overlays the button area. The container must set `position: relative` and have explicit dimensions.
+
 ### Initialize the SDK
 
 ```js
 window.widget.bootstrap({
-  clientAccessToken: 'eyJ...', // Obtained from the merchant backend
+  clientAccessToken: 'eyJ...',
   component: {
     showPan: {
       cardPan: {
         domId: 'pan-box',
-        format: true, // Group as 4-4-4-4
+        format: true,
         styles: { span: { color: '#222', fontSize: '18px' } },
       },
       cardExp: {
         domId: 'exp-box',
-        format: true, // MM/YY
+        format: true,
         styles: { span: { color: '#666' } },
       },
       cardCvv: {
@@ -182,6 +183,8 @@ window.widget.bootstrap({
   },
 });
 ```
+
+Obtain `clientAccessToken` from the merchant backend and pass it to the frontend. When `format: true` is set, the card number is displayed in 4-4-4-4 groups and the expiration date as `MM/YY`.
 
 ### Destroy and Resize
 

@@ -1,5 +1,5 @@
 ---
-title: Cardholder Authentication Application
+title: Cardholder Authentication Application (ShareToken Mode)
 api: POST /open-api/v1/cardholder/apply
 authMethod: none
 ---
@@ -72,7 +72,7 @@ Sumsub generates the corresponding English fields, and the generated English fie
   - `^[A-Za-z0-9.\_%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$`
 - **Email consistency**: When a registered user exists, the email must match the registered email, ignoring case. This check is skipped when creating a cardholder without an associated user.
 - **Phone number**: Validation fails if the value is empty or is not a valid international phone number.
-- **Document type**: Only `ID_CARD` / `PASSPORT` are allowed. No regular expression is used; values are compared as case-insensitive strings.
+- **Document type**: Only `ID_CARD` / `PASSPORT` are allowed. See [Constants - ID Document Type](/en/API/constants#id-doc-type). No regular expression is used; values are compared as case-insensitive strings.
 - **Gender**: Male or female.
 - **Identity document photo**: The photo must be clear and legible. ID cards and passports are currently supported. Submit the applicable document according to the KYC restricted-region requirements.
 - **Proof of address**: Required for certain countries.

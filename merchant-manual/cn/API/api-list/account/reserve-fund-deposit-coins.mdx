@@ -1,0 +1,108 @@
+---
+title: 查询备付金支持充值币种
+api: POST /open-api/v1/reserve/fund/deposit/coins
+authMethod: none
+---
+
+查询备付金支持充值的币种与主链。过滤条件均可选，精确匹配且忽略大小写。
+
+## 请求头
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey（商户凭证，与 IP 白名单绑定）
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix 时间戳（毫秒）
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  登录标识（除获取 Token 外必填）
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  固定为 `application/json`
+</ParamField>
+
+## 请求体
+
+<ParamField body="symbol" type="string">
+  币种，如 `USDT`、`USDC`。不传则不过滤
+</ParamField>
+
+<ParamField body="network" type="string">
+  主链，如 `TRC20`、`ERC20`。不传则不过滤
+</ParamField>
+
+<ParamField body="contract_address" type="string">
+  代币合约地址。不传则不过滤
+</ParamField>
+
+<ParamField body="page" type="number" default="0">
+  查询页码，从 0 开始，默认 `0`，最大 999
+</ParamField>
+
+<ParamField body="size" type="number" default="10">
+  每页数量，默认 `10`，范围 1 至 100
+</ParamField>
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="list" type="object[]">
+      支持充值的币种
+      <Expandable title="list">
+        <ResponseField name="symbol" type="string">币种，如 `USDT`、`USDC`</ResponseField>
+        <ResponseField name="network" type="string">主链，如 `TRC20`、`ERC20`。作为充值报价接口的 `network`</ResponseField>
+        <ResponseField name="contract_address" type="string">代币合约地址。无合约时为空字符串</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/deposit/coins \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --data '{
+    "symbol": "USDT",
+    "page": 0,
+    "size": 10
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": [{
+      "symbol": "USDT",
+      "network": "TRC20",
+      "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    }]
+  }
+}
+```
+
+</ResponseExample>

@@ -58,7 +58,7 @@ Merchants without a PCI certificate cannot use this endpoint to retrieve sensiti
 </ResponseField>
 
 <Note>
-**Permission Notes:** The merchant must hold a PCI certificate and have PCI access enabled before calling this endpoint. If access is not enabled, error code **1013** is returned. Merchants without a PCI certificate must retrieve card information through the [Iframe SDK](/en/API/sdk-download).
+**Permission Notes:** The merchant must hold a PCI certificate and have PCI access enabled before calling this endpoint. Merchants without a PCI certificate must retrieve card information through the [Iframe SDK](/en/API/sdk-download).
 
 **Decryption Method:** Use the merchant's current available API credential's `SecretKey`, Base64-decode `data`, and then decrypt it with the AES/ECB/PKCS5Padding algorithm to obtain the plaintext JSON. See [Code Utilities](/en/API/code-utils) for details.
 </Note>
@@ -87,3 +87,9 @@ curl --request GET \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1013 | PCI sensitive card display is not enabled |

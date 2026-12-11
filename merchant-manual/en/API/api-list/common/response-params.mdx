@@ -164,7 +164,9 @@ All time fields in responses are **Unix millisecond timestamps** (13 digits). Ex
 Conversion example (JavaScript):
 
 ```javascript
-const timestamp = 1716307200000; // milliseconds
+const timestamp = 1716307200000;
 const date = new Date(timestamp);
-console.log(date.toISOString()); // 2024-05-21T12:00:00.000Z
+console.log(date.toISOString());
 ```
+
+Output: `2024-05-21T16:00:00.000Z`.

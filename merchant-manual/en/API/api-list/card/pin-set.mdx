@@ -7,9 +7,9 @@ authMethod: none
 Sets the physical card PIN. Only **physical cards** (`Physical`) are supported, and the card status must be normal (`Activated`). The `pin` must be encrypted with **AES/ECB/PKCS5Padding + Base64** before being passed in.
 
 <Note>
-- Only physical cards are supported; calling this endpoint for a virtual card returns **4017**.
-- The plaintext PIN must be **exactly 6 digits**, and must not contain three or more identical or sequential digits (for example, `111111` or `123456`); otherwise **4016** is returned.
-- The card status must be `Activated`; otherwise **4005** is returned.
+- Only physical cards are supported. Virtual cards are not supported.
+- The plaintext PIN must be **exactly 6 digits**, and must not contain three or more identical or sequential digits (for example, `111111` or `123456`).
+- The card status must be `Activated`.
 - See [Code Utilities](/en/API/code-utils) for encryption algorithm details.
 </Note>
 
@@ -92,3 +92,11 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 4005 | Card status is not `Activated` |
+| 4016 | Invalid PIN format. Must be 6 digits without three identical or consecutive digits |
+| 4017 | Setting a PIN is not supported for virtual cards |

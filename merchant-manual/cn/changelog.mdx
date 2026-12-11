@@ -3,6 +3,19 @@ title: 更新日志
 description: 商户文档与接口变更记录
 ---
 
+<Update label="2026-12-11" description="开放平台能力">
+  - 备付金：新增 [支持充值币种](/cn/API/api-list/account/reserve-fund-deposit-coins)、[充值地址与预估报价](/cn/API/api-list/account/reserve-fund-deposit-preview)、[充值记录](/cn/API/api-list/account/reserve-fund-deposit-list)、[当前余额](/cn/API/api-list/account/reserve-fund-balance)
+  - [备付金明细](/cn/API/api-list/account/reserve-fund-list)：增加 `transaction_time`（毫秒时间戳），原有字段保留
+  - 新增 [备付金充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit)、[备付金变动通知](/cn/API/api-list/webhook/reserve-fund-changed)
+  - 新增 [文件上传](/cn/API/api-list/file/upload)、[持卡人认证申请（资料模式）](/cn/API/api-list/cardholder/profile-apply)。资料模式同步返回处理中，认证结果通过 [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) 推送。[持卡人认证申请（ShareToken 模式）](/cn/API/api-list/cardholder/apply)继续可用
+  - 持卡人资料的附件统一通过 `files` 列表提交（每项为 `type` + `file_no`），性别统一必填
+  - 持卡人资料按卡 BIN 校验必填项。证件正面均必填。channel-01：自拍必填，中国大陆身份证反面必填。channel-02：活体结果必填，身份证反面必填，手持照、地址证明选填；国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时仅支持护照 + 海外签证/海外居住证
+  - 钱包绑卡验证码 [Card_binding_otp](/cn/API/api-list/webhook/card-binding-otp)、绑卡失败 [Card_binding_failed](/cn/API/api-list/webhook/card-binding-failed) 本期仅 channel-02
+  - 平台邮件默认开启时，绑卡验证码仍由平台发送。关闭后改为推送 `Card_binding_otp`，并停发该商户持卡人的模板邮件；站内信和 App 推送继续发送。无法推送商户时，绑卡验证码仍由平台发邮件
+  - [请求头参数](/cn/API/api-list/common/request-headers)：商户回调支持签名 V2（`Sign-Version`）。存量商户保持 V1，新商户默认 V2，按商户切换
+  - [错误码](/cn/API/error-codes)：补充 2012～2017、5001～5004、6001～6005、6007
+</Update>
+
 <Update label="2026-12-02" description="接口调整">
   - [错误码](/cn/API/error-codes)：补充 1023～1026，对应 HTTP 404 / 405 / 415 / 406；3008 在无法区分扣款账户时仍会返回；列表查询不再按天数拒绝
   - [返回参数](/cn/API/api-list/common/response-params)：同步上述 HTTP 状态；响应忽略 `Accept`，固定 JSON

@@ -1,0 +1,96 @@
+---
+title: Reserve Fund Deposit Notification
+playground: none
+---
+
+The platform POSTs to the merchant notification URL when a reserve fund deposit enters processing or succeeds. Match the two events with `deposit_no`. Failed deposits are not pushed. Query them with [deposit records](/en/API/api-list/account/reserve-fund-deposit-list).
+
+A posted balance change is sent separately as a [reserve fund change notification](/en/API/api-list/webhook/reserve-fund-changed).
+
+## Trigger
+
+- Deposit status becomes `Processing`.
+- Deposit status changes from `Processing` to `Success`.
+
+## Payload
+
+<ParamField body="id" type="string" required>
+  Notification ID.
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  Fixed as `Reserve_fund_deposit`.
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Notification data.
+</ParamField>
+
+### data fields
+
+<ResponseField name="deposit_no" type="string">Platform deposit number</ResponseField>
+<ResponseField name="status" type="string">`Processing` or `Success`. See [Constants - Reserve Fund Deposit Status](/en/API/constants#reserve-fund-deposit-status)</ResponseField>
+<ResponseField name="before_status" type="string">Status before the change. Empty on the processing notification. `Processing` on the success notification</ResponseField>
+<ResponseField name="after_status" type="string">Status after the change: `Processing` or `Success`</ResponseField>
+<ResponseField name="txid" type="string">On-chain transaction id</ResponseField>
+<ResponseField name="address" type="string">Deposit address</ResponseField>
+<ResponseField name="symbol" type="string">Deposit coin</ResponseField>
+<ResponseField name="network" type="string">Network</ResponseField>
+<ResponseField name="amount" type="string">On-chain amount in the source coin</ResponseField>
+<ResponseField name="fee" type="string">Settlement fee. Empty string when not settled</ResponseField>
+<ResponseField name="fee_symbol" type="string">Fee coin. Empty string when not settled</ResponseField>
+<ResponseField name="settlement_symbol" type="string">Settlement currency. Fixed as `USD`</ResponseField>
+<ResponseField name="rate" type="string">Settlement rate. Empty string when not settled</ResponseField>
+<ResponseField name="arrival_amount" type="string">USD actually received. Empty string when not settled</ResponseField>
+<ResponseField name="ctime" type="number">Time the platform recorded the deposit, millisecond timestamp</ResponseField>
+<ResponseField name="completed_time" type="number">Completion time, millisecond timestamp. `null` when not completed</ResponseField>
+
+<RequestExample>
+
+```json Request
+{
+  "id": "N2612110000001",
+  "action": "Reserve_fund_deposit",
+  "data": {
+    "deposit_no": "DP2612110000001",
+    "status": "Success",
+    "before_status": "Processing",
+    "after_status": "Success",
+    "txid": "0xabc",
+    "address": "TXyz",
+    "symbol": "USDT",
+    "network": "TRC20",
+    "amount": "100",
+    "fee": "1",
+    "fee_symbol": "USDT",
+    "settlement_symbol": "USD",
+    "rate": "0.999",
+    "arrival_amount": "98.90",
+    "ctime": 1765420800000,
+    "completed_time": 1765421100000
+  }
+}
+```
+
+</RequestExample>
+
+## Merchant Response
+
+<ResponseField name="code" type="number" required>
+  `0` means success.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Failure reason. Required when the notification is not accepted.
+</ResponseField>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "message": ""
+}
+```
+
+</ResponseExample>

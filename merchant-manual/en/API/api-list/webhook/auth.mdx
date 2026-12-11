@@ -8,7 +8,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 <Note>
 - Only merchants in **authorization mode** (AUTHORIZATION) receive this notification.
 - Request body structure: `{ "id": "...", "action": "...", "data": { ... } }`.
-- The merchant must return a response within the timeout; if timeout occurs or `code ≠ 0`, the platform handles it according to the authorization orchestration strategy.
+- The merchant must return a response within the timeout. Authorization is approved only when `code` is `0`. Return `101` for insufficient balance. A timeout or any other `code` declines the authorization. See [Constants - Authorization Response Code](/en/API/constants#auth-callback-code).
 </Note>
 
 ## Trigger Scenarios
@@ -80,7 +80,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 ## Merchant Response
 
 <ResponseField name="code" type="number" required>
-  Response code. `0` indicates success.
+  Response code. See [Constants - Authorization Response Code](/en/API/constants#auth-callback-code). `0` approves; `101` means insufficient balance.
 </ResponseField>
 
 <ResponseField name="message" type="string">
@@ -89,10 +89,17 @@ In authorization mode, the platform sends a POST request to the configured merch
 
 <ResponseExample>
 
-```json Response
+```json Approved
 {
   "code": 0,
   "message": ""
+}
+```
+
+```json Insufficient balance
+{
+  "code": 101,
+  "message": "insufficient balance"
 }
 ```
 

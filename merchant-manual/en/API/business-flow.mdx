@@ -13,7 +13,9 @@ Complete payment card service integration is divided into four stages, from user
 **Scenario**: Complete cardholder authentication. Cardholders must be authenticated before they can apply for cards.
 
 <Warning>
-KYC currently supports Sumsub only. The merchant must add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub and obtain the `shareToken`. When calling the Cardholder Authentication Application API, pass this `shareToken` to the platform through the `sumsub_share_token` field.
+Cardholder authentication application supports two modes:
+- **ShareToken mode**: The merchant must add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub and obtain the `shareToken`. When calling [Cardholder Authentication Application (ShareToken Mode)](/en/API/api-list/cardholder/apply), pass this `shareToken` to the platform through the `sumsub_share_token` field. The flow below uses this mode.
+- **Profile mode**: The merchant first calls [Upload file](/en/API/api-list/file/upload), then submits the cardholder profile directly through [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply). The result is sent as a [cardholder status notification](/en/API/api-list/webhook/cardholder-status).
 </Warning>
 
 ### Flow Steps
@@ -27,7 +29,8 @@ KYC currently supports Sumsub only. The merchant must add ChainUp (`clientId: ch
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
 | Get Token | GET | `/open-api/v1/merchant/token` | Get Access-Token, required for all subsequent requests |
-| **Cardholder Authentication Application** | POST | `/open-api/v1/cardholder/apply` | Create cardholder and initiate authentication through this interface; after authentication failure, can update authentication info and re-initiate |
+| **Cardholder Authentication Application (ShareToken Mode)** | POST | `/open-api/v1/cardholder/apply` | Create cardholder and initiate authentication through this interface; after authentication failure, can update authentication info and re-initiate |
+| **Cardholder Authentication Application (Profile Mode)** | POST | `/open-api/v1/cardholder/profile/apply` | Submit the cardholder profile directly to create and authenticate the cardholder; after a rejection, resubmit with `cardholder_no` |
 | Get Cardholder List | POST | `/open-api/v1/cardholder/list` | Get current cardholder list |
 | Get Cardholder Details | GET | `/open-api/v1/cardholder/{cardholder_no}/info` | Get cardholder's card list; can verify authentication status |
 

@@ -102,7 +102,7 @@ Canceled cards do not count toward these limits.
 
 <Note>
 **Important Notes:**
-- At least one of `card_bin_no` or `package_no` must be provided; if both are empty, error code **1004** is returned.
+- At least one of `card_bin_no` or `package_no` must be provided.
 - For **physical cards** (`card_type = Physical`), the entire `address_info` object cannot be empty, and `first_name`, `last_name`, `phone_code`, `phone`, and all address fields are required.
 - For **virtual cards**, `address_info` may be omitted based on business needs; if provided, it must include `postal_code`, `country`, `state`, `city`, and `address_line1`, and these fields will be validated.
 - `phone_code` must contain digits only and must not include a `+` sign.
@@ -176,3 +176,9 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1004 | Both `card_bin_no` and `package_no` are empty |

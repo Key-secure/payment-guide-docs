@@ -1,0 +1,244 @@
+---
+title: Cardholder Authentication Application (Profile Mode)
+api: POST /open-api/v1/cardholder/profile/apply
+authMethod: none
+---
+
+Submits a cardholder profile. The API returns in progress immediately. The final result is pushed by the [cardholder status notification](/en/API/api-list/webhook/cardholder-status). Upload attachments first with [file upload](/en/API/api-list/file/upload) and use the returned `file_no`.
+
+<Warning>
+channel-02 has KYC restricted regions. When the cardholder's nationality is in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions), only **passport + overseas visa/residence permit** is supported:
+- `id_doc.type` must be `PASSPORT`
+- Upload the overseas visa or residence permit photo as `ADDRESS_PROOF` in `files`
+- Visa or residence permit details are required: `permit_no`, `permit_destination`, `permit_issue_date`, `permit_valid_date`
+</Warning>
+
+When the merchant has more than one channel, a field is required if any channel requires it. channel-01 and channel-02 in the fields below are channel codes.
+
+## Request Headers
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey (merchant credential, bound to the IP whitelist)
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  Access token (required except when getting a token)
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  Fixed as `application/json`
+</ParamField>
+
+## Request Body
+
+<ParamField body="cardholder_no" type="string">
+  Platform cardholder number. Omit it on the first application. Send it when resubmitting after a rejection
+</ParamField>
+
+<ParamField body="cardholder_unique_no" type="string" required>
+  Merchant cardholder unique number. Unique within the merchant, at most 64 characters. Letters, digits, colon, underscore, and hyphen only
+</ParamField>
+
+<ParamField body="first_name" type="string" required>
+  First name, English only
+</ParamField>
+
+<ParamField body="last_name" type="string" required>
+  Last name, English only
+</ParamField>
+
+<ParamField body="gender" type="string" required>
+  Gender. See [Constants - Gender](/en/API/constants#gender)
+</ParamField>
+
+<ParamField body="birthday" type="string" required>
+  Date of birth, `yyyy-MM-dd`
+</ParamField>
+
+<ParamField body="phone_area_code" type="string" required>
+  Phone country code, without `+`
+</ParamField>
+
+<ParamField body="phone" type="string" required>
+  Phone number, at most 32 characters
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email, at most 64 characters
+</ParamField>
+
+<ParamField body="nationality" type="string" required>
+  Nationality, ISO 3166-1 alpha-2
+</ParamField>
+
+<ParamField body="id_doc" type="object" required>
+  Identity document
+
+  <Expandable title="id_doc">
+    <ParamField body="type" type="string" required>
+      Document type. See [Constants - ID Document Type](/en/API/constants#id-doc-type)
+    </ParamField>
+    <ParamField body="number" type="string" required>
+      Encrypted document number, at most 512 characters. The plaintext is at most 128 characters. SHA-256 the UTF-8 bytes of the API Secret and use the digest as the AES-256 key. Encrypt with AES/CBC/PKCS5Padding and send Base64 (random 16-byte IV + ciphertext)
+    </ParamField>
+    <ParamField body="expiry_date" type="string">
+      Document expiry date, `yyyy-MM-dd`
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="address" type="object" required>
+  Residential address
+
+  <Expandable title="address">
+    <ParamField body="country" type="string" required>
+      Country of residence, ISO 3166-1 alpha-2
+    </ParamField>
+    <ParamField body="state" type="string" required>
+      State or province, at most 20 characters
+    </ParamField>
+    <ParamField body="city" type="string" required>
+      City, at most 254 characters
+    </ParamField>
+    <ParamField body="line" type="string" required>
+      Address line, at most 256 characters
+    </ParamField>
+    <ParamField body="post_code" type="string" required>
+      Postal code, at most 20 characters
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="files" type="object[]">
+  Attachments. Each item is a file type and a file number. Multiple files of the same type are stored in list order. The same `file_no` cannot be referenced twice
+
+  <Expandable title="files[]">
+    <ParamField body="type" type="string" required>
+      File type, case-sensitive. See [Constants - Cardholder Profile File Type](/en/API/constants#kyc-file-type) for max count, format, and required conditions
+    </ParamField>
+    <ParamField body="file_no" type="string" required>
+      File number returned by [Upload file](/en/API/api-list/file/upload)
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="permit_no" type="string">
+  Overseas visa or residence permit number, at most 128 characters. Required on channel-02 when the nationality is in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions). A passport and the visa or residence permit photo (`ADDRESS_PROOF`) are then also required
+</ParamField>
+
+<ParamField body="permit_destination" type="string">
+  Visa or residence permit destination, English address, at most 200 characters. Required under the same condition as `permit_no`
+</ParamField>
+
+<ParamField body="permit_issue_date" type="string">
+  Visa or residence permit issue date, `yyyy-MM-dd`, not later than today. Required under the same condition as `permit_no`
+</ParamField>
+
+<ParamField body="permit_valid_date" type="string">
+  Visa or residence permit expiry date, `yyyy-MM-dd`, later than today. Required under the same condition as `permit_no`
+</ParamField>
+
+<ParamField body="liveness" type="object">
+  Liveness result. Used only by channel-02. Required for channel-02
+
+  <Expandable title="liveness">
+    <ParamField body="provider" type="string" required>
+      Liveness provider. See [Constants - Liveness Provider](/en/API/constants#liveness-provider)
+    </ParamField>
+    <ParamField body="token" type="string" required>
+      Liveness token, at most 128 characters
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="code" type="number">
+  Response code. `0` means success
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  Response message
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Response data
+
+  <Expandable title="data">
+    <ResponseField name="cardholder_no" type="string">Platform cardholder number</ResponseField>
+    <ResponseField name="cardholder_unique_no" type="string">Merchant cardholder unique number</ResponseField>
+    <ResponseField name="status" type="string">`In_progress` when accepted. The final status arrives by notification. See [cardholder status](/en/API/constants#cardholder-status)</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/cardholder/profile/apply \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --data '{
+    "cardholder_unique_no": "MERCHANT_USER_001",
+    "first_name": "SAN",
+    "last_name": "ZHANG",
+    "gender": "M",
+    "birthday": "1990-01-01",
+    "phone_area_code": "86",
+    "phone": "13800000000",
+    "email": "san.zhang@example.com",
+    "nationality": "CN",
+    "id_doc": {
+      "type": "ID_CARD",
+      "number": "Base64(IV + ciphertext)"
+    },
+    "address": {
+      "country": "CN",
+      "state": "Shanghai",
+      "city": "Shanghai",
+      "line": "100 Example Road",
+      "post_code": "200000"
+    },
+    "files": [
+      { "type": "ID_FRONT", "file_no": "CF2612110000001" },
+      { "type": "ID_BACK", "file_no": "CF2612110000002" },
+      { "type": "SELFIE", "file_no": "CF2612110000003" }
+    ]
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "cardholder_no": "CH2612110000001",
+    "cardholder_unique_no": "MERCHANT_USER_001",
+    "status": "In_progress"
+  }
+}
+```
+
+</ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1004 | `files[].type` is not a supported value |
+| 2012 | Too many files of one type |
+| 2013 | Invalid field format, including an invalid `gender` value |
+| 2014 | Missing required field, including `liveness` for channel-02. A missing file is reported as `files.<type>`, for example `files.ID_FRONT` |
+| 2015 | The current card BIN does not support this document type, for example `DRIVER_LICENSE` |
+| 2017 | Document number decryption failed, check encryption method and key |
+| 6005 | File is missing, unusable, or referenced more than once. `msg` includes `files[<index>]` |
+| 6007 | A PDF was sent for an image-only file type |

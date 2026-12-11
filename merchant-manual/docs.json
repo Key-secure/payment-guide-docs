@@ -102,6 +102,7 @@
                     "group": "持卡人相关",
                     "pages": [
                       "cn/API/api-list/cardholder/apply",
+                      "cn/API/api-list/cardholder/profile-apply",
                       "cn/API/api-list/cardholder/list",
                       "cn/API/api-list/cardholder/info"
                     ]
@@ -112,7 +113,17 @@
                       "cn/API/api-list/account/transfer",
                       "cn/API/api-list/account/info",
                       "cn/API/api-list/account/transfer-list",
-                      "cn/API/api-list/account/reserve-fund-list"
+                      "cn/API/api-list/account/reserve-fund-list",
+                      "cn/API/api-list/account/reserve-fund-balance",
+                      "cn/API/api-list/account/reserve-fund-deposit-coins",
+                      "cn/API/api-list/account/reserve-fund-deposit-preview",
+                      "cn/API/api-list/account/reserve-fund-deposit-list"
+                    ]
+                  },
+                  {
+                    "group": "文件",
+                    "pages": [
+                      "cn/API/api-list/file/upload"
                     ]
                   },
                   {
@@ -143,7 +154,12 @@
                       "cn/API/api-list/webhook/notification-guide",
                       "cn/API/api-list/webhook/card-update",
                       "cn/API/api-list/webhook/consumption",
-                      "cn/API/api-list/webhook/auth"
+                      "cn/API/api-list/webhook/auth",
+                      "cn/API/api-list/webhook/reserve-fund-deposit",
+                      "cn/API/api-list/webhook/reserve-fund-changed",
+                      "cn/API/api-list/webhook/cardholder-status",
+                      "cn/API/api-list/webhook/card-binding-otp",
+                      "cn/API/api-list/webhook/card-binding-failed"
                     ]
                   },
                   {
@@ -308,6 +324,7 @@
                     "group": "Cardholder",
                     "pages": [
                       "en/API/api-list/cardholder/apply",
+                      "en/API/api-list/cardholder/profile-apply",
                       "en/API/api-list/cardholder/list",
                       "en/API/api-list/cardholder/info"
                     ]
@@ -318,7 +335,17 @@
                       "en/API/api-list/account/transfer",
                       "en/API/api-list/account/info",
                       "en/API/api-list/account/transfer-list",
-                      "en/API/api-list/account/reserve-fund-list"
+                      "en/API/api-list/account/reserve-fund-list",
+                      "en/API/api-list/account/reserve-fund-balance",
+                      "en/API/api-list/account/reserve-fund-deposit-coins",
+                      "en/API/api-list/account/reserve-fund-deposit-preview",
+                      "en/API/api-list/account/reserve-fund-deposit-list"
+                    ]
+                  },
+                  {
+                    "group": "Files",
+                    "pages": [
+                      "en/API/api-list/file/upload"
                     ]
                   },
                   {
@@ -349,7 +376,12 @@
                       "en/API/api-list/webhook/notification-guide",
                       "en/API/api-list/webhook/card-update",
                       "en/API/api-list/webhook/consumption",
-                      "en/API/api-list/webhook/auth"
+                      "en/API/api-list/webhook/auth",
+                      "en/API/api-list/webhook/reserve-fund-deposit",
+                      "en/API/api-list/webhook/reserve-fund-changed",
+                      "en/API/api-list/webhook/cardholder-status",
+                      "en/API/api-list/webhook/card-binding-otp",
+                      "en/API/api-list/webhook/card-binding-failed"
                     ]
                   },
                   {

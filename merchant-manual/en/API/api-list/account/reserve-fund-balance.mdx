@@ -1,0 +1,67 @@
+---
+title: Get Reserve Fund Balance
+api: GET /open-api/v1/reserve/fund/balance
+authMethod: none
+---
+
+Returns the merchant reserve fund balance. `amount` is `0` when the account has not been opened.
+
+## Request Headers
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey (merchant credential, bound to the IP whitelist)
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  Access token (required except when getting a token)
+</ParamField>
+
+## Response
+
+<ResponseField name="code" type="number">
+  Response code. `0` means success
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  Response message
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Response data
+
+  <Expandable title="data">
+    <ResponseField name="symbol" type="string">Currency. Currently fixed as `USD`</ResponseField>
+    <ResponseField name="amount" type="string">Current balance. At most 2 decimal places, rounded down, trailing zeros removed. `0` when the account is not open</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request GET \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/balance \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "symbol": "USD",
+    "amount": "1250"
+  }
+}
+```
+
+</ResponseExample>

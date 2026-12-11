@@ -141,3 +141,97 @@ Values for the `type` field in the reserve fund balance details list interface.
 | Consumption | Consumption |
 | Card_issuance | Card issuance |
 | Shipping | Shipping |
+
+## 8.13 ID Document Type {#id-doc-type}
+
+Values for the document type field in the cardholder authentication application, both ShareToken mode and profile mode (case-insensitive).
+
+| code | Description |
+| ---- | ---- |
+| ID_CARD | ID card |
+| PASSPORT | Passport |
+| DRIVER_LICENSE | Driver's license. Not supported yet; returns **2015** |
+
+## 8.14 Gender {#gender}
+
+Values for the `gender` field in the cardholder authentication application (profile mode) (case-insensitive).
+
+| code | Description |
+| ---- | ---- |
+| M | Male |
+| F | Female |
+
+## 8.15 Cardholder Profile File Type {#kyc-file-type}
+
+Values for the `files[].type` field in the cardholder authentication application (profile mode) (case-sensitive).
+
+| code | Description | Max count | Format | Required |
+| ---- | ---- | ---- | ---- | ---- |
+| ID_FRONT | ID front | 1 | Image | Required |
+| ID_BACK | ID back | 1 | Image | Required for a mainland China ID card on channel-01. Required for an ID card on channel-02 |
+| ADDRESS_PROOF | Address proof; for KYC restricted regions, the overseas visa/residence permit photo | 3 | Image or PDF | Optional for channel-02. Required on channel-02 when the nationality is in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions); only passport + overseas visa/residence permit is supported. Not used by channel-01 |
+| SELFIE | Selfie | 1 | Image | Required for channel-01. Not used by channel-02 |
+| HANDHELD_ID | Handheld ID photo | 1 | Image | Optional for channel-02. Not used by channel-01 |
+
+## 8.16 Liveness Provider {#liveness-provider}
+
+Values for the `liveness.provider` field in the cardholder authentication application (profile mode).
+
+| code | Description |
+| ---- | ---- |
+| SUMSUB | Sumsub |
+
+## 8.17 File Purpose {#file-biz-type}
+
+Values for the `biz_type` field in the file upload interface.
+
+| code | Description |
+| ---- | ---- |
+| KYC | Cardholder profile attachment |
+
+## 8.18 Amount Direction {#amount-type}
+
+Values for the `amount_type` field in reserve fund details and the reserve fund change notification.
+
+| code | Description |
+| ---- | ---- |
+| add | Increase |
+| reduce | Decrease |
+
+## 8.19 Reserve Fund Deposit Status {#reserve-fund-deposit-status}
+
+Values for the `status` and related fields in reserve fund deposit records and the reserve fund deposit status notification.
+
+| code | Description |
+| ---- | ---- |
+| Processing | Deposit in progress |
+| Success | Deposit succeeded |
+| Failed | Deposit failed. Returned only by the deposit record interface |
+
+## 8.20 Wallet Channel {#wallet-channel}
+
+Values for the `channel` field in the card binding OTP and card binding failure notifications.
+
+| code | Description |
+| ---- | ---- |
+| apple_pay | Apple Pay |
+| google_pay | Google Pay |
+
+## 8.21 Card Binding OTP Scene {#card-binding-otp-scene}
+
+Values for the `scene` field in the card binding OTP notification. Merchants should ignore unknown values.
+
+| code | Description |
+| ---- | ---- |
+| WALLET_BINDING | Wallet card binding |
+
+## 8.22 Authorization Response Code {#auth-callback-code}
+
+Values for the `code` field in the merchant response to the [Auth order notification](/en/API/api-list/webhook/auth).
+
+| code | Description |
+| ---- | ---- |
+| 0 | Authorization approved |
+| 101 | Insufficient balance; authorization declined. The platform declines the transaction as insufficient balance |
+
+Any other `code`, an unparsable response, or no response within the timeout declines the authorization.

@@ -10,10 +10,10 @@ title: 请求头参数
 | Timestamp | Unix 时间戳（毫秒） | 是* | 与服务器相差超过 30 秒（含边界）或无法解析时返回 **1005**，HTTP **400** |
 | Access-Token | 登录标识 | 是* | 除获取 Token 外必填。缺失返回 **1006**，失效返回 **1007**，HTTP **401** |
 | Signature | 签名值 | 否 | **平台→商户回调**时使用 |
-| Sign-Version | 签名算法版本 | 否 | 默认 V1（回调时使用） |
+| Sign-Version | 签名算法版本 | 否 | **平台→商户回调**时使用，取值为 `V1` 或 `V2`。存量商户为 V1，新商户默认 V2，按商户切换 |
 | Timezone | 时区 | 否 | 默认 UTC+8，影响列表查询时间边界 |
 | Language | 响应 `msg` 语言 | 否 | 如 `zh_CN` / `en_US`；影响错误码多语言 |
-| Content-Type | 请求内容类型 | 是 | 固定值：`application/json`。其他类型返回 **1025**，HTTP **415** |
+| Content-Type | 请求内容类型 | 是 | JSON 接口固定为 `application/json`，其他类型返回 **1025**，HTTP **415**。[上传文件](/cn/API/api-list/file/upload) 使用 `multipart/form-data` |
 
 ### 使用说明
 
@@ -38,6 +38,13 @@ title: 请求头参数
 
 - 带 `start_time` / `end_time` 的列表接询建议携带 `Timezone` 请求头（默认 UTC+8）
 - 影响日界计算；可选 `Language: zh_CN` 或 `en_US` 控制错误信息语言
+
+#### 回调签名
+
+平台回调请求头带 `Signature`、`Sign-Version`、`Timestamp`。`appId` 为商户 Api-Key，密钥为 API Secret。待签字符串按 key 字典序拼成 `key=value&key=value`，再做 HMAC-SHA256，结果为 64 位小写十六进制。
+
+- **V1**：参与签名的是 `appId`、`timestamp`，以及回调体里 `data` 的第一层字段。嵌套对象按 JSON 字符串参与，`null` 跳过。
+- **V2**：参与签名的是 `appId`、`timestamp`，以及 `bodySha256`。`bodySha256` 是完整请求体原文 UTF-8 字节的 SHA-256，小写十六进制。V2 不重新解析 JSON。
 
 ### curl 调用示例
 

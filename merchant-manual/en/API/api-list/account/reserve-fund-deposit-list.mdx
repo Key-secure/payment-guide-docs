@@ -1,0 +1,138 @@
+---
+title: List Reserve Fund Deposits
+api: POST /open-api/v1/reserve/fund/deposit/list
+authMethod: none
+---
+
+Lists reserve fund deposits. Processing and successful deposits are also pushed by the [deposit status notification](/en/API/api-list/webhook/reserve-fund-deposit). Use `deposit_no` to match them. This API also returns failed deposits, which are not pushed.
+
+## Request Headers
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey (merchant credential, bound to the IP whitelist)
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  Access token (required except when getting a token)
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  Fixed as `application/json`
+</ParamField>
+
+<ParamField header="Timezone" type="string" default="UTC+8">
+  Timezone used for the day boundary of `start_time` / `end_time`. Default UTC+8
+</ParamField>
+
+## Request Body
+
+<ParamField body="txid" type="string">
+  On-chain transaction id, exact match. Omitted means no filter
+</ParamField>
+
+<ParamField body="address" type="string">
+  Deposit address, exact match. Omitted means no filter
+</ParamField>
+
+<ParamField body="start_time" type="string">
+  Start time on the deposit record creation time. Optional (`yyyy-MM-dd` or `yyyy-MM-dd HH:mm:ss`). Can be sent alone
+</ParamField>
+
+<ParamField body="end_time" type="string">
+  End time, same format. Can be sent alone. A date-only value includes that day. When both times are sent, the end cannot be earlier than the start
+</ParamField>
+
+<ParamField body="page" type="number" default="0">
+  Page number, starting at 0. Default `0`, maximum 999
+</ParamField>
+
+<ParamField body="size" type="number" default="10">
+  Page size. Default `10`, from 1 to 100
+</ParamField>
+
+## Response
+
+<ResponseField name="code" type="number">
+  Response code. `0` means success
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  Response message
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Response data
+
+  <Expandable title="data">
+    <ResponseField name="list" type="object[]">
+      Deposit records
+      <Expandable title="list">
+        <ResponseField name="deposit_no" type="string">Platform deposit number</ResponseField>
+        <ResponseField name="status" type="string">Deposit status. See [Constants - Reserve Fund Deposit Status](/en/API/constants#reserve-fund-deposit-status)</ResponseField>
+        <ResponseField name="txid" type="string">On-chain transaction id</ResponseField>
+        <ResponseField name="address" type="string">Deposit address</ResponseField>
+        <ResponseField name="symbol" type="string">Deposit coin</ResponseField>
+        <ResponseField name="network" type="string">Network</ResponseField>
+        <ResponseField name="amount" type="string">On-chain amount in the source coin</ResponseField>
+        <ResponseField name="fee" type="string">Settlement fee. Empty string when not settled</ResponseField>
+        <ResponseField name="fee_symbol" type="string">Fee coin. Empty string when not settled</ResponseField>
+        <ResponseField name="settlement_symbol" type="string">Settlement currency. Fixed as `USD`</ResponseField>
+        <ResponseField name="rate" type="string">Settlement rate. Empty string when not settled</ResponseField>
+        <ResponseField name="arrival_amount" type="string">USD actually received. Empty string when not settled</ResponseField>
+        <ResponseField name="ctime" type="number">Time the platform recorded the deposit, millisecond timestamp</ResponseField>
+        <ResponseField name="completed_time" type="number">Completion time, millisecond timestamp. `null` when not completed</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/deposit/list \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --header 'Timezone: UTC+8' \
+  --data '{
+    "page": 0,
+    "size": 10
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": [{
+      "deposit_no": "DP2612110000001",
+      "status": "Success",
+      "txid": "0xabc",
+      "address": "TXyz",
+      "symbol": "USDT",
+      "network": "TRC20",
+      "amount": "100",
+      "fee": "1",
+      "fee_symbol": "USDT",
+      "settlement_symbol": "USD",
+      "rate": "0.999",
+      "arrival_amount": "98.90",
+      "ctime": 1765420800000,
+      "completed_time": 1765421100000
+    }]
+  }
+}
+```
+
+</ResponseExample>

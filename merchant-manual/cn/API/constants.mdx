@@ -141,3 +141,97 @@ title: 常量表
 | Consumption | 消费 |
 | Card_issuance | 制卡 |
 | Shipping | 快递 |
+
+## 8.13 证件类型 {#id-doc-type}
+
+持卡人认证申请（ShareToken 模式、资料模式）的证件类型字段（不区分大小写）。
+
+| code | 描述 |
+| ---- | ---- |
+| ID_CARD | 身份证 |
+| PASSPORT | 护照 |
+| DRIVER_LICENSE | 驾驶证，暂不支持，传入返回 **2015** |
+
+## 8.14 性别 {#gender}
+
+持卡人认证申请（资料模式）`gender` 字段（不区分大小写）。
+
+| code | 描述 |
+| ---- | ---- |
+| M | 男 |
+| F | 女 |
+
+## 8.15 持卡人资料附件类型 {#kyc-file-type}
+
+持卡人认证申请（资料模式）`files[].type` 字段（区分大小写）。
+
+| code | 描述 | 数量上限 | 格式 | 是否必传 |
+| ---- | ---- | ---- | ---- | ---- |
+| ID_FRONT | 证件正面 | 1 | 图片 | 必填 |
+| ID_BACK | 证件反面 | 1 | 图片 | channel-01 在中国大陆身份证时必填；channel-02 在身份证时必填 |
+| ADDRESS_PROOF | 地址证明；KYC 限制区域下为海外签证/海外居住证照片 | 3 | 图片或 PDF | channel-02 选填；国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时 channel-02 必填，仅支持护照 + 海外签证/海外居住证。channel-01 不使用 |
+| SELFIE | 本人自拍 | 1 | 图片 | channel-01 必填；channel-02 不使用 |
+| HANDHELD_ID | 手持证件照 | 1 | 图片 | channel-02 选填；channel-01 不使用 |
+
+## 8.16 活体服务商 {#liveness-provider}
+
+持卡人认证申请（资料模式）`liveness.provider` 字段。
+
+| code | 描述 |
+| ---- | ---- |
+| SUMSUB | Sumsub |
+
+## 8.17 文件用途 {#file-biz-type}
+
+上传文件接口 `biz_type` 字段。
+
+| code | 描述 |
+| ---- | ---- |
+| KYC | 持卡人资料附件 |
+
+## 8.18 账户变动方向 {#amount-type}
+
+备付金明细、备付金变动通知 `amount_type` 字段。
+
+| code | 描述 |
+| ---- | ---- |
+| add | 增加 |
+| reduce | 减少 |
+
+## 8.19 备付金充值状态 {#reserve-fund-deposit-status}
+
+备付金充值记录、备付金充值状态通知的 `status` 等字段。
+
+| code | 描述 |
+| ---- | ---- |
+| Processing | 充值中 |
+| Success | 充值成功 |
+| Failed | 充值失败，仅充值记录接口返回 |
+
+## 8.20 钱包渠道 {#wallet-channel}
+
+绑卡验证码、绑卡失败通知的 `channel` 字段。
+
+| code | 描述 |
+| ---- | ---- |
+| apple_pay | Apple Pay |
+| google_pay | Google Pay |
+
+## 8.21 绑卡验证码场景 {#card-binding-otp-scene}
+
+绑卡验证码通知 `scene` 字段。商户应忽略不认识的取值。
+
+| code | 描述 |
+| ---- | ---- |
+| WALLET_BINDING | 钱包绑卡 |
+
+## 8.22 授权应答码 {#auth-callback-code}
+
+商户应答 [Auth 订单通知](/cn/API/api-list/webhook/auth) 时的 `code` 字段。
+
+| code | 描述 |
+| ---- | ---- |
+| 0 | 授权通过 |
+| 101 | 余额不足，拒绝授权。平台按余额不足拒绝本次交易 |
+
+返回其他 `code`、应答无法解析或超时未应答时，平台拒绝本次授权。

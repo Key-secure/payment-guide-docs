@@ -1,0 +1,244 @@
+---
+title: 持卡人认证申请（资料模式）
+api: POST /open-api/v1/cardholder/profile/apply
+authMethod: none
+---
+
+提交持卡人资料。接口同步返回处理中，认证终态通过 [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) 推送。附件先调用 [上传文件](/cn/API/api-list/file/upload) 取得 `file_no`。
+
+<Warning>
+channel-02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时，仅支持 **护照 + 海外签证/海外居住证**：
+- `id_doc.type` 须为 `PASSPORT`
+- 海外签证或海外居住证照片作为 `files` 中的 `ADDRESS_PROOF` 上传
+- 须填写签证或居留证信息：`permit_no`、`permit_destination`、`permit_issue_date`、`permit_valid_date`
+</Warning>
+
+商户开通了多个渠道时，必填项取各渠道要求的并集。下表中的 channel-01、channel-02 是渠道编号。
+
+## 请求头
+
+<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
+  apiKey（商户凭证，与 IP 白名单绑定）
+</ParamField>
+
+<ParamField header="Timestamp" type="string" required>
+  Unix 时间戳（毫秒）
+</ParamField>
+
+<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
+  登录标识（除获取 Token 外必填）
+</ParamField>
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  固定为 `application/json`
+</ParamField>
+
+## 请求体
+
+<ParamField body="cardholder_no" type="string">
+  平台持卡人编号。首次申请不传；认证失败后重新提交时传入
+</ParamField>
+
+<ParamField body="cardholder_unique_no" type="string" required>
+  商户侧持卡人唯一单号，商户内唯一，最长 64 字符。仅支持字母、数字、冒号、下划线和短横线
+</ParamField>
+
+<ParamField body="first_name" type="string" required>
+  名，仅英文
+</ParamField>
+
+<ParamField body="last_name" type="string" required>
+  姓，仅英文
+</ParamField>
+
+<ParamField body="gender" type="string" required>
+  性别，见 [常量表 - 性别](/cn/API/constants#gender)
+</ParamField>
+
+<ParamField body="birthday" type="string" required>
+  生日，`yyyy-MM-dd`
+</ParamField>
+
+<ParamField body="phone_area_code" type="string" required>
+  手机国际区号，不带 `+`
+</ParamField>
+
+<ParamField body="phone" type="string" required>
+  手机号，最长 32 字符
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  邮箱，最长 64 字符
+</ParamField>
+
+<ParamField body="nationality" type="string" required>
+  国籍，ISO 3166-1 alpha-2
+</ParamField>
+
+<ParamField body="id_doc" type="object" required>
+  证件信息
+
+  <Expandable title="id_doc">
+    <ParamField body="type" type="string" required>
+      证件类型，见 [常量表 - 证件类型](/cn/API/constants#id-doc-type)
+    </ParamField>
+    <ParamField body="number" type="string" required>
+      证件号码密文，最长 512 字符。明文最长 128 字符。加密方式：对 API Secret 的 UTF-8 字节做 SHA-256，摘要作为 AES-256 密钥，用 AES/CBC/PKCS5Padding 加密明文，传 Base64（随机 16 字节 IV + 密文）
+    </ParamField>
+    <ParamField body="expiry_date" type="string">
+      证件到期日，`yyyy-MM-dd`
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="address" type="object" required>
+  居住地址
+
+  <Expandable title="address">
+    <ParamField body="country" type="string" required>
+      居住国家，ISO 3166-1 alpha-2
+    </ParamField>
+    <ParamField body="state" type="string" required>
+      省 / 州，最长 20 字符
+    </ParamField>
+    <ParamField body="city" type="string" required>
+      城市，最长 254 字符
+    </ParamField>
+    <ParamField body="line" type="string" required>
+      详细地址，最长 256 字符
+    </ParamField>
+    <ParamField body="post_code" type="string" required>
+      邮编，最长 20 字符
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="files" type="object[]">
+  附件列表，每项为文件类型和文件号。同类型的多个文件按列表顺序保存；同一个 `file_no` 不能重复引用
+
+  <Expandable title="files[]">
+    <ParamField body="type" type="string" required>
+      文件类型，区分大小写，见 [常量表 - 持卡人资料附件类型](/cn/API/constants#kyc-file-type)（含各类型的数量上限、格式和必传条件）
+    </ParamField>
+    <ParamField body="file_no" type="string" required>
+      文件号，由 [上传文件](/cn/API/api-list/file/upload) 返回
+    </ParamField>
+  </Expandable>
+</ParamField>
+<ParamField body="permit_no" type="string">
+  海外签证或海外居住证号码，最长 128 字符。channel-02 下国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时必填，同时须用护照并上传签证或居住证照片（`ADDRESS_PROOF`）
+</ParamField>
+
+<ParamField body="permit_destination" type="string">
+  签证或居留证目的地，英文地址，最长 200 字符。必填条件同 `permit_no`
+</ParamField>
+
+<ParamField body="permit_issue_date" type="string">
+  签证或居留证签发日，`yyyy-MM-dd`，不能晚于今天。必填条件同 `permit_no`
+</ParamField>
+
+<ParamField body="permit_valid_date" type="string">
+  签证或居留证有效期，`yyyy-MM-dd`，须晚于今天。必填条件同 `permit_no`
+</ParamField>
+
+<ParamField body="liveness" type="object">
+  活体结果，仅 channel-02 使用。channel-02 必传
+
+  <Expandable title="liveness">
+    <ParamField body="provider" type="string" required>
+      活体服务商，见 [常量表 - 活体服务商](/cn/API/constants#liveness-provider)
+    </ParamField>
+    <ParamField body="token" type="string" required>
+      活体验证令牌，最长 128 字符
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="cardholder_no" type="string">平台持卡人编号</ResponseField>
+    <ResponseField name="cardholder_unique_no" type="string">商户侧持卡人唯一单号</ResponseField>
+    <ResponseField name="status" type="string">受理成功为 `In_progress`。终态以通知为准，见 [持卡人状态](/cn/API/constants#cardholder-status)</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/cardholder/profile/apply \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Access-Token: your_access_token' \
+  --data '{
+    "cardholder_unique_no": "MERCHANT_USER_001",
+    "first_name": "SAN",
+    "last_name": "ZHANG",
+    "gender": "M",
+    "birthday": "1990-01-01",
+    "phone_area_code": "86",
+    "phone": "13800000000",
+    "email": "san.zhang@example.com",
+    "nationality": "CN",
+    "id_doc": {
+      "type": "ID_CARD",
+      "number": "Base64(IV + ciphertext)"
+    },
+    "address": {
+      "country": "CN",
+      "state": "Shanghai",
+      "city": "Shanghai",
+      "line": "100 Example Road",
+      "post_code": "200000"
+    },
+    "files": [
+      { "type": "ID_FRONT", "file_no": "CF2612110000001" },
+      { "type": "ID_BACK", "file_no": "CF2612110000002" },
+      { "type": "SELFIE", "file_no": "CF2612110000003" }
+    ]
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "cardholder_no": "CH2612110000001",
+    "cardholder_unique_no": "MERCHANT_USER_001",
+    "status": "In_progress"
+  }
+}
+```
+
+</ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 1004 | `files[].type` 取值不在支持范围内 |
+| 2012 | 同类型文件超过数量上限 |
+| 2013 | 字段格式不合法（含 `gender` 取值不合法） |
+| 2014 | 缺少必填项（含 channel-02 未传 `liveness`）。缺失的文件写作 `files.类型`（如 `files.ID_FRONT`） |
+| 2015 | 当前卡 BIN 不支持该证件类型（如 `DRIVER_LICENSE`） |
+| 2017 | 证件号码解密失败，请检查加密方式与密钥 |
+| 6005 | 文件不存在、不可用或被重复引用，`msg` 附 `files[下标]` |
+| 6007 | 只收图片的文件类型传了 PDF |
