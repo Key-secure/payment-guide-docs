@@ -239,6 +239,27 @@ Generate billing and reconciliation statement
 
 ---
 
+## Management Fee and Automatic Card Cancellation
+
+If the platform has configured a management fee for your card package or card BIN (see `fee_detail.manage_fee_type` in the card details / package APIs; values in [Constants - Management Fee Type](/en/API/constants#manage-fee-type)), the platform automatically charges cardholders on the configured cycle. Merchants do not need to call any API to initiate it.
+
+| Item | Description |
+| --- | --- |
+| Charged by | Platform management-fee scheduled job; merchants neither need nor can trigger it through the API |
+| Charge and retry | Monthly fee is charged at the beginning of each month, yearly fee at the beginning of each year; if the charge fails, the platform retries once at month end |
+| Automatic cancellation | If the retry also fails and the cardholder is not on the cancellation-exemption whitelist, the platform cancels the card (same rule for monthly and yearly fees) |
+| Card status and notification | After cancellation the card status becomes `Delete`; merchants subscribed to card change notifications receive a Card_update notification and should immediately stop displaying the card and offering transaction entry points |
+| Consumption notification | A successful charge generates a consumption record of type `Manage_fee` and is pushed according to your consumption notification subscription |
+| Cancellation-exemption whitelist | Can only be configured by the platform in the admin portal; no API is provided. Whitelisted cards are still charged, but are not cancelled automatically when the fee is unpaid |
+| Exemption rules | Exemption method (amount/count) and threshold are configured by the platform on the card package or card BIN; APIs only return the configured values and merchants cannot change them |
+| Management fee cost | If the card BIN has a management fee cost configured, the platform deducts it in one lump sum at the beginning of the month/year from the merchant's reserve fund for all non-cancelled cards; view it in the reserve fund balance details |
+
+<Warning>
+Automatic cancellation applies only to modes where the fee is deducted from the cardholder's platform balance (credit mode). In authorization mode the platform does not deduct cardholder funds, so there is no unpaid management fee and no automatic cancellation; card fees under authorization mode are collected by the merchant itself.
+</Warning>
+
+---
+
 ## Authorization Mode Special Flow
 
 **Authorization mode requires real-time authorization confirmation**
