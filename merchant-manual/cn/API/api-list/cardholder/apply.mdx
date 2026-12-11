@@ -16,6 +16,8 @@ KYC 审核需要一定时间：正式环境预计约 1 个工作日，沙盒环�
 提交成功只表示申请已受理。`data.status` 是本次认证记录的状态快照，当前为 `In_progress`。后续是否通过请查询持卡人接口，不要按审核时长判断为已通过。见 [常量表 - 持卡人状态](/cn/API/constants#cardholder-status)。
 </Note>
 
+KeySecure 沙盒和正式环境共用同一个 Sumsub 接收方 `clientId`：`chainup.com_135887`。Sumsub `shareToken` 的有效期由 `ttlInSecs` 控制，默认 1,200 秒（20 分钟），使用后失效。KYC 被拒后重新提交时，请为 ChainUp 生成新的 `shareToken`，不要复用上次提交的令牌。详见 [Sumsub Share Token 文档](https://docs.sumsub.com/reference/generate-share-token)。
+
 ## 请求头
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">

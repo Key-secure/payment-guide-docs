@@ -126,7 +126,6 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - `/account/transfer` — Transfer (credit)
 - `/account/transfer/list` — Transfer flow (credit)
 - `/reserve/fund/transaction/list` — Balance details
-- `/merchant/pci/card/detail` — PCI card sensitive info
 
 ## Permissions & Prerequisites
 
@@ -143,7 +142,7 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - The cardholder must exist and have passed KYC authentication (status: Approved)
 - Otherwise returns 2002 (cardholder not found) or 2005 (authentication failed)
 
-**Card Privacy Interface:**
+**[Get Card Privacy Information](/en/API/api-list/card/private-info):**
 - Requires merchant to have PCI enabled
 - Not enabled returns 1013
 - Card status must be Activated

@@ -16,6 +16,8 @@ KYC reviews take time to complete: approximately 1 business day in the productio
 A successful response only means the application was accepted. `data.status` is a snapshot of this authentication record and is currently `In_progress`. Query the cardholder APIs for later results. Do not treat the review duration as approval. See [Constants - Cardholder Status](/en/API/constants#cardholder-status).
 </Note>
 
+KeySecure sandbox and production use the same Sumsub recipient `clientId`: `chainup.com_135887`. Sumsub `shareToken` lifetime is controlled by `ttlInSecs` and defaults to 1,200 seconds (20 minutes). The token becomes invalid after use. When resubmitting after a KYC rejection, generate a new `shareToken` for ChainUp instead of reusing the previous token. See the [Sumsub share token documentation](https://docs.sumsub.com/reference/generate-share-token).
+
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">

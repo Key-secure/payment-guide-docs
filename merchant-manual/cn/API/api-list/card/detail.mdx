@@ -66,7 +66,7 @@ authMethod: none
         <ResponseField name="free_small_excuse_type" type="string">小额&授权费免除周期类型，见 [常量表 - 免除类型](/cn/API/constants#excuse-type)</ResponseField>
         <ResponseField name="free_small_excuse_days" type="number">小额&授权费免除周期时长</ResponseField>
         <ResponseField name="refund_rate" type="string">退款费率</ResponseField>
-        <ResponseField name="consume_cancle_fee" type="string">交易取消费用</ResponseField>
+        <ResponseField name="consume_cancel_fee" type="string">交易取消费用</ResponseField>
         <ResponseField name="consume_cancel_threshold" type="string">交易取消费用阈值</ResponseField>
         <ResponseField name="decline_fee" type="string">拒付费</ResponseField>
         <ResponseField name="decline_fee_free_count" type="number">免除拒付手续费次数</ResponseField>
@@ -125,7 +125,7 @@ curl --request GET \
       "free_small_excuse_type": "Day",
       "free_small_excuse_days": 30,
       "refund_rate": "0.01",
-      "consume_cancle_fee": "0.5",
+      "consume_cancel_fee": "0.5",
       "consume_cancel_threshold": "10",
       "decline_fee": "0.5",
       "decline_fee_free_count": 3,

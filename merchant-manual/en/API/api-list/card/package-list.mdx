@@ -105,7 +105,7 @@ Retrieves the card package list (**credit extension mode**).
             <ResponseField name="free_small_excuse_type" type="string">Small Txn & Auth Fee exemption cycle type, see [Constants - Exemption Type](/en/API/constants#excuse-type)</ResponseField>
             <ResponseField name="free_small_excuse_days" type="number">Small Txn & Auth Fee exemption cycle duration</ResponseField>
             <ResponseField name="refund_rate" type="string">Refund fee rate</ResponseField>
-            <ResponseField name="consume_cancle_fee" type="string">Transaction cancellation fee</ResponseField>
+            <ResponseField name="consume_cancel_fee" type="string">Transaction cancellation fee</ResponseField>
             <ResponseField name="consume_cancel_threshold" type="string">Transaction cancellation fee threshold</ResponseField>
             <ResponseField name="decline_fee" type="string">Decline fee</ResponseField>
             <ResponseField name="decline_fee_free_count" type="number">Number of decline fee waivers</ResponseField>
@@ -187,7 +187,7 @@ curl --request POST \
         "free_small_excuse_type": "Day",
         "free_small_excuse_days": 30,
         "refund_rate": "0.01",
-        "consume_cancle_fee": "0.5",
+        "consume_cancel_fee": "0.5",
         "consume_cancel_threshold": "10",
         "decline_fee": "0.5",
         "decline_fee_free_count": 3,
