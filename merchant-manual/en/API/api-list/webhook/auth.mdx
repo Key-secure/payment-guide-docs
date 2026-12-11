@@ -18,7 +18,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 ## Push Parameters
 
 <ParamField body="id" type="string" required>
-  Push ID.
+  Push ID, a unique number for each notification. It stays unchanged when the same notification is retried or manually resent, and is regenerated for each new event of the same business order. See [Notification Guide](/en/API/api-list/webhook/notification-guide) for idempotent processing.
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -53,7 +53,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 
 ```json Request
 {
-  "id": "N20260905000001",
+  "id": "CN2609053F8K2M9Q1",
   "action": "Auth",
   "data": {
     "consume_no": "CONSUME2026090500001",

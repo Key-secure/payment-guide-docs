@@ -12,7 +12,7 @@ The platform sends a POST request to the configured merchant **Notification URL*
 ## Push Parameters
 
 <ParamField body="id" type="string" required>
-  Push ID.
+  Push ID, a unique number for each notification. It stays unchanged when the same notification is retried or manually resent, and is regenerated for each new event of the same business order. See [Notification Guide](/en/API/api-list/webhook/notification-guide) for idempotent processing.
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -35,7 +35,7 @@ The platform sends a POST request to the configured merchant **Notification URL*
 
 ```json Request
 {
-  "id": "N20260905000002",
+  "id": "CN2609057D4N6P2R",
   "action": "Card_update",
   "data": {
     "card_no": "C202605220001",

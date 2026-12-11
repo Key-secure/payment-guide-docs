@@ -18,7 +18,7 @@ playground: none
 ## 推送参数
 
 <ParamField body="id" type="string" required>
-  推送 ID。
+  推送 ID，每条通知的唯一编号；同一条通知重试或手动重发时不变，同一业务的新事件会重新生成。幂等处理见 [通知说明](/cn/API/api-list/webhook/notification-guide)。
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -53,7 +53,7 @@ playground: none
 
 ```json Request
 {
-  "id": "N20260905000001",
+  "id": "CN2609053F8K2M9Q1",
   "action": "Auth",
   "data": {
     "consume_no": "CONSUME2026090500001",

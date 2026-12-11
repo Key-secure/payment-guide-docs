@@ -13,7 +13,7 @@ The platform sends a POST request to the configured merchant **Notification URL*
 ## Push Parameters
 
 <ParamField body="id" type="string" required>
-  Push ID.
+  Push ID, a unique number for each notification. It stays unchanged when the same notification is retried or manually resent, and is regenerated for each new event of the same business order. See [Notification Guide](/en/API/api-list/webhook/notification-guide) for idempotent processing.
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -66,7 +66,7 @@ Both modes require a pre-funded reserve fund. The purchase amount and platform f
 
 ```json Request
 {
-  "id": "N20260905000003",
+  "id": "CN2609059H5S8T3V",
   "action": "Consumption",
   "data": {
     "consume_no": "CONSUME2026090500001",
