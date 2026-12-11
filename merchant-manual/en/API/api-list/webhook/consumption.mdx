@@ -100,6 +100,23 @@ Both modes require a pre-funded reserve fund. The purchase amount and platform f
 
 </RequestExample>
 
+## Authorization Amount vs. Clearing Amount
+
+A consumption order is created for the authorized amount when the card transaction is authorized. If the clearing amount differs from the authorized amount, the original order amount is not modified; the platform creates a separate consumption/refund order based on the difference sub-transaction pushed by the card issuer and sends a separate notification:
+
+| Scenario | Clearing vs. authorized | New notification `type` | `amount` | `consume_relate_no` |
+| --- | --- | --- | --- | --- |
+| Clearing amount is higher: FX fluctuation, hotel/rental-car/gas-station pre-authorization top-ups, tip adjustments, top-up after partial clearing | Higher | `Consumption` | Difference | `consume_no` of the original order |
+| Clearing amount is lower: partial clearing | Lower | `Refund` | Difference | `consume_no` of the original order |
+| Equal | Equal | No extra notification; only the original order status changes to success | Authorized amount | — |
+
+<Note>
+- The difference amount and timing are determined by the card issuer's clearing result; the platform does not recalculate. If no difference sub-transaction is pushed, settlement uses the authorized amount and the original order keeps the authorized amount.
+- A difference consumption order is charged as a normal consumption; actual fees are listed in `fee_detail`.
+- In credit extension mode, the difference deduction may make the user's balance negative. Please top up in time.
+- In partial clearing, the uncleared portion is not refunded automatically; a `type=Refund` notification is sent only when the card issuer pushes a difference refund sub-transaction.
+</Note>
+
 ## Merchant Response
 
 <ResponseField name="code" type="number" required>
