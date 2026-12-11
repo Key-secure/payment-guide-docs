@@ -48,7 +48,9 @@ playground: none
 <ResponseField name="amount" type="number">费用金额</ResponseField>
 
 <Note>
-**费用明细按对接模式区分：**
+授信和授权模式均须提前充值备付金。消费本金和平台手续费在交易授权时实时从备付金扣除；余额不足时交易失败。
+
+**以下为通知中的费用明细类型：**
 - **授信模式**：`Consume_fee`、`Exchange_fee`、`Atm_fee` / `Apple_auth_fee`、`Small_fee`、`Decline_fee`（金额大于 0 才推送）。
 - **授权模式**：备付金侧费用，含 `Consume_fee`、`Exchange_fee`、`Apple_auth_fee`、`Atm_fee`、`Small_fee`、`Refund_fee`、`Cancel_fee`。
 </Note>

@@ -2,7 +2,7 @@
 title: 快速指引
 
 ---
-本教程将涵盖从首次配置到日常运营的流程说明，下方为快捷入口，请在下方选择您需要了解的信息前往。
+请先确认资金管理的合作模式，再选择 APP 定制或 API 对接，按对应流程完成接入和运营准备。
 
 ## 确认合作模式
 <CardGroup cols={2}>
@@ -14,7 +14,22 @@ title: 快速指引
   </Card>
 </CardGroup>
 
-## 首次配置
+## 确认接入方式
+
+<CardGroup cols={2}>
+  <Card title="APP 定制（白标）" icon="mobile-screen" href="#app-定制">
+    由 KeySecure 协助定制商户品牌的官网和 APP。
+  </Card>
+  <Card title="API 对接" icon="code" href="#api-对接">
+    将 KeySecure 支付卡能力集成到商户自己的产品和系统中。
+  </Card>
+</CardGroup>
+
+## APP 定制
+
+APP 定制采用白标方式，由 KeySecure 协助定制商户品牌的官网和 APP。商户需提前准备 **Apple 开发者账号、Google Play 开发者账号和官网域名**。
+
+### 首次配置
 <CardGroup cols={5}>
   <Card title="开通账号创建角色" href="/cn/quick-start/preparation/back-end-permission">
     开通账号并完成组织角色创建。
@@ -32,7 +47,7 @@ title: 快速指引
     完善APP所需的展示内容。
   </Card>
 </CardGroup>
-## 日常运营
+### 日常运营
 <CardGroup cols={5}>
    <Card title="备付金管理" href="/cn/quick-start/operation/budget-fund">
     备付金账户补充资金，日常监控。
@@ -47,6 +62,22 @@ title: 快速指引
     查看会员的日常消费、充值、提现等使用情况
   </Card>
 </CardGroup>
+
+## API 对接
+
+### 对接流程
+
+1. 与 KeySecure 确认采用授信模式还是授权模式，并申请沙盒商户账号和 API 凭证。
+2. 配置 IP 白名单和通知地址，在沙盒环境联调持卡人认证、开卡和交易通知等流程。
+3. 联调通过后，按接入说明完成正式环境配置。
+
+### 日常运营
+
+上线后，在商户后台管理备付金，并结合 API 查询和通知跟踪卡片与交易状态、完成对账。
+
+<Card title="API 接入说明" icon="code" href="/cn/API/access-guide">
+  查看对接模式、准备事项及沙盒和正式环境配置。
+</Card>
 
 ## 从下方地址前往后台
 <Card title="后台地址" icon="desktop" href="https://payconsole.keysecure.io/">

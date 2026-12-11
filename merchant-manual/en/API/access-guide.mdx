@@ -2,44 +2,36 @@
 title: Access Guide
 ---
 
+<Note>
+The documentation in this section is intended only for merchants integrating via API. If you are using the white-label app option, follow the app customization process in the [Quick Start Guide](/en/quick-start/fitst-phase#app-customization).
+</Note>
+
 ## Integration Mode Overview
 
 ### Credit Extension Mode (CREDIT_EXTENSION)
 
-Cardholder's actual assets, including deposits and withdrawals, are managed in a closed loop on the merchant's side. All cardholder funds are managed by the merchant themselves.
+Merchants use the account balance update API to sync each cardholder's available spending limit to KeySecure. KeySecure makes authorization decisions automatically based on that limit, without waiting for a per-transaction response from the merchant. When a purchase is charged, KeySecure deducts the applicable amounts from the merchant's reserve fund and reduces the cardholder's available spending limit.
 
-Merchants complete credit extension through fund transfers and need to recharge reserve funds. When cardholders make purchases, funds are deducted from the reserve and the credit limit is reduced accordingly.
-
-The card fee model relies on the card package functionality provided by KeySecure and is suitable for merchants that do not require a highly customizable fee model.
-
-**Applicable Scenarios:**
-- Merchant manages cardholder funds independently
-- Requires complete account system and transfer functionality
-- Relatively low real-time requirements
+Merchants manage the cardholder's actual assets, including deposits and withdrawals. KeySecure records only the available spending limit. Merchants configure card fees through KeySecure card packages.
 
 ### Authorization Mode (AUTHORIZATION)
 
-Cardholder's actual assets, including deposits and withdrawals, are managed in a closed loop on the merchant's side. All cardholder funds are managed by the merchant themselves.
+KeySecure does not record cardholder spending limits. For each purchase, KeySecure sends a real-time authorization webhook. The merchant decides whether to approve the transaction based on its own account balances and business rules. The merchant must respond **within 800 milliseconds**; otherwise, the transaction is declined.
 
-When cardholders make purchases, KeySecure sends authorization confirmation to the merchant, which must be completed **within 800 milliseconds**, otherwise the transaction fails.
-
-Merchants are responsible for implementing the corresponding card fee collection process, providing greater flexibility in the fee model.
-
-**Applicable Scenarios:**
-- Requires real-time authorization confirmation for transactions
-- High performance requirements
-- Customizable fee model
-
-**Important Note:** High interface response requirements - ensure your system can complete authorization response within 800 milliseconds.
+Merchants manage cardholder assets, deposits, and withdrawals, and define and implement their own card fee collection rules.
 
 ### Mode Selection Guidelines
 
 | Dimension | Credit Extension Mode | Authorization Mode |
 | --- | --- | --- |
-| Fund Management | Merchant managed | Merchant managed |
-| Transaction Confirmation | Fund flow synchronization | Real-time authorization (≤800ms) |
-| System Complexity | Medium (requires account system) | High (requires real-time response) |
-| Package Management | Platform provided | Merchant maintained |
+| Who makes the authorization decision | KeySecure decides automatically based on the available spending limit; no real-time merchant response is required | The merchant decides on each transaction and must respond within 800 milliseconds |
+| Where the spending limit is recorded | KeySecure records the available spending limit; the merchant updates it through the account balance update API | KeySecure does not record a spending limit; the merchant uses its own ledger |
+| Reserve fund | Pre-funding is required. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails. | Pre-funding is required. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails. |
+| Who configures card fees | The merchant configures fees through KeySecure card packages | The merchant defines and implements its own fee collection process |
+| Key APIs and webhooks | [Account Balance Update](/en/API/api-list/account/transfer), [Account Information](/en/API/api-list/account/info), [Card Package List](/en/API/api-list/card/package-list), [Consumption Notification](/en/API/api-list/webhook/consumption) | [Supported Card BINs](/en/API/api-list/card/support-bins), [Real-Time Authorization Notification](/en/API/api-list/webhook/auth), [Consumption Notification](/en/API/api-list/webhook/consumption) |
+| Merchant account system | Maintain a ledger of cardholder assets and sync available spending limits to KeySecure | Maintain a ledger of cardholder assets and provide a service that checks balances and responds to authorization requests in real time |
+
+Confirm your integration mode (`integration_mode`) with the KeySecure business team during initial discussions. KeySecure sets up your merchant account in the agreed mode. You cannot switch modes after going live, and there is no API to look up the configured mode. Refer to the mode confirmed with the business team before account setup.
 
 ---
 
@@ -60,6 +52,22 @@ Complete the following preparations to ensure smooth API integration:
 
 ### Complete API Basic Configuration
 
+Choose the merchant portal for your environment:
+
+<CardGroup cols={2}>
+  <Card title="Sandbox" icon="flask" href="https://sandbox-payconsole.keysecure.io/">
+    Use this environment for development and integration testing.
+  </Card>
+  <Card title="Production" icon="building" href="https://payconsole.keysecure.io/">
+    Use this environment for pre-launch setup and live operations.
+  </Card>
+</CardGroup>
+
+After signing in, go to **System → Company Configuration → api manage** to complete your API configuration.
+
+<Frame caption="Merchant portal API configuration (sample data)">
+  ![API configuration page showing API credentials, the IP whitelist, and the Notification URL](/en/images/api-basic-configuration.png)
+</Frame>
 
 ### Environment Information
 
