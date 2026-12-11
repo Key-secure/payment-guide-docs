@@ -42,8 +42,9 @@ Complete the following preparations to ensure smooth API integration:
 | Item | Description | Responsible Party |
 | --- | --- | --- |
 | **Select Integration Mode** | Confirm whether to adopt credit extension or authorization mode | Merchant |
-| **Apply for Merchant Account** | Contact business team for test account and corresponding `Api-Key` and `SecretKey` | Business Team |
-| **IP Whitelist Configuration** | Provide server egress IP, configure to Api-Key corresponding whitelist in backend | Merchant Backend |
+| **Apply for a Merchant Account** | Contact the business team to obtain a merchant account for the relevant environment. | Business Team |
+| **Configure API Credentials** | Sign in to the merchant portal for the relevant environment. Under **api manage**, create credentials to obtain your `Api-Key` and `SecretKey`. | Merchant |
+| **API Request IP Whitelist (Merchant → KeySecure)** | In the merchant portal for the relevant environment, add the public outbound IPv4 addresses of the merchant servers that call the API. KeySecure checks the source IP of API requests against this whitelist. | Merchant |
 | **Notification URL Configuration** | Configure URL to receive transaction notifications (for card changes, consumption orders, authorization notifications, etc.) | Merchant Backend |
 | **Integrate SumSub KYC** | Frontend integrates KYC authentication component, users complete KYC authentication through Sumsub | Merchant Frontend |
 | **Confirm How to Retrieve Card Information** | Select an integration method based on PCI certification: merchants without a PCI certificate must integrate the [Iframe SDK](/en/API/sdk-download); merchants with a PCI certificate and the required permission enabled may call the [Card Private Information API](/en/API/api-list/card/private-info) | Merchant |
@@ -69,6 +70,13 @@ After signing in, go to **System → Company Configuration → api manage** to c
   ![API configuration page showing API credentials, the IP whitelist, and the Notification URL](/en/images/api-basic-configuration.png)
 </Frame>
 
+<Note>
+- The `SecretKey` is shown only once, when you create the credential. Copy it immediately and store it securely.
+- You can manage multiple API credentials in the merchant portal, but only one can be enabled at a time. Enabling a new credential immediately invalidates the previous one, with no grace period.
+- After switching credentials, KeySecure uses the newly enabled credential's `SecretKey` to sign retried or manually resent notifications, even if they were first sent before the switch. Use the new key to verify these signatures.
+- The `Api-Key` does not expire.
+</Note>
+
 ### Environment Information
 
 | Environment | Domain | Description |
@@ -78,11 +86,13 @@ After signing in, go to **System → Company Configuration → api manage** to c
 
 All examples and curl requests default to using sandbox domain. Replace with production domain for production environment.
 
-### Platform Outbound IP Addresses
+### Webhook Source IP Addresses
 
-If you need to configure an IP whitelist, add the platform outbound IP address for the corresponding environment:
+KeySecure sends webhooks to your configured Notification URL from the IP addresses listed below. If your webhook endpoint is behind a firewall or has inbound IP restrictions, allow the source IP for the relevant environment in your own firewall or inbound access rules.
 
-| Environment | Outbound IP Address |
+These addresses are for **KeySecure → merchant** notifications. Do not add them to the merchant portal's IP whitelist for **merchant → KeySecure** API requests.
+
+| Environment | Webhook Source IP Address |
 | --- | --- |
 | Sandbox | `166.108.236.133` |
 | Production | `54.254.7.206` |

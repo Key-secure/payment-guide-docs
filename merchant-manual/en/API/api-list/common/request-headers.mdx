@@ -29,7 +29,7 @@ All API requests must include the following parameters in the HTTP request heade
 - A value outside that window, or one that cannot be parsed, returns **1005** with HTTP **400**.
 - Responses ignore the `Accept` header and always return `application/json`.
 
-#### IP Whitelist
+#### API Request IP Whitelist (Merchant → KeySecure)
 
 - The requesting IP must be in the **IP whitelist** associated with the `Api-Key`.
 - Non-whitelisted IPs return **1003** (IP address not allowed).
