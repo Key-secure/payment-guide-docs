@@ -138,7 +138,7 @@ title: 业务流程说明
 | 状态 | 说明 | 可进行操作 |
 | --- | --- | --- |
 | Pending | 进行中（制卡中等） | — |
-| ToActivate | 待激活（实体卡收到后） | 激活、修改状态 |
+| ToActivate | 待首次激活 | 调用[实体卡激活接口](/cn/API/api-list/card/active)，不可调用修改卡状态接口 |
 | Activated | 已激活/正常 | 消费、冻结、注销、设置 PIN |
 | Frozen | 已冻结 | 解冻、注销 |
 | Delete | 已删除/注销 | — |

@@ -4,7 +4,11 @@ api: POST /open-api/v1/card/status/update
 authMethod: none
 ---
 
-修改卡状态（Frozen / Activated / Delete）。
+仅在卡片首次激活成功后，才能调用本接口修改卡状态。对于 `ToActivate` 状态的实体卡，请调用[实体卡激活接口](/cn/API/api-list/card/active)；传入 `Activated` 不能替代首次激活。
+
+- `Frozen`：冻结卡片。
+- `Activated`：解冻已冻结的卡片，包括因风控冻结的卡片，商户可自行调用本接口解冻。
+- `Delete`：注销卡片，操作不可撤销。余额保存在账户中，卡片本身没有独立余额。注销不影响账户余额的使用；如需继续用卡，可申请新卡。
 
 ## 请求头
 

@@ -4,7 +4,11 @@ api: POST /open-api/v1/card/status/update
 authMethod: none
 ---
 
-Updates the card status (Frozen / Activated / Delete).
+Use this endpoint only after the card has been successfully activated for the first time. For a physical card in `ToActivate` status, use the [Physical Card Activation API](/en/API/api-list/card/active). Passing `Activated` does not perform initial activation.
+
+- `Frozen`: Freeze the card.
+- `Activated`: Unfreeze a frozen card. Merchants can use this endpoint to unfreeze cards frozen by risk controls.
+- `Delete`: Permanently cancel the card. The card has no separate balance; funds remain in the account and are unaffected by cancellation. Apply for a new card to continue using card services.
 
 ## Request Headers
 
