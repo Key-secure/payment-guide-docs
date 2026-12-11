@@ -83,7 +83,7 @@ channel-02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
       证件类型，见 [常量表 - 证件类型](/cn/API/constants#id-doc-type)
     </ParamField>
     <ParamField body="number" type="string" required>
-      证件号码密文，最长 512 字符。明文最长 128 字符。加密方式：对 API Secret 的 UTF-8 字节做 SHA-256，摘要作为 AES-256 密钥，用 AES/CBC/PKCS5Padding 加密明文，传 Base64（随机 16 字节 IV + 密文）
+      证件号码密文，最长 512 字符。明文最长 128 字符，只允许字母和数字（正则 `^[A-Za-z0-9]+$`），不能含 `.`、`/`、`(`、`)`、`-`、空格等符号（如香港身份证须传 `A1234567`，不能传 `A123456(7)`）。加密方式：对 API Secret 的 UTF-8 字节做 SHA-256，摘要作为 AES-256 密钥，用 AES/CBC/PKCS5Padding 加密明文，传 Base64（随机 16 字节 IV + 密文）
     </ParamField>
     <ParamField body="expiry_date" type="string">
       证件到期日，`yyyy-MM-dd`
@@ -126,7 +126,7 @@ channel-02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
   </Expandable>
 </ParamField>
 <ParamField body="permit_no" type="string">
-  海外签证或海外居住证号码，最长 128 字符。channel-02 下国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时必填，同时须用护照并上传签证或居住证照片（`ADDRESS_PROOF`）
+  海外签证或海外居住证号码，最长 128 字符，只允许字母和数字（正则 `^[A-Za-z0-9]+$`）。channel-02 下国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时必填，同时须用护照并上传签证或居住证照片（`ADDRESS_PROOF`）
 </ParamField>
 
 <ParamField body="permit_destination" type="string">
@@ -236,7 +236,7 @@ curl --request POST \
 | ---- | -------- |
 | 1004 | `files[].type` 取值不在支持范围内 |
 | 2012 | 同类型文件超过数量上限 |
-| 2013 | 字段格式不合法（含 `gender` 取值不合法） |
+| 2013 | 字段格式不合法（含 `gender` 取值不合法；证件号码明文或 `permit_no` 含字母和数字以外的字符） |
 | 2014 | 缺少必填项（含 channel-02 未传 `liveness`）。缺失的文件写作 `files.类型`（如 `files.ID_FRONT`） |
 | 2015 | 当前卡 BIN 不支持该证件类型（如 `DRIVER_LICENSE`） |
 | 2017 | 证件号码解密失败，请检查加密方式与密钥 |

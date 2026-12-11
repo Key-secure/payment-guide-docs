@@ -83,7 +83,7 @@ When the merchant has more than one channel, a field is required if any channel 
       Document type. See [Constants - ID Document Type](/en/API/constants#id-doc-type)
     </ParamField>
     <ParamField body="number" type="string" required>
-      Encrypted document number, at most 512 characters. The plaintext is at most 128 characters. SHA-256 the UTF-8 bytes of the API Secret and use the digest as the AES-256 key. Encrypt with AES/CBC/PKCS5Padding and send Base64 (random 16-byte IV + ciphertext)
+      Encrypted document number, at most 512 characters. The plaintext is at most 128 characters and may contain only letters and digits (regex `^[A-Za-z0-9]+$`), with no `.`, `/`, `(`, `)`, `-`, spaces, or other symbols. For example, send a Hong Kong ID as `A1234567`, not `A123456(7)`. SHA-256 the UTF-8 bytes of the API Secret and use the digest as the AES-256 key. Encrypt with AES/CBC/PKCS5Padding and send Base64 (random 16-byte IV + ciphertext)
     </ParamField>
     <ParamField body="expiry_date" type="string">
       Document expiry date, `yyyy-MM-dd`
@@ -126,7 +126,7 @@ When the merchant has more than one channel, a field is required if any channel 
   </Expandable>
 </ParamField>
 <ParamField body="permit_no" type="string">
-  Overseas visa or residence permit number, at most 128 characters. Required on channel-02 when the nationality is in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions). A passport and the visa or residence permit photo (`ADDRESS_PROOF`) are then also required
+  Overseas visa or residence permit number, at most 128 characters, letters and digits only (regex `^[A-Za-z0-9]+$`). Required on channel-02 when the nationality is in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions). A passport and the visa or residence permit photo (`ADDRESS_PROOF`) are then also required
 </ParamField>
 
 <ParamField body="permit_destination" type="string">
@@ -236,7 +236,7 @@ curl --request POST \
 | ---- | -------- |
 | 1004 | `files[].type` is not a supported value |
 | 2012 | Too many files of one type |
-| 2013 | Invalid field format, including an invalid `gender` value |
+| 2013 | Invalid field format, including an invalid `gender` value, or a document number plaintext or `permit_no` that contains characters other than letters and digits |
 | 2014 | Missing required field, including `liveness` for channel-02. A missing file is reported as `files.<type>`, for example `files.ID_FRONT` |
 | 2015 | The current card BIN does not support this document type, for example `DRIVER_LICENSE` |
 | 2017 | Document number decryption failed, check encryption method and key |

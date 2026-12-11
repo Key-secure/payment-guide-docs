@@ -29,7 +29,7 @@ This API uses `multipart/form-data`, not JSON.
 ## Form Fields
 
 <ParamField body="file" type="file" required>
-  File content. It cannot be empty. The default limit is 2,097,151 bytes. Extensions are `jpg`, `jpeg`, `png`, `bmp`, and `pdf`. The file header is checked
+  File content. It cannot be empty. A single file must not exceed 2,097,151 bytes (under 2 MB). Extensions are `jpg`, `jpeg`, `png`, `bmp`, and `pdf`. The file header is checked
 </ParamField>
 
 <ParamField body="biz_type" type="string" default="KYC">
