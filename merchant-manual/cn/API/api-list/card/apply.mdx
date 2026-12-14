@@ -145,7 +145,7 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/apply \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header 'Timestamp: 1716307200000' \
+  --header "Timestamp: $(date +%s)000" \
   --header 'Access-Token: your_access_token' \
   --data '{
     "cardholder_no": "CD202603150001",

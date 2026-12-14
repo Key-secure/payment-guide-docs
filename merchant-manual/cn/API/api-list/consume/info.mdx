@@ -83,7 +83,7 @@ curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/consume/CONSUME2026090500001/info \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header 'Timestamp: 1716307200000' \
+  --header "Timestamp: $(date +%s)000" \
   --header 'Access-Token: your_access_token'
 ```
 

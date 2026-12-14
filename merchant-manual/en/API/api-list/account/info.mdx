@@ -67,7 +67,7 @@ This endpoint returns the cardholder’s spending limit account recorded by KeyS
 curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/CD202603150001/info \
   --header 'Api-Key: your_api_key' \
-  --header 'Timestamp: 1716307200000' \
+  --header "Timestamp: $(date +%s)000" \
   --header 'Access-Token: your_access_token'
 ```
 

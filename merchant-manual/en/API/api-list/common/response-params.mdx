@@ -52,7 +52,7 @@ Example:
 curl --request GET \
      --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
      --header 'Api-Key: your_api_key' \
-     --header 'Timestamp: 1716307200000' \
+     --header "Timestamp: $(date +%s)000" \
      --header 'Content-Type: application/json' \
      --header 'Language: zh_CN'
 ```
@@ -167,5 +167,5 @@ Conversion example (JavaScript):
 ```javascript
 const timestamp = 1716307200000; // milliseconds
 const date = new Date(timestamp);
-console.log(date.toISOString()); // 2024-05-21T12:00:00.000Z
+console.log(date.toISOString()); // 2024-05-21T16:00:00.000Z
 ```
