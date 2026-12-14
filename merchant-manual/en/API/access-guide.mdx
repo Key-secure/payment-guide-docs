@@ -76,6 +76,8 @@ After signing in, go to **System → Company Configuration → api manage** to c
 - The `SecretKey` is shown only once, when you create the credential. Copy it immediately and store it securely.
 - You can manage multiple API credentials in the merchant portal, but only one can be enabled at a time. Enabling a new credential immediately invalidates the previous one, with no grace period.
 - After switching credentials, KeySecure uses the newly enabled credential's `SecretKey` to sign retried or manually resent notifications, even if they were first sent before the switch. Use the new key to verify these signatures.
+- KeySecure uses the `SecretKey` active when it encrypts sensitive data or signs a notification. Use the new key to decrypt card data generated after the switch, even if you sent the request before the switch.
+- If a request fails because of the switch, retry with the new credentials. Re-encrypt any CVV or PIN with the new key before resubmitting. Do not process notifications that fail signature verification. For notifications that support retries, wait for a retry or request a manual resend and verify the new signature.
 - The `Api-Key` does not expire.
 </Note>
 
@@ -105,3 +107,5 @@ These addresses are for **KeySecure → merchant** notifications. Do not add the
 | --- | --- |
 | Sandbox | `166.108.236.133` |
 | Production | `54.254.7.206` |
+
+KeySecure will notify merchants at least one week before any change to the webhook source IP addresses. Update your inbound firewall rules before the change takes effect.

@@ -6,45 +6,49 @@ description: View KYC, billing, and mailing restricted regions for each channel
 Restricted regions vary by channel. Refer to the applicable list for the channel you use.
 The following lists were updated on September 10.
 
+<Note>
+Use ISO 3166-1 alpha-2 codes (ISO2) for `country`. A dash (—) means the region has no separate current ISO2 code. Do not submit the dash as a value. Where only specific regions are listed, the restriction applies only to those regions. The country code alone is not sufficient to determine eligibility.
+</Note>
+
 ## Channel 01
 
 ### KYC & Billing Restricted Regions
 
-| Country or Region |
-| --- |
-| Belarus |
-| Cuba |
-| Iran |
-| Libya |
-| Myanmar (Burma) |
-| North Korea |
-| Russia |
-| Somalia |
-| Sudan |
-| Syria |
-| Ukraine |
-| Venezuela |
-| Zimbabwe |
+| Country or Region | ISO2 |
+| --- | --- |
+| Belarus | BY |
+| Cuba | CU |
+| Iran | IR |
+| Libya | LY |
+| Myanmar (Burma) | MM |
+| North Korea | KP |
+| Russia | RU |
+| Somalia | SO |
+| Sudan | SD |
+| Syria | SY |
+| Ukraine | UA |
+| Venezuela | VE |
+| Zimbabwe | ZW |
 
 ### Mailing Restricted Regions
 
-| Country or Region |
-| --- |
-| Iran |
-| Sudan, South |
-| Syria |
-| Cuba |
-| Crimea |
-| North Korea |
-| Sudan |
-| Belarus |
-| Libya |
-| Russia |
-| Venezuela |
-| Myanmar |
-| Ukraine |
-| Somalia |
-| Central African Republic |
+| Country or Region | ISO2 |
+| --- | --- |
+| Iran | IR |
+| Sudan, South | SS |
+| Syria | SY |
+| Cuba | CU |
+| Crimea | — |
+| North Korea | KP |
+| Sudan | SD |
+| Belarus | BY |
+| Libya | LY |
+| Russia | RU |
+| Venezuela | VE |
+| Myanmar | MM |
+| Ukraine | UA |
+| Somalia | SO |
+| Central African Republic | CF |
 
 ## Channel 02
 
@@ -63,73 +67,73 @@ KYC applications are assessed by two independent dimensions: nationality and res
 
 **Residence address-based** — the following countries or regions are not eligible for card opening:
 
-| Country or Region |
-| --- |
-| Afghanistan |
-| Akrotiri |
-| Albania |
-| Antarctica |
-| Armenia |
-| Ashmore and Cartier Islands |
-| Bassas da India |
-| Belarus |
-| Bosnia-Herzegovina |
-| Bouvet Island |
-| Burundi |
-| Central African Republic |
-| Clipperton Island |
-| Coral Sea Islands |
-| Cuba |
-| Cyprus |
-| Democratic Republic of Congo |
-| Dhekelia |
-| Ethiopia |
-| Europa Island |
-| French Southern and Antarctic Lands |
-| Glorioso Islands |
-| Guatemala |
-| Guinea |
-| Guinea Bissau |
-| Haiti |
-| Heard Island and McDonald Islands |
-| Iran, Islamic Republic of |
-| Iraq |
-| Juan de Nova Island |
-| Kyrgyzstan |
-| Lebanon |
-| Libya |
-| Mali |
-| Moldova |
-| Montenegro |
-| Myanmar |
-| Navassa Island |
-| Netherland Antilles |
-| Nicaragua |
-| Niger |
-| North Korea |
-| Paracel Islands |
-| Pitcairn Islands |
-| Russian Federation |
-| Serbia |
-| Somalia |
-| South Georgia and the South Sandwich Islands |
-| South Sudan |
-| Spratly Islands |
-| St Kitts & Nevis |
-| Sudan |
-| Syria |
-| Tajikistan |
-| Tromelin Island |
-| Tunisia |
-| Turkey |
-| Ukraine |
-| US(United States of America) |
-| Vanuatu |
-| Venezuela |
-| Wake Island |
-| Yemen |
-| Bangladesh |
-| Zimbabwe |
+| Country or Region | ISO2 |
+| --- | --- |
+| Afghanistan | AF |
+| Akrotiri | — |
+| Albania | AL |
+| Antarctica | AQ |
+| Armenia | AM |
+| Ashmore and Cartier Islands | — |
+| Bassas da India | — |
+| Belarus | BY |
+| Bosnia-Herzegovina | BA |
+| Bouvet Island | BV |
+| Burundi | BI |
+| Central African Republic | CF |
+| Clipperton Island | — |
+| Coral Sea Islands | — |
+| Cuba | CU |
+| Cyprus | CY |
+| Democratic Republic of Congo | CD |
+| Dhekelia | — |
+| Ethiopia | ET |
+| Europa Island | — |
+| French Southern and Antarctic Lands | TF |
+| Glorioso Islands | — |
+| Guatemala | GT |
+| Guinea | GN |
+| Guinea Bissau | GW |
+| Haiti | HT |
+| Heard Island and McDonald Islands | HM |
+| Iran, Islamic Republic of | IR |
+| Iraq | IQ |
+| Juan de Nova Island | — |
+| Kyrgyzstan | KG |
+| Lebanon | LB |
+| Libya | LY |
+| Mali | ML |
+| Moldova | MD |
+| Montenegro | ME |
+| Myanmar | MM |
+| Navassa Island | — |
+| Netherland Antilles | — |
+| Nicaragua | NI |
+| Niger | NE |
+| North Korea | KP |
+| Paracel Islands | — |
+| Pitcairn Islands | PN |
+| Russian Federation | RU |
+| Serbia | RS |
+| Somalia | SO |
+| South Georgia and the South Sandwich Islands | GS |
+| South Sudan | SS |
+| Spratly Islands | — |
+| St Kitts & Nevis | KN |
+| Sudan | SD |
+| Syria | SY |
+| Tajikistan | TJ |
+| Tromelin Island | — |
+| Tunisia | TN |
+| Turkey | TR |
+| Ukraine | UA |
+| US(United States of America) | US |
+| Vanuatu | VU |
+| Venezuela | VE |
+| Wake Island | — |
+| Yemen | YE |
+| Bangladesh | BD |
+| Zimbabwe | ZW |
 
 <Note>
 When calling the API, the `country` field uses ISO 3166-1 alpha-2 codes, e.g. `TR` (Turkey), `US` (United States of America), `RU` (Russian Federation).
@@ -137,24 +141,24 @@ When calling the API, the `country` field uses ISO 3166-1 alpha-2 codes, e.g. `T
 
 ### Billing/Residence Restricted Regions
 
-| Country or Region |
-| --- |
-| India |
-| Indonesia |
-| Mainland China |
-| Morocco |
-| Nepal |
-| Turkey |
-| United States |
-| Belarus |
-| Cuba |
-| Iran |
-| Iraq |
-| North Korea |
-| Russia |
-| Syria |
-| Ukraine (Crimea, DNR, LNR) |
-| Venezuela |
+| Country or Region | ISO2 |
+| --- | --- |
+| India | IN |
+| Indonesia | ID |
+| Mainland China | CN |
+| Morocco | MA |
+| Nepal | NP |
+| Turkey | TR |
+| United States | US |
+| Belarus | BY |
+| Cuba | CU |
+| Iran | IR |
+| Iraq | IQ |
+| North Korea | KP |
+| Russia | RU |
+| Syria | SY |
+| Ukraine (Crimea, DNR, LNR) | UA |
+| Venezuela | VE |
 
 <Warning>
 Restricted-region lists may change based on compliance requirements, card-network rules, or partner policies. The latest policy for the applicable channel governs.
