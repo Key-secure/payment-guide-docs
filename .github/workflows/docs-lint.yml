@@ -1,0 +1,27 @@
+name: Merchant docs lint
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tools/docs-lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/docs-lint/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: node --test lint.test.mjs
+      - run: npm run lint
