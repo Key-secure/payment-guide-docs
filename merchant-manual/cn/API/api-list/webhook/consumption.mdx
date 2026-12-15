@@ -13,7 +13,7 @@ playground: none
 ## 推送参数
 
 <ParamField body="id" type="string" required>
-  推送 ID。
+  推送 ID，每条通知的唯一编号；同一条通知重试或手动重发时不变，同一业务的新事件会重新生成。幂等处理见 [通知说明](/cn/API/api-list/webhook/notification-guide)。
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -66,39 +66,56 @@ playground: none
 
 ```json Request
 {
-  "id": "",
-  "action": "",
+  "id": "CN2609059H5S8T3V",
+  "action": "Consumption",
   "data": {
-    "consume_no": "",
-    "consume_relate_no": "",
-    "card_no": "",
-    "cardholder_no": "",
-    "type": "",
-    "amount": 0,
-    "local_amount": 0,
-    "local_currency": "",
-    "remark": "",
-    "detail": "",
-    "fee": 0,
+    "consume_no": "CONSUME2026090500001",
+    "consume_relate_no": "AUTH2026090500001",
+    "card_no": "C202605220001",
+    "cardholder_no": "CD202603150001",
+    "type": "Consumption",
+    "amount": 100,
+    "local_amount": 100,
+    "local_currency": "USD",
+    "remark": "Online purchase",
+    "detail": "Example Store, New York",
+    "fee": 1,
     "fee_detail": [
       {
-        "fee_type": "",
-        "amount": 0
+        "fee_type": "Consume_fee",
+        "amount": 1
       }
     ],
     "merchant_info": {
-      "merchant_name": "",
-      "merchant_mcc": "",
-      "city": "",
-      "country": ""
+      "merchant_name": "Example Store",
+      "merchant_mcc": "5411",
+      "city": "New York",
+      "country": "US"
     },
-    "status": "",
-    "time": 0
+    "status": "Success",
+    "time": 1788592277000
   }
 }
 ```
 
 </RequestExample>
+
+## 授权金额与清算金额不一致
+
+卡交易授权时按授权金额创建消费单。清算金额与授权金额不一致时，原消费单金额不修改，平台按卡商推送的差额子交易另行生成消费/退款单并分别通知：
+
+| 场景 | 清算金额与授权金额比较 | 新增通知 `type` | `amount` | `consume_relate_no` |
+| --- | --- | --- | --- | --- |
+| 清算金额高于授权金额：汇率波动、酒店/租车/加油站预授权补扣、小费补扣、部分清算后补扣 | 高 | `Consumption` | 差额 | 原消费单 `consume_no` |
+| 清算金额低于授权金额：部分清算 | 低 | `Refund` | 差额 | 原消费单 `consume_no` |
+| 一致 | 相等 | 无新增通知，仅原消费单状态变更为成功 | 原授权金额 | — |
+
+<Note>
+- 差额金额、产生时机以卡商清算结果为准，平台不做二次换算；卡商未推送差额子交易时，按授权金额结算，原消费单保持授权金额。
+- 差额消费单按普通消费计费口径处理，具体费用以 `fee_detail` 为准。
+- 授信模式下，差额扣款可能导致用户余额为负，请及时关注并补足。
+- 部分清算时，未清算部分不会自动退还，仅在卡商推送差额退款子交易时生成 `type=Refund` 的退款通知。
+</Note>
 
 ## 商户应答
 
@@ -114,8 +131,7 @@ playground: none
 
 ```json Response
 {
-  "code": 0,
-  "message": ""
+  "code": 0
 }
 ```
 

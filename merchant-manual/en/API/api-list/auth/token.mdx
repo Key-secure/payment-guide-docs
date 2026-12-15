@@ -6,6 +6,13 @@ authMethod: none
 
 Obtains a merchant API access token used for authentication on subsequent API calls. This endpoint only requires `Api-Key` and `Timestamp` — no `Access-Token` is needed.
 
+## Token Validity and Single-Active Rule
+
+- Only one `Access-Token` is valid per `Api-Key` at any time.
+- Calling this endpoint again issues a new token and **immediately invalidates** the previous one for that `Api-Key`. Do not fetch tokens concurrently from multiple processes or instances; share one cached token instead.
+- `expired_time` is the Unix timestamp in milliseconds 24 hours after issuance; expiry is not sliding. Re-fetch when it expires or when you receive `1007`.
+- Cache and reuse the token instead of fetching a new one before every request.
+
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
@@ -49,7 +56,6 @@ Obtains a merchant API access token used for authentication on subsequent API ca
 ```bash Request
 curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
-  --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000'
 ```
@@ -63,8 +69,8 @@ curl --request GET \
   "code": 0,
   "msg": "Success",
   "data": {
-    "access_token": "",
-    "expired_time": 1
+    "access_token": "av5cXfEHYue1Id0wnfulgw--e_AvS27OFbDsvozbUPg",
+    "expired_time": 1716393600000
   }
 }
 ```

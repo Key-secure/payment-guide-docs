@@ -26,7 +26,7 @@ Used in card application, card list, card details, and update card status interf
 | Delete | Deleted/Cancelled | Can pass this value in update status interface to delete |
 
 <Note>
-Update card status interface only allows passing: `Activated`, `Frozen`, `Delete`.
+The [Update Card Status API](/en/API/api-list/card/status-update) applies only after initial activation and accepts `Activated`, `Frozen`, and `Delete`.
 </Note>
 
 ## 8.3 Card Type {#card-type}
@@ -120,6 +120,8 @@ Used in package/card details `fee_detail.manage_fee_type` and similar fields.
 | Season | Quarterly |
 | Year | Yearly |
 
+> Note: Management fee collection currently runs only monthly and yearly; `Season` has no quarterly billing job yet.
+
 ## 8.11 Management Fee Exemption Type {#manage-fee-free-type}
 
 Values for `fee_detail.management_fee_free_type` field in package/card details.
@@ -141,6 +143,8 @@ Values for the `type` field in the reserve fund balance details list interface.
 | Consumption | Consumption |
 | Card_issuance | Card issuance |
 | Shipping | Shipping |
+| Manage_fee | Management fee |
+| Withdraw_funds | OTC withdrawal |
 
 ## 8.13 ID Document Type {#id-doc-type}
 

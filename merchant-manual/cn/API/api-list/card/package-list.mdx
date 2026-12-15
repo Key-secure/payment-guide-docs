@@ -76,10 +76,19 @@ authMethod: none
           消费限制
 
           <Expandable title="consumption_limit">
-            <ResponseField name="limit_balance" type="string">终身限额</ResponseField>
-            <ResponseField name="limit_week_balance" type="string">每周限额</ResponseField>
-            <ResponseField name="limit_atm_day_balance" type="string">ATM 每天限额</ResponseField>
-            <ResponseField name="limit_atm_month_balance" type="string">ATM 每月限额</ResponseField>
+            <ResponseField name="limit_amount" type="string">终身限额</ResponseField>
+            <ResponseField name="limit_online_txn_amount" type="string">每笔限额-线上</ResponseField>
+            <ResponseField name="limit_online_day_amount" type="string">每日限额-线上</ResponseField>
+            <ResponseField name="limit_online_week_amount" type="string">每周限额-线上</ResponseField>
+            <ResponseField name="limit_online_month_amount" type="string">每月限额-线上</ResponseField>
+            <ResponseField name="limit_pos_txn_amount" type="string">每笔限额-POS</ResponseField>
+            <ResponseField name="limit_pos_day_amount" type="string">每日限额-POS</ResponseField>
+            <ResponseField name="limit_pos_week_amount" type="string">每周限额-POS</ResponseField>
+            <ResponseField name="limit_pos_month_amount" type="string">每月限额-POS</ResponseField>
+            <ResponseField name="limit_atm_txn_amount" type="string">每笔限额-ATM</ResponseField>
+            <ResponseField name="limit_atm_day_amount" type="string">每日限额-ATM</ResponseField>
+            <ResponseField name="limit_atm_week_amount" type="string">每周限额-ATM</ResponseField>
+            <ResponseField name="limit_atm_month_amount" type="string">每月限额-ATM</ResponseField>
           </Expandable>
         </ResponseField>
 
@@ -96,7 +105,7 @@ authMethod: none
             <ResponseField name="free_small_excuse_type" type="string">小额&授权费免除周期类型，见 [常量表 - 免除类型](/cn/API/constants#excuse-type)</ResponseField>
             <ResponseField name="free_small_excuse_days" type="number">小额&授权费免除周期时长</ResponseField>
             <ResponseField name="refund_rate" type="string">退款费率</ResponseField>
-            <ResponseField name="consume_cancle_fee" type="string">交易取消费用</ResponseField>
+            <ResponseField name="consume_cancel_fee" type="string">交易取消费用</ResponseField>
             <ResponseField name="consume_cancel_threshold" type="string">交易取消费用阈值</ResponseField>
             <ResponseField name="decline_fee" type="string">拒付费</ResponseField>
             <ResponseField name="decline_fee_free_count" type="number">免除拒付手续费次数</ResponseField>
@@ -127,7 +136,6 @@ curl --request POST \
   --header 'Access-Token: your_access_token' \
   --data '{
     "type": "Virtual",
-    "package_no": "",
     "page": 0,
     "size": 10
   }'
@@ -143,46 +151,55 @@ curl --request POST \
   "msg": "Success",
   "data": {
     "list": [{
-      "package_no": "",
-      "package_en_name": "",
-      "package_cn_name": "",
-      "card_bin": "",
-      "card_bin_no": "",
-      "organization": "",
-      "package_type": "",
-      "en_desc": "",
-      "cn_desc": "",
-      "en_tag_list": ["tag1", "tag2"],
-      "cn_tag_list": ["标签1", "标签2"],
+      "package_no": "PKG202603150001",
+      "package_en_name": "Standard Virtual Card",
+      "package_cn_name": "标准虚拟卡",
+      "card_bin": "428888",
+      "card_bin_no": "BIN202603150001",
+      "organization": "VISA",
+      "package_type": "Virtual",
+      "en_desc": "Standard virtual card for everyday online spending",
+      "cn_desc": "适用于日常线上消费的标准虚拟卡",
+      "en_tag_list": ["instant-issue", "no-annual-fee"],
+      "cn_tag_list": ["即时发卡", "免年费"],
       "consumption_limit": {
-        "limit_balance": "",
-        "limit_week_balance": "",
-        "limit_atm_day_balance": "",
-        "limit_atm_month_balance": ""
+        "limit_amount": "5000",
+        "limit_online_txn_amount": "1000",
+        "limit_online_day_amount": "2000",
+        "limit_online_week_amount": "5000",
+        "limit_online_month_amount": "10000",
+        "limit_pos_txn_amount": "1000",
+        "limit_pos_day_amount": "2000",
+        "limit_pos_week_amount": "5000",
+        "limit_pos_month_amount": "10000",
+        "limit_atm_txn_amount": "500",
+        "limit_atm_day_amount": "1000",
+        "limit_atm_week_amount": "3000",
+        "limit_atm_month_amount": "5000"
       },
       "fee_detail": {
-        "consume_rate": "",
-        "open_cost": "",
-        "cross_consume_rate": "",
-        "small_consume_threshold": "",
-        "small_consume_deduct": "",
-        "free_small_consume_count": 0,
-        "free_small_excuse_type": "",
-        "free_small_excuse_days": 0,
-        "refund_rate": "",
-        "consume_cancle_fee": "",
-        "consume_cancel_threshold": "",
-        "decline_fee": "",
-        "decline_fee_free_count": 0,
-        "decline_fee_free_type": "",
-        "decline_fee_free_days": 0,
-        "atm_rate": "",
-        "atm_min_fee": "",
-        "apple_pay_fee": "",
-        "manage_fee_type": "",
-        "manage_fee": "",
-        "management_fee_free_type": "",
-        "free_management_fee_threshold": ""
+        "consume_rate": "0.01",
+        "open_cost": "1",
+        "cross_consume_rate": "0.02",
+        "small_consume_threshold": "10",
+        "small_consume_deduct": "0.1",
+        "free_small_consume_count": 5,
+        "free_small_excuse_type": "Day",
+        "free_small_excuse_days": 30,
+        "refund_rate": "0.01",
+        "consume_cancel_fee": "0.5",
+        "consume_cancel_threshold": "10",
+        "decline_fee": "0.5",
+        "decline_fee_free_count": 3,
+        "decline_fee_free_type": "Day",
+        "decline_fee_free_days": 30,
+        "atm_rate": "0.02",
+        "atm_min_fee": "2",
+        "apple_pay_fee": "0.01",
+        "manage_fee_type": "Free",
+        "manage_fee": "0",
+        "management_fee_free_type": "Amount",
+        "free_management_fee_threshold": "1000"
       }
     }]
   }

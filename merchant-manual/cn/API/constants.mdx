@@ -26,7 +26,7 @@ title: 常量表
 | Delete | 已删除/注销 | 修改状态接口可传此值表示注销 |
 
 <Note>
-修改卡状态接口仅允许传入：`Activated`、`Frozen`、`Delete`。
+[修改卡状态接口](/cn/API/api-list/card/status-update)仅适用于已首次激活的卡片，允许传入 `Activated`、`Frozen`、`Delete`。
 </Note>
 
 ## 8.3 卡类型 {#card-type}
@@ -120,6 +120,8 @@ title: 常量表
 | Season | 按季 |
 | Year | 按年 |
 
+> 注：当前平台管理费扣收任务仅按「月」「年」执行，`Season` 暂无对应的按季扣费任务。
+
 ## 8.11 管理费免除方式 {#manage-fee-free-type}
 
 套餐/卡详情 `fee_detail.management_fee_free_type` 字段取值。
@@ -141,6 +143,8 @@ title: 常量表
 | Consumption | 消费 |
 | Card_issuance | 制卡 |
 | Shipping | 快递 |
+| Manage_fee | 管理费 |
+| Withdraw_funds | OTC 出金 |
 
 ## 8.13 证件类型 {#id-doc-type}
 

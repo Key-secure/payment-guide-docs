@@ -58,6 +58,13 @@ authMethod: none
   查询条数，默认 `10`（最多 100 条）
 </ParamField>
 
+### 分页说明
+
+- `page` 从 0 开始，最大 999；`size` 默认 10，最大 100。
+- 响应只返回当前页的 `list`，**不返回总数**；返回条数小于 `size` 时即为最后一页。
+- 排序规则：按记录创建顺序（`id` 升序），翻页期间新增数据只会追加在末尾，不会导致已翻页数据前移。
+- 数据量大时请按时间分段查询，不要使用接近 `page = 999` 的深分页。
+
 ## 返回参数
 
 <ResponseField name="code" type="number">
@@ -101,11 +108,9 @@ curl --request POST \
   --header 'Access-Token: your_access_token' \
   --header 'Timezone: UTC+8' \
   --data '{
-    "cardholder_no": "",
-    "consume_no": "",
-    "card_no": "",
-    "start_time": "2026-01-01",
-    "end_time": "2026-03-31",
+    "cardholder_no": "CD202603150001",
+    "start_time": "2026-09-01",
+    "end_time": "2026-09-30",
     "page": 0,
     "size": 10
   }'
@@ -121,12 +126,16 @@ curl --request POST \
   "msg": "Success",
   "data": {
     "list": [{
-      "consume_no": "",
-      "card_no": "",
+      "consume_no": "CONSUME2026090500001",
+      "card_no": "C202605220001",
+      "cardholder_no": "CD202603150001",
       "type": "Consumption",
-      "amount": "100.00",
+      "amount": "100",
+      "local_amount": "100",
+      "local_currency": "USD",
+      "fee": "1",
       "status": "Success",
-      "time": 1716307200000
+      "time": 1788592277000
     }]
   }
 }

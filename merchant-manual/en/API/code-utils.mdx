@@ -22,6 +22,15 @@ V1 will be retired within a limited period; the retirement date will be announce
 ### V1: SignUtils
 
 ```java
+import com.alibaba.fastjson.JSONObject;
+import org.apache.commons.lang3.StringUtils;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.TreeMap;
+
 public class SignUtils {
 
     public static String sign(String apiKey, String timestamp, String body, String secretKey) throws Exception {
@@ -93,6 +102,7 @@ public final class CallbackSignV2Utils {
 - **V1**: Parameters involved in signature: **`appId`**, **`timestamp`**, and **all fields in data**; top-level `id` and `action` **are not** involved in signature. `buildBodyMap` is a **public** method that can be reused by merchants during signature verification.
 - **V2**: Compute `bodySha256` from the **raw** request body. Parsing and re-serializing the body changes field order, whitespace, or number format and breaks verification.
 - The platform always sends `Sign-Version`. Reject the request if it is missing or is not `V1` / `V2`.
+- Dependencies: `com.alibaba:fastjson:2.0.64`, `org.apache.commons:commons-lang3:3.17.0`; HMAC uses the JDK `javax.crypto` package.
 </Note>
 
 ### Verification Flow
@@ -362,7 +372,7 @@ Request body:
 
 ```java
 String SecretKey = "your_api_secret_plaintext";
-String plainPin = "123456";
+String plainPin = "194827";
 String encryptedPin = MerchantEncryptUtil.encrypt(plainPin, SecretKey);
 ```
 

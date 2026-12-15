@@ -22,6 +22,15 @@ V1 将在限定期限内下架，具体下架时间另行通知。仍在使用 V
 ### V1：SignUtils
 
 ```java
+import com.alibaba.fastjson.JSONObject;
+import org.apache.commons.lang3.StringUtils;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.TreeMap;
+
 public class SignUtils {
 
     public static String sign(String apiKey, String timestamp, String body, String secretKey) throws Exception {
@@ -93,6 +102,7 @@ public final class CallbackSignV2Utils {
 - **V1**：参与签名的公共参数仅 **`appId`**、**`timestamp`** 及 **data 内各字段**；顶层 `id`、`action` **不参与**签名。`buildBodyMap` 为 **public** 方法，商户验签时可复用相同逻辑。
 - **V2**：必须用收到的请求体**原文**计算 `bodySha256`。先解析成对象再序列化，字段顺序、空格或数字格式变化都会导致验签失败。
 - 平台每次回调都会携带 `Sign-Version`。取值不是 `V1` / `V2` 或缺失时，商户应拒绝该请求。
+- 依赖版本：`com.alibaba:fastjson:2.0.64`、`org.apache.commons:commons-lang3:3.17.0`；HMAC 使用 JDK 自带 `javax.crypto`。
 </Note>
 
 ### 验签流程
@@ -362,7 +372,7 @@ String encryptedCvv = MerchantEncryptUtil.encrypt(plainCvv, SecretKey);
 
 ```java
 String SecretKey = "your_api_secret_plaintext";
-String plainPin = "123456";
+String plainPin = "194827";
 String encryptedPin = MerchantEncryptUtil.encrypt(plainPin, SecretKey);
 ```
 

@@ -20,6 +20,8 @@ Cardholder authentication application supports two modes:
 
 ### Flow Steps
 
+Before starting, follow the [Access Guide](/en/API/access-guide) to open and contract your Sumsub account and configure the verification level and recipient. The KeySecure sandbox also requires a working Sumsub integration and does not support simulated KYC review.
+
 1. **Frontend Integration of SumSub KYC Component** — User completes identity verification
 2. **Backend Initiates Cardholder Authentication** — Add ChainUp (`clientId: chainup.com_135887`) as a recipient, obtain the Sumsub `shareToken`, and pass it through the `sumsub_share_token` field when calling the API to create the cardholder and initiate authentication
 3. **Query Authentication Status** — Get cardholder list or details to confirm authentication passes
@@ -139,7 +141,7 @@ See [Constants - Card Status](/en/API/constants#card-status).
 | Status | Description | Available Operations |
 | --- | --- | --- |
 | Pending | In progress (manufacturing, etc.) | — |
-| ToActivate | Awaiting activation (physical card received) | Activate, update status |
+| ToActivate | Awaiting initial activation | Use the [Physical Card Activation API](/en/API/api-list/card/active); the Update Card Status API is not available yet |
 | Activated | Activated/Normal | Consume, freeze, delete, set PIN |
 | Frozen | Frozen | Unfreeze, delete |
 | Delete | Deleted/Cancelled | — |
@@ -167,9 +169,9 @@ Both modes can query reserve fund balance details. The cardholder limit queries,
 | --- | --- | --- | --- |
 | Reserve Recharge | — | — | Currently no interface available, must manually recharge in merchant backend |
 | Query Reserve Fund Balance Details | POST | `/open-api/v1/reserve/fund/transaction/list` | Query reserve fund account balance details by time range |
-| **Cardholder Fund Transfer** | POST | `/open-api/v1/account/transfer` | Perform fund transfer when cardholder funds change (top-up or withdrawal); keep both sides in sync; fixed currency TUSDT |
+| **Cardholder Spending Limit Transfer** | POST | `/open-api/v1/account/transfer` | Increase or decrease the recorded cardholder spending limit using In / Out; fixed currency TUSDT |
 | Get Cardholder Account Info List | GET | `/open-api/v1/account/{cardholder_no}/info` | Query the cardholder’s available spending limit recorded by KeySecure (credit extension only) |
-| Get Account Transfer Flow List | POST | `/open-api/v1/account/transfer/list` | Cardholder fund transfer history |
+| Get Account Transfer Flow List | POST | `/open-api/v1/account/transfer/list` | Cardholder Spending Limit Transfer history |
 
 ### Typical Flow
 
@@ -189,7 +191,7 @@ Transfer successful ✓ (returns transfer reference)
 
 | Type | Direction | Description |
 | --- | --- | --- |
-| In | Company → Cardholder | User top-up (merchant account can go negative) |
+| In | Company → Cardholder | Increase the cardholder’s available spending limit recorded by KeySecure |
 | Out | Cardholder → Company | User withdrawal (requires sufficient balance, otherwise fails) |
 
 ---
@@ -222,9 +224,9 @@ User uses card for consumption
     ↓
 Merchant handles notification (returns code: 0)
     ↓
-[GET /consume/{consume_no}/info] Query consumption details
+[GET /card/consume/{consume_no}/info] Query consumption details
     ↓
-[POST /consume/list] Periodically query consumption list for reconciliation
+[POST /card/consume/list] Periodically query consumption list for reconciliation
     ↓
 Generate billing and reconciliation statement
 ```
@@ -239,6 +241,27 @@ Generate billing and reconciliation statement
 | Refund | Refund |
 | Reversal | Chargeback/Reversal |
 | Open_card | Card Issuance Fee |
+
+---
+
+## Management Fee and Automatic Card Cancellation
+
+If the platform has configured a management fee for your card package or card BIN (see `fee_detail.manage_fee_type` in the card details / package APIs; values in [Constants - Management Fee Type](/en/API/constants#manage-fee-type)), the platform automatically charges cardholders on the configured cycle. Merchants do not need to call any API to initiate it.
+
+| Item | Description |
+| --- | --- |
+| Charged by | Platform management-fee scheduled job; merchants neither need nor can trigger it through the API |
+| Charge and retry | Monthly fee is charged at the beginning of each month, yearly fee at the beginning of each year; if the charge fails, the platform retries once at month end |
+| Automatic cancellation | If the retry also fails and the cardholder is not on the cancellation-exemption whitelist, the platform cancels the card (same rule for monthly and yearly fees) |
+| Card status and notification | After cancellation the card status becomes `Delete`; merchants subscribed to card change notifications receive a Card_update notification and should immediately stop displaying the card and offering transaction entry points |
+| Consumption notification | A successful charge generates a consumption record of type `Manage_fee` and is pushed according to your consumption notification subscription |
+| Cancellation-exemption whitelist | Can only be configured by the platform in the admin portal; no API is provided. Whitelisted cards are still charged, but are not cancelled automatically when the fee is unpaid |
+| Exemption rules | Exemption method (amount/count) and threshold are configured by the platform on the card package or card BIN; APIs only return the configured values and merchants cannot change them |
+| Management fee cost | If the card BIN has a management fee cost configured, the platform deducts it in one lump sum at the beginning of the month/year from the merchant's reserve fund for all non-cancelled cards; view it in the reserve fund balance details |
+
+<Warning>
+Automatic cancellation applies only to modes where the fee is deducted from the cardholder's platform balance (credit mode). In authorization mode the platform does not deduct cardholder funds, so there is no unpaid management fee and no automatic cancellation; card fees under authorization mode are collected by the merchant itself.
+</Warning>
 
 ---
 
@@ -270,7 +293,7 @@ Merchant declines, response times out, or reserve funds are insufficient → Tra
 
 | Stage | Operation | Estimated Time |
 | --- | --- | --- |
-| Preparation | Request credentials, configure whitelist, configure callbacks | 1-2 days |
+| Preparation | Obtain a merchant account from the business team, then create API credentials and configure the API request IP whitelist and Notification URL in the merchant portal | 1-2 days |
 | Authentication | Integrate SumSub, complete KYC | 3-5 days |
 | Card Application | Card interface integration, test virtual + physical cards | 5-7 days |
 | Account | Complete account and transfer interface integration (credit mode) | 3-5 days |

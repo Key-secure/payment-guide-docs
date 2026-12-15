@@ -6,6 +6,8 @@ authMethod: none
 
 获取持卡人账户信息列表（**仅授信模式**），授信额度会以固定币种TUSDT进行返回(USD汇率固定为 1 : 1 )。
 
+本接口查询的是平台记录的持卡人额度账户，不是商户侧真实资产账户。响应未单独提供可用余额和冻结余额字段。
+
 ## 请求头
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
@@ -50,7 +52,7 @@ authMethod: none
         <ResponseField name="cardholder_no" type="string">持卡人单号</ResponseField>
         <ResponseField name="symbol" type="string">币种</ResponseField>
         <ResponseField name="symbol_chain" type="string">币种主链</ResponseField>
-        <ResponseField name="balance" type="string">账户余额</ResponseField>
+        <ResponseField name="balance" type="string">持卡人额度账户余额，已扣除已授权但尚未清算的金额。</ResponseField>
         <ResponseField name="usd_balance" type="string">账户余额（USD）</ResponseField>
         <ResponseField name="bonus_balance" type="string">账户赠金余额</ResponseField>
         <ResponseField name="usd_bonus_balance" type="string">账户赠金余额（USD）</ResponseField>
@@ -63,7 +65,7 @@ authMethod: none
 
 ```bash Request
 curl --request GET \
-  --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/U202605220001/info \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/CD202603150001/info \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000' \
   --header 'Access-Token: your_access_token'
@@ -79,13 +81,13 @@ curl --request GET \
   "msg": "Success",
   "data": {
     "list": [{
-      "cardholder_no": "",
+      "cardholder_no": "CD202603150001",
       "symbol": "TUSDT",
-      "symbol_chain": "",
-      "balance": "",
-      "usd_balance": "",
-      "bonus_balance": "",
-      "usd_bonus_balance": ""
+      "symbol_chain": "TRON",
+      "balance": "500",
+      "usd_balance": "500",
+      "bonus_balance": "0",
+      "usd_bonus_balance": "0"
     }]
   }
 }

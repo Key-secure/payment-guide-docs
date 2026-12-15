@@ -29,7 +29,7 @@ title: 接口清单
 | 卡 | POST | /open-api/v1/card/pin/set | 设置实体卡 PIN（`pin` 须 AES 加密） |
 | 消费 | GET | /open-api/v1/card/consume/{consume_no}/info | 消费详情 |
 | 消费 | POST | /open-api/v1/card/consume/list | 消费列表 |
-| PCI | GET | /open-api/v1/merchant/client/{card_no}/token | 颁发 PCI Client Access Token（ifram集成时调用） |
+| PCI | GET | /open-api/v1/merchant/client/{card_no}/token | 颁发 PCI Client Access Token（iframe 集成时调用） |
 | 账户 | GET | /open-api/v1/reserve/fund/balance | 备付金当前余额 |
 | 账户 | POST | /open-api/v1/reserve/fund/deposit/coins | 备付金支持充值币种 |
 | 账户 | POST | /open-api/v1/reserve/fund/deposit/preview | 备付金充值地址与预估报价 |
@@ -38,11 +38,11 @@ title: 接口清单
 
 ### 2. 授信模式接口（CREDIT_EXTENSION）
 
-仅对接模式为 **授信扩展** 的商户可调用。
+仅采用 **授信模式**（`CREDIT_EXTENSION`）的商户可调用。
 
 | 模块 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- | ---- |
-| 账户 | POST | /open-api/v1/account/transfer | 持卡人金额划转（固定 TUSDT） |
+| 账户 | POST | /open-api/v1/account/transfer | 持卡人额度划转（固定 TUSDT） |
 | 账户 | GET | /open-api/v1/account/{cardholder_no}/info | 持卡人账户列表 |
 | 账户 | POST | /open-api/v1/account/transfer/list | 账户划转流水列表 |
 | 卡 | POST | /open-api/v1/card/package/list | 卡套餐列表 |
@@ -87,8 +87,8 @@ title: 接口清单
 5. 设置 PIN → `POST /card/pin/set`（实体卡可选）
 
 **交易流程：**
-1. 查询消费详情 → `GET /consume/{consume_no}/info`
-2. 查询消费列表 → `POST /consume/list`
+1. 查询消费详情 → `GET /card/consume/{consume_no}/info`
+2. 查询消费列表 → `POST /card/consume/list`
 
 **账户流程（授信模式）：**
 1. 查询账户信息 → `GET /account/{cardholder_no}/info`
@@ -114,7 +114,7 @@ title: 接口清单
 - `/cardholder/{cardholder_no}/info` —— 持卡人详情
 - `/card/{card_no}/detail` —— 卡详情
 - `/card/{card_no}/private/info` —— 卡隐私信息（PCI）
-- `/consume/{consume_no}/info` —— 消费详情
+- `/card/consume/{consume_no}/info` —— 消费详情
 - `/account/{cardholder_no}/info` —— 账户信息
 - `/merchant/client/{card_no}/token` —— PCI Client Token
 
@@ -128,11 +128,10 @@ title: 接口清单
 - `/card/pin/set` —— 设置 PIN
 - `/card/package/list` —— 卡套餐（授信）
 - `/card/support/bins` —— 支持 BIN（授权）
-- `/consume/list` —— 消费列表
+- `/card/consume/list` —— 消费列表
 - `/account/transfer` —— 划转（授信）
 - `/account/transfer/list` —— 划转流水（授信）
 - `/reserve/fund/transaction/list` —— 余额明细
-- `/merchant/pci/card/detail` —— PCI 卡敏感信息
 
 ## 权限和前置条件
 
@@ -149,7 +148,7 @@ title: 接口清单
 - 持卡人必须存在且 KYC 已认证成功（状态为 Approved）
 - 否则返回 2002（持卡人不存在）或 2005（认证信息未通过）
 
-**卡隐私接口（5.6）：**
+**[获取卡隐私信息](/cn/API/api-list/card/private-info)：**
 - 需商户开通 PCI
 - 未开通返回 1013
 - 卡状态须为 Activated
