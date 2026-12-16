@@ -6,7 +6,7 @@ authMethod: none
 
 import RequestHeaders from '/snippets/cn/request-headers.mdx';
 
-查询商户备付金账户当前余额。未开户时 `amount` 为 `0`。
+查询商户备付金账户当前余额。备付金账户未开通时返回 **5004**。
 
 ## 请求头
 
@@ -27,7 +27,7 @@ import RequestHeaders from '/snippets/cn/request-headers.mdx';
 
   <Expandable title="data">
     <ResponseField name="symbol" type="string">币种，目前固定 `USD`</ResponseField>
-    <ResponseField name="amount" type="string">当前余额。最多 2 位小数、向下取整、去掉末尾 0；未开户为 `0`</ResponseField>
+    <ResponseField name="amount" type="string">当前余额。最多 2 位小数、向下取整、去掉末尾 0</ResponseField>
   </Expandable>
 </ResponseField>
 
@@ -63,4 +63,5 @@ curl --request GET \
 
 | code | 中文描述 |
 | ---- | -------- |
+| 5004 | 备付金账户未开通，请联系商务开通 |
 | 5005 | 备付金账户状态异常，请联系客服 |

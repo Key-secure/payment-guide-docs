@@ -172,3 +172,14 @@ curl --request POST \
 | ---- | -------- |
 | 1004 | Both `card_bin_no` and `package_no` are empty |
 | 1012 | Integration mode not supported: `card_bin_no` was passed in credit extension mode, or only `package_no` was passed in authorization mode |
+| 2002 | Cardholder not found |
+| 2005 | The cardholder's KYC has not been approved |
+| 4001 | The card BIN is unavailable or does not support the requested card type |
+| 4003 | `card_unique_no` already exists; query the application result by the unique number |
+| 4006 | The card limit has been reached |
+| 4010 | `address_info` is missing for a physical card |
+| 4011 | The card does not support the cardholder's country |
+| 2007 / 2008 / 2009 / 2010 | Invalid address field: must be in English, the country is not supported, or the postal code does not match the state / city; `msg` contains the field name |
+| 1009 | A card application with the same unique number is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).
