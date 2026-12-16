@@ -20,15 +20,11 @@ This endpoint applies only to **Access-Token credentials (transition period)**. 
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
+  apiKey (merchant credential, bound to the IP whitelist)
 </ParamField>
 
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  Fixed to `application/json`
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
 </ParamField>
 
 ## Response Parameters

@@ -4,33 +4,13 @@ api: GET /open-api/v1/cardholder/{cardholder_no}/info
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
 获取持卡人详情，含账户与成功卡列表。
 
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required>
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Nonce" type="string" placeholder="your_nonce">
-  签名凭证必填。每个请求唯一的随机串，16–64 位，字符集 `[A-Za-z0-9_-]`，见 [请求签名](/cn/API/signature/request-signing)
-</ParamField>
-
-<ParamField header="Signature" type="string" placeholder="your_signature">
-  签名凭证必填。Ed25519 请求签名（标准 Base64），见 [请求签名](/cn/API/signature/request-signing)
-</ParamField>
-
-<ParamField header="Access-Token" type="string" placeholder="your_access_token">
-  仅 Access-Token 凭证（过渡期）必填，签名凭证不需要。见 [获取 Token](/cn/API/api-list/auth/token)
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  固定为 `application/json`
-</ParamField>
+<RequestHeaders />
 
 ## 路径参数
 

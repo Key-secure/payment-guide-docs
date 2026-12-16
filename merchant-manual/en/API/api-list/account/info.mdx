@@ -4,6 +4,8 @@ api: GET /open-api/v1/account/{cardholder_no}/info
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
 Retrieves the cardholder account information list (**credit extension mode only**). The spending limit is returned in the fixed currency USDT (the USD exchange rate is fixed at 1:1).
 
 This endpoint returns the cardholder’s spending limit account recorded by KeySecure, not the actual assets held by the merchant. The response does not expose separate available-balance or frozen-balance fields.
@@ -12,29 +14,7 @@ This endpoint returns the cardholder’s spending limit account recorded by KeyS
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Nonce" type="string" placeholder="your_nonce">
-  Required for signature credentials. A unique random string per request, 16–64 characters from `[A-Za-z0-9_-]`. See [Request Signing](/en/API/signature/request-signing)
-</ParamField>
-
-<ParamField header="Signature" type="string" placeholder="your_signature">
-  Required for signature credentials. Ed25519 request signature (standard Base64). See [Request Signing](/en/API/signature/request-signing)
-</ParamField>
-
-<ParamField header="Access-Token" type="string" placeholder="your_access_token">
-  Required only for Access-Token credentials (transition period); not used with signature credentials. See [Get Token](/en/API/api-list/auth/token)
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  Fixed to `application/json`
-</ParamField>
+<RequestHeaders />
 
 ## Path Parameters
 
