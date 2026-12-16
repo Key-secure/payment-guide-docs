@@ -81,3 +81,14 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 4012 | Card not found |
+| 4013 | The target status is not supported, or the current card status cannot change to it (for example only activated cards can be frozen, and only frozen cards can be unfrozen) |
+| 1005 | The timestamp is not later than the last successful request on this card |
+| 1009 | A status update for the same card is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

@@ -91,3 +91,15 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 2002 | Cardholder not found: `cardholder_no` is wrong |
+| 4019 | CVV decryption failed. Check the encryption method and key |
+| 4014 | The card cannot be activated: the last four digits or the cardholder do not match, or the card is not a physical card waiting for activation |
+| 4018 | No available API credential: the credential of the current `Api-Key` is not enabled |
+| 1009 | An activation request for the same card is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).
