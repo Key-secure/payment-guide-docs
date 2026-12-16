@@ -60,14 +60,17 @@ Retrieves details of a single consumption record.
     <ResponseField name="amount" type="string">Amount</ResponseField>
     <ResponseField name="local_amount" type="string">Original amount</ResponseField>
     <ResponseField name="local_currency" type="string">Original currency</ResponseField>
-    <ResponseField name="fee" type="string">Fee (sum of `fee_list`)</ResponseField>
-    <ResponseField name="fee_list" type="object[]">
-      Fee detail list.
+    <ResponseField name="fee" type="string">Total fee (sum of all `amount` values in `fee_detail`)</ResponseField>
+    <ResponseField name="fee_detail" type="object[]">
+      Fee detail list; same field name as in the [Consumption Notification](/en/API/api-list/webhook/consumption).
 
-      <Expandable title="fee_list">
+      <Expandable title="fee_detail">
         <ResponseField name="fee_type" type="string">Fee type, see [Constants - Fee Type](/en/API/constants#fee-type)</ResponseField>
         <ResponseField name="amount" type="string">Fee amount</ResponseField>
       </Expandable>
+    </ResponseField>
+    <ResponseField name="fee_list" type="object[]">
+      **Deprecated**: identical to `fee_detail` and kept only for backward compatibility. It will be removed in a later version; use `fee_detail` instead.
     </ResponseField>
     <ResponseField name="merchant_info" type="object">
       Merchant information.
@@ -114,6 +117,9 @@ curl --request GET \
     "local_amount": "100",
     "local_currency": "USD",
     "fee": "1",
+    "fee_detail": [
+      { "fee_type": "Consume_fee", "amount": "1" }
+    ],
     "fee_list": [
       { "fee_type": "Consume_fee", "amount": "1" }
     ],

@@ -56,6 +56,7 @@ Retrieves cardholder details, including accounts and the list of successfully is
     <ResponseField name="cardholder_unique_no" type="string">Merchant-side unique cardholder number</ResponseField>
     <ResponseField name="email" type="string">Email</ResponseField>
     <ResponseField name="status" type="string">Cardholder status, see [Constants - Cardholder Status](/en/API/constants#cardholder-status)</ResponseField>
+    <ResponseField name="fail_reason" type="string">KYC failure reason; returned only when verification fails</ResponseField>
     <ResponseField name="total_balance" type="string">Total account balance (USD)</ResponseField>
     <ResponseField name="time" type="number">Cardholder creation time (Unix milliseconds)</ResponseField>
     <ResponseField name="card_list" type="object[]">

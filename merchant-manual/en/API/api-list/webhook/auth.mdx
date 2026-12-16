@@ -46,8 +46,16 @@ In authorization mode, the platform sends a POST request to the configured merch
 
 <ResponseField name="merchant_name" type="string">Merchant name</ResponseField>
 <ResponseField name="merchant_mcc" type="string">Merchant MCC</ResponseField>
+<ResponseField name="merchant_mcc_category" type="string">MCC category</ResponseField>
 <ResponseField name="city" type="string">Merchant city</ResponseField>
 <ResponseField name="country" type="string">Merchant country</ResponseField>
+<ResponseField name="state" type="string">Merchant state / province</ResponseField>
+<ResponseField name="zipcode" type="string">Merchant postal code</ResponseField>
+<ResponseField name="mid" type="string">Merchant MID (acquirer merchant ID)</ResponseField>
+
+<Note>
+The `merchant_info` fields are provided by the card scheme / issuing channel and vary by channel. Fields the channel does not provide are omitted, so treat all of them as optional.
+</Note>
 
 <RequestExample>
 
@@ -66,8 +74,12 @@ In authorization mode, the platform sends a POST request to the configured merch
     "merchant_info": {
       "merchant_name": "Example Store",
       "merchant_mcc": "5411",
+      "merchant_mcc_category": "Grocery Stores",
       "city": "New York",
-      "country": "US"
+      "country": "US",
+      "state": "NY",
+      "zipcode": "10001",
+      "mid": "MID000123456"
     },
     "status": "Pending",
     "time": 1788592277000

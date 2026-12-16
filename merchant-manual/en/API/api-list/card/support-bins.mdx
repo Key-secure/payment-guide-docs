@@ -71,10 +71,10 @@ Retrieves the list of supported card BINs (**authorization mode**).
         <ResponseField name="support_virtual" type="boolean">Whether virtual cards are supported (true — supported, false — not supported)</ResponseField>
         <ResponseField name="currencies" type="string[]">Card base currencies</ResponseField>
 
-        <ResponseField name="balance_limit" type="object">
-          Card BIN limit information.
+        <ResponseField name="consumption_limit" type="object">
+          Card BIN spending limits; same structure as `consumption_limit` in [Card Package List](/en/API/api-list/card/package-list).
 
-          <Expandable title="balance_limit">
+          <Expandable title="consumption_limit">
             <ResponseField name="limit_amount" type="string">Lifetime limit</ResponseField>
             <ResponseField name="limit_online_txn_amount" type="string">Per-transaction limit — online</ResponseField>
             <ResponseField name="limit_online_day_amount" type="string">Daily limit — online</ResponseField>
@@ -89,6 +89,10 @@ Retrieves the list of supported card BINs (**authorization mode**).
             <ResponseField name="limit_atm_week_amount" type="string">Weekly limit — ATM</ResponseField>
             <ResponseField name="limit_atm_month_amount" type="string">Monthly limit — ATM</ResponseField>
           </Expandable>
+        </ResponseField>
+
+        <ResponseField name="balance_limit" type="object">
+          **Deprecated**: identical to `consumption_limit` and kept only for backward compatibility. It will be removed in a later version; use `consumption_limit` instead.
         </ResponseField>
       </Expandable>
     </ResponseField>
@@ -127,7 +131,7 @@ curl --request POST \
       "support_physical": true,
       "support_virtual": true,
       "currencies": ["USD"],
-      "balance_limit": {
+      "consumption_limit": {
         "limit_amount": "5000",
         "limit_online_txn_amount": "1000",
         "limit_online_day_amount": "2000",

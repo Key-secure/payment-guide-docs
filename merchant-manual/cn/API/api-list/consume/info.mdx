@@ -60,14 +60,17 @@ authMethod: none
     <ResponseField name="amount" type="string">金额</ResponseField>
     <ResponseField name="local_amount" type="string">原始金额</ResponseField>
     <ResponseField name="local_currency" type="string">原始币种</ResponseField>
-    <ResponseField name="fee" type="string">费用（fee_list 之和）</ResponseField>
-    <ResponseField name="fee_list" type="object[]">
-      费用详情列表
+    <ResponseField name="fee" type="string">费用合计（`fee_detail` 各 `amount` 之和）</ResponseField>
+    <ResponseField name="fee_detail" type="object[]">
+      费用详情列表，字段名与 [消费订单通知](/cn/API/api-list/webhook/consumption) 一致
 
-      <Expandable title="fee_list">
+      <Expandable title="fee_detail">
         <ResponseField name="fee_type" type="string">费用类型，见 [常量表 - 手续费类型](/cn/API/constants#fee-type)</ResponseField>
         <ResponseField name="amount" type="string">费用金额</ResponseField>
       </Expandable>
+    </ResponseField>
+    <ResponseField name="fee_list" type="object[]">
+      **已废弃**：内容与 `fee_detail` 完全相同，仅为兼容旧版本保留，后续版本下线，请改用 `fee_detail`。
     </ResponseField>
     <ResponseField name="merchant_info" type="object">
       商户信息
@@ -114,6 +117,9 @@ curl --request GET \
     "local_amount": "100",
     "local_currency": "USD",
     "fee": "1",
+    "fee_detail": [
+      { "fee_type": "Consume_fee", "amount": "1" }
+    ],
     "fee_list": [
       { "fee_type": "Consume_fee", "amount": "1" }
     ],

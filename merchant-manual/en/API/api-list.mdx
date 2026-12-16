@@ -163,6 +163,17 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - Card status must be Activated
 - PIN must be AES-encrypted before being passed
 
+## Response Field Conventions {#response-conventions}
+
+The following conventions apply to all API responses and webhook notifications:
+
+- **Null fields are omitted**: fields whose value is `null` are left out of the JSON instead of being returned as `null`. Unless a field is documented as always returned, treat it as optional and do not assume it is present.
+- **Ignore unknown fields**: the platform may add new response or notification fields without prior notice (existing fields are never removed or redefined). Your parser must ignore unknown fields. Do not enable strict deserialization that fails on unknown properties (for example Jackson `FAIL_ON_UNKNOWN_PROPERTIES`, Go `DisallowUnknownFields`, or pydantic `extra="forbid"`).
+
+<Warning>
+Auth notifications must be answered within a strict time limit. If strict parsing fails and you cannot respond in time, the transaction is declined.
+</Warning>
+
 ## Error Handling
 
 All error responses follow a unified format:

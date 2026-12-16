@@ -93,6 +93,7 @@ authMethod: none
         <ResponseField name="cardholder_no" type="string">持卡人单号</ResponseField>
         <ResponseField name="transfer_no" type="string">流水单号</ResponseField>
         <ResponseField name="transfer_unique_no" type="string">商户侧流水唯一单号</ResponseField>
+        <ResponseField name="type" type="string">划转方向，见 [常量表 - 划转类型](/cn/API/constants#transfer-type)（In-转入 / Out-转出）</ResponseField>
         <ResponseField name="symbol" type="string">币种</ResponseField>
         <ResponseField name="symbol_chain" type="string">币种主链</ResponseField>
         <ResponseField name="before_balance" type="string">划转前金额</ResponseField>
@@ -138,6 +139,7 @@ curl --request POST \
       "cardholder_no": "CD202603150001",
       "transfer_no": "TR260315000000358089878975545344",
       "transfer_unique_no": "TRANSFER_202605220001",
+      "type": "In",
       "symbol": "TUSDT",
       "symbol_chain": "TRON",
       "before_balance": "500",

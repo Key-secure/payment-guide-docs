@@ -5,6 +5,10 @@ description: Learn about automatic retries and manual resending after a notifica
 
 The platform sends business notifications to the Notification URL configured by the merchant. After receiving a notification, the merchant must return a successful response in the format specified in the corresponding notification documentation.
 
+## Parsing Notifications
+
+The platform may add new notification fields, and fields with a `null` value are not sent. Ignore unknown fields and treat fields that are not documented as always present as optional. See [Response Field Conventions](/en/API/api-list#response-conventions).
+
 ## Automatic Retries
 
 For asynchronous notifications that support retries, the platform automatically retries according to its notification retry policy if the request times out, the connection fails, or the platform does not receive a successful response (`code = 0`).

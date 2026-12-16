@@ -93,6 +93,7 @@ Queries the account transfer flow list (**credit extension mode only**).
         <ResponseField name="cardholder_no" type="string">Cardholder order number</ResponseField>
         <ResponseField name="transfer_no" type="string">Order number</ResponseField>
         <ResponseField name="transfer_unique_no" type="string">Merchant-side unique order number</ResponseField>
+        <ResponseField name="type" type="string">Transfer direction, see [Constants - Transfer Type](/en/API/constants#transfer-type) (In = transfer in / Out = transfer out)</ResponseField>
         <ResponseField name="symbol" type="string">Currency</ResponseField>
         <ResponseField name="symbol_chain" type="string">Currency main chain</ResponseField>
         <ResponseField name="before_balance" type="string">Balance before transfer</ResponseField>
@@ -138,6 +139,7 @@ curl --request POST \
       "cardholder_no": "CD202603150001",
       "transfer_no": "TR260315000000358089878975545344",
       "transfer_unique_no": "TRANSFER_202605220001",
+      "type": "In",
       "symbol": "TUSDT",
       "symbol_chain": "TRON",
       "before_balance": "500",

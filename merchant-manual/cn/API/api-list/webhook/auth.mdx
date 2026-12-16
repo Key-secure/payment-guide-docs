@@ -46,8 +46,16 @@ playground: none
 
 <ResponseField name="merchant_name" type="string">商户名称</ResponseField>
 <ResponseField name="merchant_mcc" type="string">商户 MCC</ResponseField>
+<ResponseField name="merchant_mcc_category" type="string">MCC 分类</ResponseField>
 <ResponseField name="city" type="string">商户城市</ResponseField>
 <ResponseField name="country" type="string">商户国家</ResponseField>
+<ResponseField name="state" type="string">商户所在州 / 省</ResponseField>
+<ResponseField name="zipcode" type="string">商户邮编</ResponseField>
+<ResponseField name="mid" type="string">商户 MID（收单商户号）</ResponseField>
+
+<Note>
+`merchant_info` 各字段由卡组织 / 发卡渠道提供，不同渠道提供的字段不同；渠道未提供的字段不会推送，请按可选字段处理。
+</Note>
 
 <RequestExample>
 
@@ -66,8 +74,12 @@ playground: none
     "merchant_info": {
       "merchant_name": "Example Store",
       "merchant_mcc": "5411",
+      "merchant_mcc_category": "Grocery Stores",
       "city": "New York",
-      "country": "US"
+      "country": "US",
+      "state": "NY",
+      "zipcode": "10001",
+      "mid": "MID000123456"
     },
     "status": "Pending",
     "time": 1788592277000

@@ -71,10 +71,10 @@ authMethod: none
         <ResponseField name="support_virtual" type="boolean">是否支持虚拟卡（true-支持，false-不支持）</ResponseField>
         <ResponseField name="currencies" type="string[]">卡基础币种</ResponseField>
 
-        <ResponseField name="balance_limit" type="object">
-          卡 BIN 限额信息
+        <ResponseField name="consumption_limit" type="object">
+          卡 BIN 消费限额信息，结构与 [卡套餐列表](/cn/API/api-list/card/package-list) 的 `consumption_limit` 一致
 
-          <Expandable title="balance_limit">
+          <Expandable title="consumption_limit">
             <ResponseField name="limit_amount" type="string">终身限额</ResponseField>
             <ResponseField name="limit_online_txn_amount" type="string">每笔限额-线上</ResponseField>
             <ResponseField name="limit_online_day_amount" type="string">每日限额-线上</ResponseField>
@@ -89,6 +89,10 @@ authMethod: none
             <ResponseField name="limit_atm_week_amount" type="string">每周限额-ATM</ResponseField>
             <ResponseField name="limit_atm_month_amount" type="string">每月限额-ATM</ResponseField>
           </Expandable>
+        </ResponseField>
+
+        <ResponseField name="balance_limit" type="object">
+          **已废弃**：内容与 `consumption_limit` 完全相同，仅为兼容旧版本保留，后续版本下线，请改用 `consumption_limit`。
         </ResponseField>
       </Expandable>
     </ResponseField>
@@ -127,7 +131,7 @@ curl --request POST \
       "support_physical": true,
       "support_virtual": true,
       "currencies": ["USD"],
-      "balance_limit": {
+      "consumption_limit": {
         "limit_amount": "5000",
         "limit_online_txn_amount": "1000",
         "limit_online_day_amount": "2000",

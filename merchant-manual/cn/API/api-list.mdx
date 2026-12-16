@@ -163,6 +163,17 @@ title: 接口清单
 - 卡状态须为 Activated
 - PIN 须 AES 加密后传入
 
+## 响应字段约定 {#response-conventions}
+
+以下约定适用于所有接口响应和通知推送：
+
+- **空值字段不返回**：值为空（`null`）的字段不会出现在 JSON 中，而不是以 `null` 返回。除文档标明必返的字段外，请按可选字段处理，不要假定字段一定存在。
+- **忽略未知字段**：平台可能在不另行通知的情况下新增返回字段或通知字段（不会删除或改变已有字段的含义）。商户解析时必须忽略不认识的字段，不要开启"遇到未知字段即报错"的严格反序列化（如 Jackson `FAIL_ON_UNKNOWN_PROPERTIES`、Go `DisallowUnknownFields`、pydantic `extra="forbid"`）。
+
+<Warning>
+Auth 订单通知要求在限定时间内应答。若因严格解析失败而无法及时应答，交易会被拒绝。
+</Warning>
+
 ## 错误处理
 
 所有错误响应遵循统一格式：
