@@ -7,9 +7,9 @@ authMethod: none
 This endpoint is available only in **credit extension mode**. Use `In` to increase or `Out` to decrease the cardholder’s available spending limit recorded by KeySecure. It does not set an absolute balance or move the cardholder’s actual assets. Transfers use USDT at a 1:1 rate with USD; no currency parameter is required.
 Cardholder spending and account queries are also displayed in USDT (the USD exchange rate is fixed at 1:1).
 
-Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information List](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
+Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
 
-Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information List](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
+Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
 
 ## Request Headers
 
@@ -44,7 +44,7 @@ Before submitting an `Out` transfer, you can check the balance using [Get Cardho
 </ParamField>
 
 <ParamField body="transfer_unique_no" type="string" required >
-  Merchant-side unique transfer order number (max 64 characters). Only letters, digits, colon, underscore, and hyphen are allowed.
+  Merchant-side unique transfer number (max 64 characters). Only letters, digits, colon, underscore, and hyphen are allowed.
 </ParamField>
 
 <ParamField body="type" type="string" required>
@@ -59,7 +59,7 @@ Before submitting an `Out` transfer, you can check the balance using [Get Cardho
 
 `transfer_unique_no` is the deduplication key for transfers. Submitting the same unique number again returns **3004** (transfer serial number already exists); for concurrent duplicate submissions, the later request returns **1009** (operation too frequent). The endpoint does not return the result of the first submission.
 
-Transfers change cardholder balances. If a request times out or the result is unknown due to a network error, call [Get Account Transfer List](/en/API/api-list/account/transfer-list) and filter by `transfer_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+Transfers change cardholder spending limits. If a request times out or the result is unknown due to a network error, call [Get Spending Limit Transfer List](/en/API/api-list/account/transfer-list) and filter by `transfer_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
 
 For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 
@@ -78,7 +78,7 @@ For the general rules, including concurrent submissions and what to do when the 
 
   <Expandable title="data">
     <ResponseField name="transfer_no" type="string">Transfer order number</ResponseField>
-    <ResponseField name="transfer_unique_no" type="string">Merchant-side unique transfer order number</ResponseField>
+    <ResponseField name="transfer_unique_no" type="string">Merchant-side unique transfer number</ResponseField>
     <ResponseField name="before_balance" type="string">Cardholder spending limit before the transfer</ResponseField>
     <ResponseField name="after_balance" type="string">Cardholder spending limit after the transfer</ResponseField>
     <ResponseField name="status" type="string">Status of this transfer record. A successful synchronous posting currently returns `Success`. See [Constants - Common Status](/en/API/constants#common-status)</ResponseField>

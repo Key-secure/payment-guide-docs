@@ -226,7 +226,7 @@ Request body:
 { "card_no": "...", "cardholder_no": "...", "pin": "<encryptedPin>" }
 ```
 
-**3) Get Card Privacy JSON — Merchant Decrypts Response Data**
+**3) Get Card Sensitive Information JSON — Merchant Decrypts Response Data**
 
 ```java
 String SecretKey = "your_api_secret_plaintext";
@@ -234,7 +234,7 @@ String encryptedData = response.getData();
 String json = MerchantEncryptUtil.decrypt(encryptedData, SecretKey);
 ```
 
-`encryptedData` is the `data` field of the HTTP response; the decrypted `json` is the card privacy information JSON string.
+`encryptedData` is the `data` field of the HTTP response; the decrypted `json` is the card sensitive information JSON string.
 
 ### Related Error Codes
 

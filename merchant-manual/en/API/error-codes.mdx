@@ -31,7 +31,7 @@ title: Error Codes
 | 1xxx | Common, auth, and PCI errors |
 | 2xxx | Cardholder errors |
 | 3xxx | Account and transfer errors |
-| 4xxx | Card, transaction, and privacy errors |
+| 4xxx | Card, transaction, and sensitive information errors |
 | 5xxx | Reserve fund deposit errors |
 | 6xxx | File upload errors |
 
@@ -97,15 +97,15 @@ title: Error Codes
 | code | Description | How to handle |
 | ---- | -------- | ---- |
 | 3001 | Currency not supported by merchant | Use a currency supported for your merchant account |
-| 3002 | Insufficient cardholder account balance. Returned when the cardholder balance is insufficient | Lower the transfer-out amount, or increase the cardholder's balance first |
+| 3002 | Insufficient cardholder account balance. Returned when the cardholder balance is insufficient | Lower the transfer-out amount, or increase the cardholder's spending limit first |
 | 3003 | Currency chain mismatch | Check the currency's network |
 | 3004 | Transfer reference number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) | Do not resubmit; query the transfer result by `transfer_unique_no` |
 | 3005 | Invalid transfer amount format or precision | Fix the amount format and precision and retry |
 | 3006 | Invalid transfer type | Set `type` to `In` or `Out` |
 | 3007 | Insufficient merchant account balance. Returned when the reserve fund (merchant account) balance is insufficient | Top up the reserve fund and retry |
-| 3008 | Insufficient account balance. Returned when the balance is insufficient but the debit account cannot be classified as the cardholder account or the merchant reserve fund. Classified cases return 3002 or 3007 | Check the cardholder balance and the reserve fund balance, top up and retry |
+| 3008 | Insufficient account balance. Returned when the balance is insufficient but the debit account cannot be classified as the cardholder account or the merchant reserve fund. Classified cases return 3002 or 3007 | Check the cardholder spending limit and the reserve fund balance, top up and retry |
 
-## Card / Consumption / PIN / Privacy (4xxx)
+## Card / Consumption / PIN / Sensitive Information (4xxx)
 
 | code | Description | How to handle |
 | ---- | -------- | ---- |

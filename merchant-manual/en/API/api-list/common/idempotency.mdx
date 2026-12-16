@@ -3,7 +3,7 @@ title: Idempotency and Retries
 description: Retry safely when a request times out or its result is unknown, without applying for a card or transferring twice
 ---
 
-Card applications incur fees, and transfers change cardholder balances. When a request times out, the network drops, or 1001 is returned, the request may or may not have succeeded. Follow the rules on this page to retry without applying for a card or transferring twice.
+Card applications incur fees, and transfers change cardholder spending limits. When a request times out, the network drops, or 1001 is returned, the request may or may not have succeeded. Follow the rules on this page to retry without applying for a card or transferring twice.
 
 ## General Rules
 
@@ -18,7 +18,7 @@ Card applications incur fees, and transfers change cardholder balances. When a r
 | [Cardholder Authentication Application (ShareToken Mode)](/en/API/api-list/cardholder/apply) | `cardholder_unique_no` | 2001 (first application) | [Get Cardholder List](/en/API/api-list/cardholder/list) |
 | [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply) | `cardholder_unique_no` | 2001 (first application) | [Get Cardholder List](/en/API/api-list/cardholder/list) |
 | [Apply for Card](/en/API/api-list/card/apply) | `card_unique_no` | 4003 | [Get Card List](/en/API/api-list/card/list) |
-| [Cardholder Spending Limit Transfer](/en/API/api-list/account/transfer) | `transfer_unique_no` | 3004 | [Get Account Transfer Flow List](/en/API/api-list/account/transfer-list) |
+| [Cardholder Spending Limit Transfer](/en/API/api-list/account/transfer) | `transfer_unique_no` | 3004 | [Get Spending Limit Transfer List](/en/API/api-list/account/transfer-list) |
 
 - A unique number must be unique within your merchant account, at most 64 characters, and may contain only letters, digits, colons, underscores and hyphens.
 - Resubmitting after a rejected cardholder authentication updates the same cardholder: submit with `cardholder_no`, and 2001 does not apply.

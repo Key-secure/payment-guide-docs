@@ -1,5 +1,5 @@
 ---
-title: Get Account Transfer Flow List
+title: Get Spending Limit Transfer List
 api: POST /open-api/v1/account/transfer/list
 authMethod: none
 ---
@@ -92,7 +92,7 @@ Queries the account transfer flow list (**credit extension mode only**).
       <Expandable title="list">
         <ResponseField name="cardholder_no" type="string">Cardholder order number</ResponseField>
         <ResponseField name="transfer_no" type="string">Order number</ResponseField>
-        <ResponseField name="transfer_unique_no" type="string">Merchant-side unique order number</ResponseField>
+        <ResponseField name="transfer_unique_no" type="string">Merchant-side unique transfer number</ResponseField>
         <ResponseField name="type" type="string">Transfer direction, see [Constants - Transfer Type](/en/API/constants#transfer-type) (In = transfer in / Out = transfer out)</ResponseField>
         <ResponseField name="symbol" type="string">Currency</ResponseField>
         <ResponseField name="symbol_chain" type="string">Currency main chain</ResponseField>

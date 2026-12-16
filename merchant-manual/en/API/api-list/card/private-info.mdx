@@ -1,5 +1,5 @@
 ---
-title: Get Card Privacy Information (Encrypted JSON)
+title: Get Card Sensitive Information (Encrypted JSON)
 api: GET /open-api/v1/card/{card_no}/private/info
 authMethod: none
 ---
@@ -57,7 +57,7 @@ Merchants without a PCI certificate cannot use this endpoint to retrieve sensiti
 
   <Expandable title="Decrypted JSON structure of data">
     <ResponseField name="card_no" type="string">Card order number</ResponseField>
-    <ResponseField name="card_unique_no" type="string">Merchant-side unique order number</ResponseField>
+    <ResponseField name="card_unique_no" type="string">Merchant-side unique card number</ResponseField>
     <ResponseField name="cvv" type="string">CVV</ResponseField>
     <ResponseField name="pan" type="string">Full card number (PAN)</ResponseField>
     <ResponseField name="exp_year" type="string">Expiration year</ResponseField>
