@@ -3,6 +3,26 @@ title: 更新日志
 description: 商户文档与接口变更记录
 ---
 
+<Update label="2026-12-16" description="接口行为调整">
+  - [开卡申请](/cn/API/api-list/card/apply)：实体卡未传 `address_info` 时直接返回 4010（此前可能通过校验后在开卡阶段失败）
+  - [查询备付金当前余额](/cn/API/api-list/account/reserve-fund-balance)：备付金账户未开通时返回 5004，与充值相关接口一致（此前文档写明返回 `0`）
+  - [获取卡详情](/cn/API/api-list/card/detail)：平台数据异常时返回 1001（此前可能返回 2001 / 4001）
+  - [错误码](/cn/API/error-codes)：删除 4008（接口不会返回该码）；待激活的实体卡请调用 [实体卡激活](/cn/API/api-list/card/active)
+</Update>
+
+<Update label="2026-12-16" description="文档完善">
+  - 新增 [快速开始](/cn/API/quick-start)、[幂等与重试](/cn/API/api-list/common/idempotency)（含操作频繁 1009 的触发场景）、[术语表](/cn/API/api-list/common/glossary)
+  - [接口清单](/cn/API/api-list#response-conventions)：新增响应字段约定，值为空的字段不返回，平台可能新增字段，请忽略未知字段
+  - [返回参数](/cn/API/api-list/common/response-params#amount-format)：新增金额格式说明
+  - [消费订单通知](/cn/API/api-list/webhook/consumption)、[Auth 订单通知](/cn/API/api-list/webhook/auth)：`merchant_info` 补充 `merchant_mcc_category`、`state`、`zipcode`、`mid`
+  - [通知说明](/cn/API/api-list/webhook/notification-guide)：写明自动重试规则，最多推送 5 次，间隔约 1、2、5、10 分钟
+  - 补充返回字段：[持卡人详情](/cn/API/api-list/cardholder/info) `fail_reason`、[划转流水](/cn/API/api-list/account/transfer-list) `type`、[支持的卡 BIN 列表](/cn/API/api-list/card/support-bins) `consumption_limit`、[消费详情](/cn/API/api-list/consume/info) `fee_detail`；`balance_limit`、`fee_list` 标记为废弃，请改用新字段
+  - [错误码](/cn/API/error-codes)：补充 5005、5006，新增"处理建议"列；各接口页补充"相关错误码"
+  - [开卡申请](/cn/API/api-list/card/apply)：明确按对接模式传 `package_no` 或 `card_bin_no`，地址子字段改为传 `address_info` 时必填
+  - KYC 两种认证方式对比见 [业务流程](/cn/API/business-flow#kyc)；渠道写法统一为 Channel 01 / Channel 02
+  - GET 接口无请求体，不再需要 `Content-Type` 请求头
+</Update>
+
 <Update label="2026-12-15" description="签名安全升级">
   - 新增 [签名升级指引](/cn/API/signature/upgrade-guide)、[请求签名（Ed25519）](/cn/API/signature/request-signing)、[回调验签与授权应答签名](/cn/API/signature/callback-verification)，含 Java、Go、Python、Node.js 示例与测试向量
   - API 请求认证升级为 Ed25519 签名：请求头新增 `Nonce`、`Signature`，签名凭证无需 `Access-Token` 与 [获取 Token](/cn/API/api-list/auth/token)。现有 Access-Token 凭证在过渡期内继续可用

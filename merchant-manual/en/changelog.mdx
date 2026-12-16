@@ -3,6 +3,26 @@ title: Changelog
 description: Merchant documentation and API changes
 ---
 
+<Update label="2026-12-16" description="API behavior changes">
+  - [Apply for Card](/en/API/api-list/card/apply): a physical card without `address_info` now returns 4010 immediately (previously it could pass validation and fail later during card issuance)
+  - [Get Reserve Fund Balance](/en/API/api-list/account/reserve-fund-balance): returns 5004 if the reserve fund account is not open, consistent with the deposit endpoints (the docs previously stated `0`)
+  - [Get Card Details](/en/API/api-list/card/detail): platform data errors now return 1001 (previously 2001 / 4001 could be returned)
+  - [Error Codes](/en/API/error-codes): removed 4008 (never returned by the API); to activate a physical card waiting for activation, use [Activate Physical Card](/en/API/api-list/card/active)
+</Update>
+
+<Update label="2026-12-16" description="Documentation improvements">
+  - Added [Quick Start](/en/API/quick-start), [Idempotency and Retries](/en/API/api-list/common/idempotency) (including when 1009 occurs) and [Glossary](/en/API/api-list/common/glossary)
+  - [API List](/en/API/api-list#response-conventions): added response field conventions: null fields are omitted, and new fields may be added, so ignore unknown fields
+  - [Response Parameters](/en/API/api-list/common/response-params#amount-format): added Amount Format
+  - [Consumption Order Notification](/en/API/api-list/webhook/consumption), [Auth Order Notification](/en/API/api-list/webhook/auth): added `merchant_mcc_category`, `state`, `zipcode` and `mid` to `merchant_info`
+  - [Notification Guide](/en/API/api-list/webhook/notification-guide): documented automatic retries: up to 5 attempts at intervals of about 1, 2, 5 and 10 minutes
+  - Added response fields: [cardholder details](/en/API/api-list/cardholder/info) `fail_reason`, [transfer list](/en/API/api-list/account/transfer-list) `type`, [supported card BINs](/en/API/api-list/card/support-bins) `consumption_limit`, [consumption details](/en/API/api-list/consume/info) `fee_detail`; `balance_limit` and `fee_list` are deprecated, use the new fields
+  - [Error Codes](/en/API/error-codes): added 5005 and 5006 and a "How to handle" column; added "Related Error Codes" to each endpoint page
+  - [Apply for Card](/en/API/api-list/card/apply): pass `package_no` or `card_bin_no` according to your integration mode; address sub-fields are required only when `address_info` is provided
+  - Compare the two KYC methods in [Business Flow](/en/API/business-flow#kyc); channel names unified as Channel 01 / Channel 02
+  - GET endpoints have no request body and no longer need the `Content-Type` header
+</Update>
+
 <Update label="2026-12-15" description="Signature security upgrade">
   - Added the [Signature Upgrade Guide](/en/API/signature/upgrade-guide), [Request Signing (Ed25519)](/en/API/signature/request-signing) and [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), with Java, Go, Python and Node.js examples and test vectors
   - API request authentication now uses Ed25519 signatures: new `Nonce` and `Signature` headers; signature credentials need neither `Access-Token` nor [Get Token](/en/API/api-list/auth/token). Existing Access-Token credentials keep working during the transition period
