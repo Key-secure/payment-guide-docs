@@ -132,3 +132,18 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 2001 | On first application, `cardholder_unique_no` already exists, or the email is already used by another cardholder |
+| 2006 | Failed to read the Sumsub KYC data: the `shareToken` is expired, used or invalid. Generate a new one |
+| 2012 | KYC data check failed; `msg` contains the reason |
+| 2002 | On resubmission, `cardholder_no` does not exist |
+| 2011 | On resubmission, `cardholder_no` and `cardholder_unique_no` do not belong to the same cardholder |
+| 2003 | The cardholder is already verified; no need to resubmit |
+| 2004 | The cardholder has a verification in progress; wait for the result |
+| 1009 | An application with the same unique number or email is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).
