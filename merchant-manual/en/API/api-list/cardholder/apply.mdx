@@ -93,6 +93,8 @@ Sumsub generates the corresponding English fields, and the generated English fie
 
 If a request times out or the result is unknown due to a network error, call [Get Cardholder List](/en/API/api-list/cardholder/list) and filter by `cardholder_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
 
+For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">

@@ -127,6 +127,8 @@ Channel 02 开卡时需要填写账单地址，卡片账单地址存在受限地
 
 开卡会产生费用。若请求超时或网络异常导致结果未知，请先调用 [获取卡片列表](/cn/API/api-list/card/list) 并按 `card_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
 
+通用规则（含并发提交、结果未知时的处理步骤）见 [幂等与重试](/cn/API/api-list/common/idempotency)。
+
 ## 返回参数
 
 <ResponseField name="code" type="number">

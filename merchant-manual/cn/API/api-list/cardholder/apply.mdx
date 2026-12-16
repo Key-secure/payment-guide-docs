@@ -93,6 +93,8 @@ Sumsub 会生成对应的英文字段，只要生成的 Sumsub 英文字段符�
 
 若请求超时或网络异常导致结果未知，请先调用 [获取持卡人列表](/cn/API/api-list/cardholder/list) 并按 `cardholder_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
 
+通用规则（含并发提交、结果未知时的处理步骤）见 [幂等与重试](/cn/API/api-list/common/idempotency)。
+
 ## 返回参数
 
 <ResponseField name="code" type="number">

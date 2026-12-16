@@ -61,6 +61,8 @@ Before submitting an `Out` transfer, you can check the balance using [Get Cardho
 
 Transfers change cardholder balances. If a request times out or the result is unknown due to a network error, call [Get Account Transfer List](/en/API/api-list/account/transfer-list) and filter by `transfer_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
 
+For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">

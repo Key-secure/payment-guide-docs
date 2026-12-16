@@ -162,6 +162,12 @@ Channel 02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
   </Expandable>
 </ParamField>
 
+### 防重说明
+
+`cardholder_unique_no` 为首次申请的防重键：同一唯一单号首次重复提交返回 **2001**（持卡人已存在），不会返回首次提交的结果。认证被拒后重新提交时带上 `cardholder_no`，不受此限制。
+
+若请求超时或网络异常导致结果未知，请先调用 [获取持卡人列表](/cn/API/api-list/cardholder/list) 并按 `cardholder_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。通用规则见 [幂等与重试](/cn/API/api-list/common/idempotency)。
+
 ## 返回参数
 
 <ResponseField name="code" type="number">

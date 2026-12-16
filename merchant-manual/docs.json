@@ -100,7 +100,8 @@
                   {
                     "group": "统一参数",
                     "pages": ["cn/API/api-list/common/request-headers",
-                      "cn/API/api-list/common/response-params"
+                      "cn/API/api-list/common/response-params",
+                      "cn/API/api-list/common/idempotency"
                     ]
                   },
                   {
@@ -331,7 +332,8 @@
                     "group": "Common Parameters",
                     "pages": [
                       "en/API/api-list/common/request-headers",
-                      "en/API/api-list/common/response-params"
+                      "en/API/api-list/common/response-params",
+                      "en/API/api-list/common/idempotency"
                     ]
                   },
                   {

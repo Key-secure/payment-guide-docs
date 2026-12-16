@@ -162,6 +162,12 @@ When the merchant has more than one channel, a field is required if any channel 
   </Expandable>
 </ParamField>
 
+### Duplicate Submission (Deduplication)
+
+`cardholder_unique_no` is the deduplication key for the first application. Submitting the same unique number again returns **2001** (cardholder already exists) and does not return the result of the first submission. When resubmitting after a rejection, include `cardholder_no`; this rule does not apply.
+
+If a request times out or the result is unknown due to a network error, call [Get Cardholder List](/en/API/api-list/cardholder/list) and filter by `cardholder_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found. For the general rules, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
+
 ## Response
 
 <ResponseField name="code" type="number">

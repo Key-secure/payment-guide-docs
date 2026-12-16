@@ -124,6 +124,8 @@ Canceled cards do not count toward these limits.
 
 Card applications incur fees. If a request times out or the result is unknown due to a network error, call [Get Card List](/en/API/api-list/card/list) and filter by `card_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
 
+For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
+
 ## Response Parameters
 
 <ResponseField name="code" type="number">
