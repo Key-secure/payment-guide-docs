@@ -106,3 +106,18 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1012 | Integration mode not supported: available in credit extension mode only |
+| 2002 | Cardholder not found: `cardholder_no` is wrong or does not belong to your merchant account |
+| 3006 | `type` is not `In` or `Out` |
+| 3005 | Invalid `balance`: must be greater than 0 with at most 2 decimal places |
+| 3002 | The transfer-out (`Out`) amount exceeds the cardholder's current spending limit |
+| 3004 | `transfer_unique_no` already exists; query the result by the unique number |
+| 3001 | The spending limit currency is not configured for your merchant account; contact technical support |
+| 1009 | A transfer with the same unique number is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).
