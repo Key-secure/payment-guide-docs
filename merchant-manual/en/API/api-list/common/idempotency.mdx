@@ -46,11 +46,34 @@ Card applications incur fees, and transfers change cardholder balances. When a r
 - **Query endpoints** have no side effects and can be retried directly.
 - **[Upload File](/en/API/api-list/file/upload)**: every upload returns a new `file_no`. Uploading again does not affect your business; reference any one of them when you submit the profile.
 
+## Too Frequent (1009) {#rate-limit}
+
+There is no general call quota, but the platform returns **1009** (HTTP 429) in the following cases:
+
+| Case | Description |
+| --- | --- |
+| A request with the same unique number is in progress | Cardholder authentication, card application, spending limit transfer |
+| A cardholder with the same email is being created | Concurrent applications with different `cardholder_unique_no` but the same email |
+| A write operation on the same card is in progress | Update card status, set PIN, activate physical card |
+| A deposit address for the same currency is being allocated | Concurrent [Get Reserve Fund Deposit Address and Quote](/en/API/api-list/account/reserve-fund-deposit-preview) requests |
+| Too many sensitive-data viewing tokens for one card in a short time | The platform limits how many tokens are issued per card and rejects further requests for a while |
+
+When you receive 1009:
+
+- Do not retry immediately. Retry with backoff (for example 1, 2, 4 seconds) and a maximum number of attempts.
+- For requests with a unique number, such as card applications and transfers, query by the unique number before retrying (see "When the Result Is Unknown" above).
+- Call write operations on the same card or cardholder sequentially.
+
+General recommendations:
+
+- Rely on [notifications](/en/API/api-list/webhook/notification-guide) for order and status changes instead of polling query endpoints at high frequency; keep reconciliation queries at a moderate rate.
+- Use pagination for list queries (at most 100 items per page) and pull incrementally by time range.
+
 ## Related Error Codes
 
 | code | Meaning | What to do |
 | --- | --- | --- |
 | 1001 | System error | Follow "When the Result Is Unknown": query first, then decide whether to retry |
 | 1005 | Timestamp expired, or not later than the last successful request on the card | Regenerate `Timestamp` and `Nonce`, sign again and retry |
-| 1009 | Too frequent (a request with the same unique number or on the same card is in progress) | Query the result later and retry only if it did not succeed |
+| 1009 | Too frequent, HTTP 429 (see [Too Frequent](#rate-limit)) | Retry with backoff; for requests with a unique number, query the result first |
 | 2001 / 3004 / 4003 | Unique number already exists | Do not resubmit; query the result by the unique number |

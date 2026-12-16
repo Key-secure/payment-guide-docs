@@ -47,7 +47,7 @@ title: Error Codes
 | 1006 | Access-Token is required | Add `Access-Token`; for signature credentials use `Nonce` + `Signature` instead |
 | 1007 | Access-Token invalid or expired | Call [Get Token](/en/API/api-list/auth/token) for a new token and retry |
 | 1008 | Api-Key does not exist | Check that `Api-Key` is correct and matches the environment (sandbox / production) |
-| 1009 | Operation too frequent, please try again later (caused by concurrency or rate limiting; retry later) | Retry with backoff (for example 1, 2, 4 seconds); call write operations on the same card sequentially |
+| 1009 | Operation too frequent, please try again later (caused by concurrency or rate limiting; retry later) | Retry with backoff (for example 1, 2, 4 seconds); call write operations on the same card sequentially. See [Too Frequent](/en/API/api-list/common/idempotency#rate-limit) for when it occurs |
 | 1010 | Api-Key is not enabled | Enable the credential in the merchant portal, or use an enabled credential |
 | 1011 | Api-Key has expired | Create a new credential in the merchant portal and replace it |
 | 1012 | Merchant integration mode not supported | Use the endpoints and parameters for your integration mode, e.g. `package_no` in credit extension mode and `card_bin_no` in authorization mode when applying for a card |
