@@ -39,6 +39,15 @@ You can create two types of credentials under **System → Company Configuration
     ```
 
     `merchant_private.pem` is the private key and stays on your server. `merchant_public.pem` is the public key you upload in the next step.
+
+    <Warning>
+    These commands produce a plaintext private key file and are **for sandbox testing only**. In production, protect the private key in one of the following ways instead of storing it as a plaintext file on a server:
+    - **Key management service (KMS) or hardware security module (HSM)**: the most secure option. The key is generated and used inside the service and never leaves it in plaintext (the service must support Ed25519).
+    - **Secrets manager**: such as your cloud provider's secrets manager or HashiCorp Vault. Your application loads the key into memory at startup.
+    - **Encrypted key file**: encrypt the key file with a strong passphrase, inject the passphrase through an environment variable or a secrets manager, and never store it next to the key file. Make the file readable only by the service account (for example `chmod 600`). To encrypt: `openssl pkcs8 -topk8 -v2 aes-256-cbc -in merchant_private.pem -out merchant_private.enc.pem`, then delete the plaintext file. Pass the passphrase when loading, for example `load_pem_private_key(pem, password=passphrase.encode())` in Python.
+
+    Whichever option you choose, never put the private key in a code repository, image, log, or plaintext configuration. Use different key pairs for sandbox and production, and never use the production private key for testing.
+    </Warning>
   </Step>
   <Step title="Create a signature credential in the merchant portal">
     Go to **System → Company Configuration → api manage** and click **Create Credential**:

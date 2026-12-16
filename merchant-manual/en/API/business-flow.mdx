@@ -8,19 +8,31 @@ Complete payment card service integration is divided into four stages, from user
 
 ---
 
-## Stage 1: User Registration & KYC Authentication
+## Stage 1: User Registration & KYC Authentication {#kyc}
 
 **Scenario**: Complete cardholder authentication. Cardholders must be authenticated before they can apply for cards.
 
-<Warning>
-Cardholder authentication application supports two modes:
-- **ShareToken mode**: The merchant must add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub and obtain the `shareToken`. When calling [Cardholder Authentication Application (ShareToken Mode)](/en/API/api-list/cardholder/apply), pass this `shareToken` to the platform through the `sumsub_share_token` field. The flow below uses this mode.
-- **Profile mode**: The merchant first calls [Upload file](/en/API/api-list/file/upload), then submits the cardholder profile directly through [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply). The result is sent as a [cardholder status notification](/en/API/api-list/webhook/cardholder-status).
-</Warning>
+Cardholder authentication supports two methods. Choose the one that fits your setup:
+
+| | ShareToken mode | Profile mode |
+| --- | --- | --- |
+| Endpoint | [Cardholder Authentication Application (ShareToken Mode)](/en/API/api-list/cardholder/apply) | [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply) |
+| Best for | Merchants that use or plan to use Sumsub for identity verification | Merchants with their own KYC flow that can collect ID photos, selfies or liveness results themselves |
+| Sumsub required | Yes: open your own Sumsub account, configure a verification level, and add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub | No |
+| What you submit | A Sumsub `shareToken` (valid for 20 minutes by default and invalid after use) | Cardholder details, the encrypted ID number, and attachments obtained first through [Upload file](/en/API/api-list/file/upload); required fields vary by card BIN, see the endpoint page |
+| Result | Final status is sent as a [cardholder status notification](/en/API/api-list/webhook/cardholder-status); you can also query the cardholder | Same |
+| After a rejection | Generate a new `shareToken` and submit again | Submit again with `cardholder_no` |
+| Prerequisite | Complete the Sumsub setup above | The card BINs enabled for your merchant account must support profile mode, otherwise 2016 is returned |
+
+<Note>
+Neither method needs to be enabled separately. You can use both, with different cardholders on different methods. `cardholder_unique_no` is shared across both methods and must not be reused.
+</Note>
+
+The flow below uses ShareToken mode.
 
 ### Flow Steps
 
-Before starting, follow the [Access Guide](/en/API/access-guide) to open and contract your Sumsub account and configure the verification level and recipient. The KeySecure sandbox also requires a working Sumsub integration and does not support simulated KYC review.
+When using ShareToken mode, before starting, follow the [Access Guide](/en/API/access-guide) to open and contract your Sumsub account and configure the verification level and recipient. The KeySecure sandbox also requires a working Sumsub integration and does not support simulated KYC review.
 
 1. **Frontend Integration of SumSub KYC Component** — User completes identity verification
 2. **Backend Initiates Cardholder Authentication** — Add ChainUp (`clientId: chainup.com_135887`) as a recipient, obtain the Sumsub `shareToken`, and pass it through the `sumsub_share_token` field when calling the API to create the cardholder and initiate authentication

@@ -80,6 +80,7 @@
               {
                 "group": "接入指引",
                 "pages": [
+                  "cn/API/quick-start",
                   "cn/API/access-guide",
                   "cn/API/business-flow",
                   "cn/API/api-list"
@@ -309,6 +310,7 @@
               {
                 "group": "Getting Started",
                 "pages": [
+                  "en/API/quick-start",
                   "en/API/access-guide",
                   "en/API/business-flow",
                   "en/API/api-list"
