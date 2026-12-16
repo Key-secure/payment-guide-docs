@@ -3,7 +3,7 @@ title: 接入说明
 ---
 
 <Note>
-本目录下的文档仅适用于选择 API 对接的商户。选择 APP 定制（白标）的商户，请参阅[快速指引](/cn/quick-start/fitst-phase)中的 APP 定制流程。
+本目录下的文档仅适用于选择 API 对接的商户。选择 APP 定制（白标）的商户，请参阅[快速指引](/cn/quick-start/first-phase)中的 APP 定制流程。
 </Note>
 
 ## 对接模式说明
@@ -47,7 +47,7 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 | **API 请求 IP 白名单（商户 → KeySecure）** | 在对应环境的商户后台添加实际调用 API 的商户服务器公网出口 IPv4 地址。KeySecure 根据该白名单校验 API 请求的来源 IP。 | 商户 |
 | **通知地址配置** | 配置接收交易通知的 URL（用于卡变动、消费订单、授权通知等） | 商户后台 |
 | **准备 Sumsub 账号与审核级别** | 商户自行开通 Sumsub 账号并与 Sumsub 签约，在后台[配置审核级别](https://docs.sumsub.com/docs/configure-verification-levels)。建议尽早启动，以免影响联调。 | 商户 |
-| **配置 KYC 数据共享** | 商户作为数据提供方，在 Sumsub 中[将 ChainUp 添加为接收方](https://docs.sumsub.com/docs/manage-sharing-partners)，接收方 `clientId` 为 `chainup.com_135887`。 | 商户 |
+| **配置 KYC 数据共享** | 商户作为数据提供方，在 Sumsub 中[将 ChainUp 添加为接收方](https://docs.sumsub.com/docs/manage-sharing-partners)，接收方 `clientId` 为 `chainup.com_135887`。在 Sumsub 中，KeySecure 的 KYC 数据接收方名称显示为 ChainUp，按此 `clientId` 添加即可。 | 商户 |
 | **集成并联调 Sumsub KYC** | 前端集成 Sumsub KYC；用户完成验证后，商户后端[生成发给 ChainUp 的 shareToken](https://docs.sumsub.com/reference/generate-share-token)，通过 `sumsub_share_token` 提交[持卡人认证申请](/cn/API/api-list/cardholder/apply)。沙盒也必须走实际的 Sumsub 流程，不支持模拟 KYC 审核。 | 商户前端／后端 |
 | **确认卡片信息获取方式** | 根据是否持有 PCI 证书选择接入方式：未持有 PCI 证书时接入 [Iframe SDK](/cn/API/sdk-download)；持有 PCI 证书并已开通相关权限时，可调用[卡隐私信息查询接口](/cn/API/api-list/card/private-info) | 商户 |
 | **密钥管理** | 安全保管商户私钥（请求签名、授权应答签名）和 `SecretKey`（敏感信息 CVV/PIN 加解密、回调 V1 验签）；配置平台公钥（回调 V2 验签） | 商户后端 |

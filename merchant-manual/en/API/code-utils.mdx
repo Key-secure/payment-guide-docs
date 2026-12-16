@@ -91,7 +91,7 @@ public class SignUtils {
 2. Check `Timestamp`: `|now in ms - Timestamp| ≤ 300000` (5 minutes); otherwise reject.
 3. Take the JSON text of the `data` object from the body, compute the expected signature with `SignUtils.sign(appId, Timestamp, dataJson, SecretKey)`, and compare it with `Signature` in **constant time**; reject if different.
 4. Process only after verification: deduplicate as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide) and dispatch by `action`.
-5. Return HTTP 200 with `{"code":0}` on success. Any other reply counts as a failure; the platform retries after 1, 2, 5, 10 and 30 minutes, up to 5 times.
+5. Return HTTP 200 with `{"code":0}` on success. Any other reply counts as a failure and the platform retries automatically; see [Notification Guide - Automatic Retries](/en/API/api-list/webhook/notification-guide#auto-retry).
 
 ## Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
 

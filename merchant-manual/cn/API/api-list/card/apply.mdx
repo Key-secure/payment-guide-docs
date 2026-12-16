@@ -4,10 +4,10 @@ api: POST /open-api/v1/card/apply
 authMethod: none
 ---
 
-开卡申请。授信模式传 `package_no`，授权模式传 `card_bin_no`（二选一）。
+开卡申请。按对接模式传对应字段：授信模式传 `package_no`，授权模式传 `card_bin_no`。
 
 <Warning>
-Channel02开卡时需要填写账单地址，卡片账单地址存在受限地区。提交申请前，请查看[受限场景/区域](/cn/FAQ/restricted-scenarios-and-regions)中的账单限制区域清单。
+Channel 02 开卡时需要填写账单地址，卡片账单地址存在受限地区。提交申请前，请查看[受限场景/区域](/cn/FAQ/restricted-scenarios-and-regions)中的账单限制区域清单。
 </Warning>
 
 <Note>
@@ -20,8 +20,8 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
 
 持卡数量上限：
 
-- **Channel01**：虚拟卡和实体卡合计最多持有 5 张。
-- **Channel02**：虚拟卡最多持有 2 张，实体卡最多持有 3 张。
+- **Channel 01**：虚拟卡和实体卡合计最多持有 5 张。
+- **Channel 02**：虚拟卡最多持有 2 张，实体卡最多持有 3 张。
 
 已注销的卡片不占用上述持卡额度。
 </Note>
@@ -90,20 +90,20 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
     <ParamField body="phone" type="string">
       手机号（不含国别码，与 `phone_code` 组合校验，实体卡必填）
     </ParamField>
-    <ParamField body="postal_code" type="string" required>
-      邮编（须与 `country` / `state` / `city` 匹配）
+    <ParamField body="postal_code" type="string">
+      邮编（须与 `country` / `state` / `city` 匹配）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="country" type="string" required>
-      国家 ISO 3166-1 alpha-2（如 `US`）
+    <ParamField body="country" type="string">
+      国家 ISO 3166-1 alpha-2（如 `US`）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="state" type="string" required>
-      省/州（英文）
+    <ParamField body="state" type="string">
+      省/州（英文）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="city" type="string" required>
-      城市（英文）
+    <ParamField body="city" type="string">
+      城市（英文）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="address_line1" type="string" required>
-      地址1（英文字母、数字、空格或常用地址符号）
+    <ParamField body="address_line1" type="string">
+      地址1（英文字母、数字、空格或常用地址符号）（传 `address_info` 时必填）
     </ParamField>
     <ParamField body="address_line2" type="string">
       地址2（同上，可空）
@@ -113,7 +113,8 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
 
 <Note>
 **重要说明：**
-- `card_bin_no` 与 `package_no` 至少传一个
+- 按对接模式传 `package_no`（授信模式）或 `card_bin_no`（授权模式），两者都不传返回 1004
+- 两者都传时以 `card_bin_no` 为准，按卡 BIN 开卡、忽略 `package_no`；传入字段与商户对接模式不符时返回 1012
 - **实体卡**（`card_type = Physical`）时 `address_info` 整体不能为空，且 `first_name`、`last_name`、`phone_code`、`phone` 及所有地址字段均必填
 - **虚拟卡**可按业务需要省略 `address_info`，若传入则必须包含 `postal_code`、`country`、`state`、`city`、`address_line1` 并参与校验
 - `phone_code` 为纯数字，不得含 `+` 号
@@ -187,3 +188,4 @@ curl --request POST \
 | code | 中文描述 |
 | ---- | -------- |
 | 1004 | `card_bin_no` 与 `package_no` 均为空 |
+| 1012 | 商户对接模式不支持：授信模式传了 `card_bin_no`，或授权模式只传了 `package_no` |

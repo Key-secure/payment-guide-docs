@@ -7,13 +7,13 @@ authMethod: none
 提交持卡人资料。接口同步返回处理中，认证终态通过 [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) 推送。附件先调用 [上传文件](/cn/API/api-list/file/upload) 取得 `file_no`。
 
 <Warning>
-channel-02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时，仅支持 **护照 + 海外签证/海外居住证**：
+Channel 02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时，仅支持 **护照 + 海外签证/海外居住证**：
 - `id_doc.type` 须为 `PASSPORT`
 - 海外签证或海外居住证照片作为 `files` 中的 `ADDRESS_PROOF` 上传
 - 须填写签证或居留证信息：`permit_no`、`permit_destination`、`permit_issue_date`、`permit_valid_date`
 </Warning>
 
-商户开通了多个渠道时，必填项取各渠道要求的并集。下表中的 channel-01、channel-02 是渠道编号。
+商户开通了多个渠道时，必填项取各渠道要求的并集。下表中的 Channel 01、Channel 02 是渠道编号。
 
 ## 请求头
 
@@ -134,7 +134,7 @@ channel-02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
   </Expandable>
 </ParamField>
 <ParamField body="permit_no" type="string">
-  海外签证或海外居住证号码，最长 128 字符，只允许字母和数字（正则 `^[A-Za-z0-9]+$`）。channel-02 下国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时必填，同时须用护照并上传签证或居住证照片（`ADDRESS_PROOF`）
+  海外签证或海外居住证号码，最长 128 字符，只允许字母和数字（正则 `^[A-Za-z0-9]+$`）。Channel 02 下国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时必填，同时须用护照并上传签证或居住证照片（`ADDRESS_PROOF`）
 </ParamField>
 
 <ParamField body="permit_destination" type="string">
@@ -150,7 +150,7 @@ channel-02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
 </ParamField>
 
 <ParamField body="liveness" type="object">
-  活体结果，仅 channel-02 使用。channel-02 必传
+  活体结果，仅 Channel 02 使用。Channel 02 必传
 
   <Expandable title="liveness">
     <ParamField body="provider" type="string" required>
@@ -246,7 +246,7 @@ curl --request POST \
 | 1004 | `files[].type` 取值不在支持范围内 |
 | 2012 | 同类型文件超过数量上限 |
 | 2013 | 字段格式不合法（含 `gender` 取值不合法；证件号码明文或 `permit_no` 含字母和数字以外的字符） |
-| 2014 | 缺少必填项（含 channel-02 未传 `liveness`）。缺失的文件写作 `files.类型`（如 `files.ID_FRONT`） |
+| 2014 | 缺少必填项（含 Channel 02 未传 `liveness`）。缺失的文件写作 `files.类型`（如 `files.ID_FRONT`） |
 | 2015 | 当前卡 BIN 不支持该证件类型（如 `DRIVER_LICENSE`） |
 | 2017 | 证件号码解密失败，请检查加密方式与密钥 |
 | 6005 | 文件不存在、不可用或被重复引用，`msg` 附 `files[下标]` |

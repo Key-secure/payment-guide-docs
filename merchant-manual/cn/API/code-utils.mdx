@@ -91,7 +91,7 @@ public class SignUtils {
 2. 校验 `Timestamp`：`|当前毫秒 - Timestamp| ≤ 300000`（5 分钟），超出则拒绝。
 3. 取请求体中 `data` 对象的 JSON 文本，用 `SignUtils.sign(appId, Timestamp, data 的 JSON 文本, SecretKey)` 计算期望签名，与 `Signature` 做**常量时间比较**，不一致则拒绝。
 4. 验签通过后再处理：按 [通知说明](/cn/API/api-list/webhook/notification-guide) 做幂等，按 `action` 分发。
-5. 处理成功返回 HTTP 200，body 为 `{"code":0}`。其他应答视为失败，平台按 1、2、5、10、30 分钟重试，最多 5 次。
+5. 处理成功返回 HTTP 200，body 为 `{"code":0}`。其他应答视为失败，平台会自动重试，规则见 [通知说明 - 自动重试](/cn/API/api-list/webhook/notification-guide#auto-retry)。
 
 ## 商户敏感数据加解密工具类
 

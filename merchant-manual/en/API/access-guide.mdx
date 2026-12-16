@@ -3,7 +3,7 @@ title: Access Guide
 ---
 
 <Note>
-The documentation in this section is intended only for merchants integrating via API. If you are using the white-label app option, follow the app customization process in the [Quick Start Guide](/en/quick-start/fitst-phase#app-customization).
+The documentation in this section is intended only for merchants integrating via API. If you are using the white-label app option, follow the app customization process in the [Quick Start Guide](/en/quick-start/first-phase#app-customization).
 </Note>
 
 ## Integration Mode Overview
@@ -47,7 +47,7 @@ Complete the following preparations to ensure smooth API integration:
 | **API Request IP Whitelist (Merchant → KeySecure)** | In the merchant portal for the relevant environment, add the public outbound IPv4 addresses of the merchant servers that call the API. KeySecure checks the source IP of API requests against this whitelist. | Merchant |
 | **Notification URL Configuration** | Configure URL to receive transaction notifications (for card changes, consumption orders, authorization notifications, etc.) | Merchant Backend |
 | **Set Up a Sumsub Account and Verification Level** | Open your own Sumsub account, sign an agreement with Sumsub, and [configure a verification level](https://docs.sumsub.com/docs/configure-verification-levels). Start early to avoid delaying integration testing. | Merchant |
-| **Configure KYC Data Sharing** | As the data donor, [add ChainUp as a recipient](https://docs.sumsub.com/docs/manage-sharing-partners) in Sumsub. The recipient `clientId` is `chainup.com_135887`. | Merchant |
+| **Configure KYC Data Sharing** | As the data donor, [add ChainUp as a recipient](https://docs.sumsub.com/docs/manage-sharing-partners) in Sumsub. The recipient `clientId` is `chainup.com_135887`. In Sumsub, the KYC data recipient for KeySecure is displayed as ChainUp; add it using this `clientId`. | Merchant |
 | **Integrate and Test Sumsub KYC** | Integrate Sumsub KYC into your frontend. After the user completes verification, your backend [generates a share token for ChainUp](https://docs.sumsub.com/reference/generate-share-token) and passes it as `sumsub_share_token` in the [Cardholder Authentication Application](/en/API/api-list/cardholder/apply). The KeySecure sandbox also requires the actual Sumsub workflow; simulated KYC review is not supported. | Merchant Frontend / Backend |
 | **Confirm How to Retrieve Card Information** | Select an integration method based on PCI certification: merchants without a PCI certificate must integrate the [Iframe SDK](/en/API/sdk-download); merchants with a PCI certificate and the required permission enabled may call the [Card Private Information API](/en/API/api-list/card/private-info) | Merchant |
 | **Key Management** | Securely store your private key (request signing, Auth reply signing) and `SecretKey` (CVV/PIN encryption, V1 callback verification); configure the platform public key (V2 callback verification) | Merchant Backend |

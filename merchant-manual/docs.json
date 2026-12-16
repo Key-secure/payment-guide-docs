@@ -41,7 +41,7 @@
               {
                 "group": "常用流程",
                 "pages": [
-                    "cn/quick-start/fitst-phase",
+                    "cn/quick-start/first-phase",
                   {
                     "group": "准备阶段",
                     "pages": [
@@ -270,7 +270,7 @@
               {
                 "group": "Common Scenarios",
                 "pages": [
-                  "en/quick-start/fitst-phase",
+                  "en/quick-start/first-phase",
                   {
                     "group": "Preparation",
                     "pages": [
@@ -488,13 +488,17 @@
     ]
   },
   "feedback": {
-    "suggestEdit": true,
-    "raiseIssue": true,
+    "suggestEdit": false,
+    "raiseIssue": false,
     "thumbsRating": true
   },
   "api": {
     "mdx": {
       "server": "https://sandbox-openplatform.keysecure.io"
     }
-  }
+  },
+  "redirects": [
+    { "source": "/cn/quick-start/fitst-phase", "destination": "/cn/quick-start/first-phase" },
+    { "source": "/en/quick-start/fitst-phase", "destination": "/en/quick-start/first-phase" }
+  ]
 }
