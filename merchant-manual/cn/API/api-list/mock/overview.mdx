@@ -40,7 +40,7 @@ HTTP 状态码：**200**
 
 | HTTP 状态码 | `code` | 说明 |
 | --- | --- | --- |
-| 400 | 400 | 参数错误，如缺少 `card_no`、卡号不存在 |
+| 400 | 400 | 参数错误，如缺少 `card_no`、卡单号不存在 |
 | 404 | 404 | 接口不存在 |
 | 500 | 500 | 模拟未完成，请稍后重试 |
 
@@ -91,7 +91,7 @@ HTTP 状态码：**200**
 | --- | --- |
 | `请求体不能为空` | 未传请求体 |
 | `请求体必须是合法 JSON` | JSON 格式错误 |
-| `card_no is required` | 缺少卡号 |
-| `Card not found` | 卡号不存在 |
+| `card_no is required` | 缺少卡单号 |
+| `Card not found` | 卡单号不存在 |
 | `consume_no is required` | 缺少消费单号 |
 | `Downstream service call failed, please try again later` | 模拟未完成，请稍后重试 |

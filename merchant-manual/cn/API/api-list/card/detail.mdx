@@ -62,7 +62,7 @@ authMethod: none
     <ResponseField name="organization" type="string">卡组织</ResponseField>
     <ResponseField name="card_last_no" type="string">卡号后四位</ResponseField>
     <ResponseField name="fee_detail" type="object">
-      费用详情
+      费用详情。固定手续费以 USD 计价，费率以小数表示，例如 `consume_rate` 为 `0.01` 表示消费费率为 1%。
 
       <Expandable title="fee_detail">
         <ResponseField name="consume_rate" type="string">消费费率</ResponseField>

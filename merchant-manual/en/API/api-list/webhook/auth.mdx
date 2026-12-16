@@ -131,7 +131,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 | Notification URL not configured | Authorization declined immediately |
 | Callback signature V2: reply missing `api_key` / `signature`, invalid signature, or `timestamp` outside ±5 minutes | Authorization declined (`code = 101` is also treated as a decline, not insufficient balance) |
 
-- The timeout starts when the platform sends the request and **includes network round-trip and merchant processing time**. Deploy your response service in a low-latency region.
+- The 800 ms timeout starts when KeySecure sends the request and **includes network round-trip and merchant processing time**. KeySecure’s authorization servers are in Singapore. Deploy your authorization service in Singapore or a region with low network latency to Singapore.
 - Any HTTP response (including a decline) is treated as delivered; the platform does not resend the authorization notification. The decline fallback only applies on timeout or when no notification URL is configured.
 - The response body must be JSON and `code` is required. `message` is recorded only as the decline reason and does not affect the decision based on `code`.
 

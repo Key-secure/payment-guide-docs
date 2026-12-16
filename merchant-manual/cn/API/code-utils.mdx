@@ -29,6 +29,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.TreeMap;
 
+/**
+ * 签名工具类 
+ * 算法：HMAC-SHA256，输出小写十六进制
+ */
 public class SignUtils {
 
     public static String sign(String apiKey, String timestamp, String body, String secretKey) throws Exception {

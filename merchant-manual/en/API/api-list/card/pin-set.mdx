@@ -14,7 +14,7 @@ Sets the physical card PIN. Only **physical cards** (`Physical`) are supported, 
 - Set the PIN of the same card in order: a request whose timestamp is not later than the last successful one returns **1005**; concurrent requests may return **1005** or **1009**. Generate a new `Timestamp` and retry
 </Note>
 
-This endpoint supports both initial PIN setup and subsequent PIN changes.
+This endpoint supports both initial PIN setup and subsequent PIN changes. The new PIN takes effect immediately after a successful change.
 
 ## Request Headers
 

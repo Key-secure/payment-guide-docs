@@ -62,7 +62,7 @@ Retrieves detailed information for a single card.
     <ResponseField name="organization" type="string">Card organization</ResponseField>
     <ResponseField name="card_last_no" type="string">Last four digits of card number</ResponseField>
     <ResponseField name="fee_detail" type="object">
-      Fee details.
+      Fee details. Fixed fees are in USD. Rates are expressed as decimals. For example, a `consume_rate` of `0.01` means 1%.
 
       <Expandable title="fee_detail">
         <ResponseField name="consume_rate" type="string">Consumption fee rate</ResponseField>

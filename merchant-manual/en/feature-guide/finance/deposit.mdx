@@ -35,7 +35,7 @@ The member initiates an on-chain transfer from an external wallet, sending crypt
 
 **Settlement Confirmation**
 
-If the transaction meets the required conditions (e.g., confirmation count threshold, deposit amount above the minimum), the system automatically validates it and updates the member’s total assets.
+The system automatically credits the deposit and updates the member’s total assets once the amount meets or exceeds the minimum and all other requirements, including network confirmations, are met. Deposits below the minimum cannot be credited or recovered, even if the on-chain transfer succeeds.
 
 <Warning>
 

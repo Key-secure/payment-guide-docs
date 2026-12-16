@@ -4,8 +4,10 @@ api: POST /open-api/v1/account/transfer
 authMethod: none
 ---
 
-This endpoint is available only in **credit extension mode**. Use `In` to increase or `Out` to decrease the cardholder’s available spending limit recorded by KeySecure. It does not set an absolute balance or move the cardholder’s actual assets. Transfers use TUSDT at a 1:1 rate with USD; no currency parameter is required.
-Cardholder spending and account queries are also displayed in TUSDT (the USD exchange rate is fixed at 1:1).
+This endpoint is available only in **credit extension mode**. Use `In` to increase or `Out` to decrease the cardholder’s available spending limit recorded by KeySecure. It does not set an absolute balance or move the cardholder’s actual assets. Transfers use USDT at a 1:1 rate with USD; no currency parameter is required.
+Cardholder spending and account queries are also displayed in USDT (the USD exchange rate is fixed at 1:1).
+
+Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information List](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
 
 Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information List](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
 
