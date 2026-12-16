@@ -2,7 +2,7 @@
 title: 代码工具类
 ---
 
-## 10.1 回调签名工具类
+## 回调签名工具类
 
 平台回调商户时，请求头携带 `Timestamp`、`Signature`、`Sign-Version`、`Timezone`（UTC+8）。商户应按请求头中的 `Sign-Version` 选择验签方式：
 
@@ -93,7 +93,7 @@ public class SignUtils {
 4. 验签通过后再处理：按 [通知说明](/cn/API/api-list/webhook/notification-guide) 做幂等，按 `action` 分发。
 5. 处理成功返回 HTTP 200，body 为 `{"code":0}`。其他应答视为失败，平台按 1、2、5、10、30 分钟重试，最多 5 次。
 
-## 10.2 商户敏感数据加解密工具类
+## 商户敏感数据加解密工具类
 
 ### 适用场景
 

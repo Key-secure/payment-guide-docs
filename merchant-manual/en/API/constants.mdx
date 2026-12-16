@@ -2,7 +2,7 @@
 title: Constants
 ---
 
-## 8.1 Common Status {#common-status}
+## Common Status {#common-status}
 
 Used for transfer flow, consumption records, and other common business statuses.
 
@@ -12,7 +12,7 @@ Used for transfer flow, consumption records, and other common business statuses.
 | Success | Successful |
 | Fail | Failed |
 
-## 8.2 Card Status {#card-status}
+## Card Status {#card-status}
 
 Used in card application, card list, card details, and update card status interfaces' `status` field.
 
@@ -29,14 +29,14 @@ Used in card application, card list, card details, and update card status interf
 The [Update Card Status API](/en/API/api-list/card/status-update) applies only after initial activation and accepts `Activated`, `Frozen`, and `Delete`.
 </Note>
 
-## 8.3 Card Type {#card-type}
+## Card Type {#card-type}
 
 | code | Description |
 | ---- | ---- |
 | Virtual | Virtual Card |
 | Physical | Physical Card |
 
-## 8.4 Consumption Type {#consume-type}
+## Consumption Type {#consume-type}
 
 | code | Description |
 | ---- | ---- |
@@ -47,7 +47,7 @@ The [Update Card Status API](/en/API/api-list/card/status-update) applies only a
 | Reversal | Chargeback/Reversal |
 | Refund | Refund |
 
-## 8.5 Fee Type {#fee-type}
+## Fee Type {#fee-type}
 
 | code | Description |
 | ---- | ---- |
@@ -64,7 +64,7 @@ The [Update Card Status API](/en/API/api-list/card/status-update) applies only a
     Description of each card BIN fee item
 </Card>
 
-## 8.6 Notification Action {#webhook-action}
+## Notification Action {#webhook-action}
 
 Values for `action` field in callback notifications.
 
@@ -79,7 +79,7 @@ Values for `action` field in callback notifications.
 | Cardholder_status_update | Cardholder Verification Status Update |
 | Reserve_fund_deposit | Reserve Fund Deposit Status |
 
-## 8.7 Exemption Type {#excuse-type}
+## Exemption Type {#excuse-type}
 
 Period type for small amount exemption, decline fee exemption, and similar in package/fee configuration.
 
@@ -89,7 +89,7 @@ Period type for small amount exemption, decline fee exemption, and similar in pa
 | None | No Exemption |
 | Day | Daily Exemption |
 
-## 8.8 Cardholder Status {#cardholder-status}
+## Cardholder Status {#cardholder-status}
 
 Used in cardholder application, cardholder list, cardholder details, and similar interfaces' `status` field.
 
@@ -100,7 +100,7 @@ Used in cardholder application, cardholder list, cardholder details, and similar
 | Approved | Authentication Successful |
 | Rejected | Authentication Failed |
 
-## 8.9 Transfer Type {#transfer-type}
+## Transfer Type {#transfer-type}
 
 Values for `type` field in account transfer interface (case-insensitive).
 
@@ -109,7 +109,7 @@ Values for `type` field in account transfer interface (case-insensitive).
 | In | Transfer In (Company → Cardholder) |
 | Out | Transfer Out (Cardholder → Company) |
 
-## 8.10 Management Fee Type {#manage-fee-type}
+## Management Fee Type {#manage-fee-type}
 
 Used in package/card details `fee_detail.manage_fee_type` and similar fields.
 
@@ -122,7 +122,7 @@ Used in package/card details `fee_detail.manage_fee_type` and similar fields.
 
 > Note: Management fee collection currently runs only monthly and yearly; `Season` has no quarterly billing job yet.
 
-## 8.11 Management Fee Exemption Type {#manage-fee-free-type}
+## Management Fee Exemption Type {#manage-fee-free-type}
 
 Values for `fee_detail.management_fee_free_type` field in package/card details.
 
@@ -132,7 +132,7 @@ Values for `fee_detail.management_fee_free_type` field in package/card details.
 | Amount | Exemption Based on Successful Transaction Amount |
 | Count | Exemption Based on Successful Transaction Count |
 
-## 8.12 Reserve Fund Balance Detail Type {#reserve-fund-type}
+## Reserve Fund Balance Detail Type {#reserve-fund-type}
 
 Values for the `type` field in the reserve fund balance details list interface.
 
@@ -146,7 +146,7 @@ Values for the `type` field in the reserve fund balance details list interface.
 | Manage_fee | Management fee |
 | Withdraw_funds | OTC withdrawal |
 
-## 8.13 ID Document Type {#id-doc-type}
+## ID Document Type {#id-doc-type}
 
 Values for the document type field in the cardholder authentication application, both ShareToken mode and profile mode (case-insensitive).
 
@@ -156,7 +156,7 @@ Values for the document type field in the cardholder authentication application,
 | PASSPORT | Passport |
 | DRIVER_LICENSE | Driver's license. Not supported yet; returns **2015** |
 
-## 8.14 Gender {#gender}
+## Gender {#gender}
 
 Values for the `gender` field in the cardholder authentication application (profile mode) (case-insensitive).
 
@@ -165,7 +165,7 @@ Values for the `gender` field in the cardholder authentication application (prof
 | M | Male |
 | F | Female |
 
-## 8.15 Cardholder Profile File Type {#kyc-file-type}
+## Cardholder Profile File Type {#kyc-file-type}
 
 Values for the `files[].type` field in the cardholder authentication application (profile mode) (case-sensitive).
 
@@ -177,7 +177,7 @@ Values for the `files[].type` field in the cardholder authentication application
 | SELFIE | Selfie | 1 | Image | Required for channel-01. Not used by channel-02 |
 | HANDHELD_ID | Handheld ID photo | 1 | Image | Optional for channel-02. Not used by channel-01 |
 
-## 8.16 Liveness Provider {#liveness-provider}
+## Liveness Provider {#liveness-provider}
 
 Values for the `liveness.provider` field in the cardholder authentication application (profile mode).
 
@@ -185,7 +185,7 @@ Values for the `liveness.provider` field in the cardholder authentication applic
 | ---- | ---- |
 | SUMSUB | Sumsub |
 
-## 8.17 File Purpose {#file-biz-type}
+## File Purpose {#file-biz-type}
 
 Values for the `biz_type` field in the file upload interface.
 
@@ -193,7 +193,7 @@ Values for the `biz_type` field in the file upload interface.
 | ---- | ---- |
 | KYC | Cardholder profile attachment |
 
-## 8.18 Amount Direction {#amount-type}
+## Amount Direction {#amount-type}
 
 Values for the `amount_type` field in reserve fund details and the reserve fund change notification.
 
@@ -202,7 +202,7 @@ Values for the `amount_type` field in reserve fund details and the reserve fund 
 | add | Increase |
 | reduce | Decrease |
 
-## 8.19 Reserve Fund Deposit Status {#reserve-fund-deposit-status}
+## Reserve Fund Deposit Status {#reserve-fund-deposit-status}
 
 Values for the `status` and related fields in reserve fund deposit records and the reserve fund deposit status notification.
 
@@ -212,7 +212,7 @@ Values for the `status` and related fields in reserve fund deposit records and t
 | Success | Deposit succeeded |
 | Failed | Deposit failed. Returned only by the deposit record interface |
 
-## 8.20 Wallet Channel {#wallet-channel}
+## Wallet Channel {#wallet-channel}
 
 Values for the `channel` field in the card binding OTP and card binding failure notifications.
 
@@ -221,7 +221,7 @@ Values for the `channel` field in the card binding OTP and card binding failure 
 | apple_pay | Apple Pay |
 | google_pay | Google Pay |
 
-## 8.21 Card Binding OTP Scene {#card-binding-otp-scene}
+## Card Binding OTP Scene {#card-binding-otp-scene}
 
 Values for the `scene` field in the card binding OTP notification. Merchants should ignore unknown values.
 
@@ -229,7 +229,7 @@ Values for the `scene` field in the card binding OTP notification. Merchants sho
 | ---- | ---- |
 | WALLET_BINDING | Wallet card binding |
 
-## 8.22 Authorization Response Code {#auth-callback-code}
+## Authorization Response Code {#auth-callback-code}
 
 Values for the `code` field in the merchant response to the [Auth order notification](/en/API/api-list/webhook/auth).
 

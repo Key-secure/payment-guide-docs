@@ -2,7 +2,7 @@
 title: Code Utilities
 ---
 
-## 10.1 Callback Signature Utilities
+## Callback Signature Utilities
 
 When the platform calls back the merchant, the request headers carry `Timestamp`, `Signature`, `Sign-Version` and `Timezone` (UTC+8). Verify according to the `Sign-Version` header:
 
@@ -93,7 +93,7 @@ public class SignUtils {
 4. Process only after verification: deduplicate as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide) and dispatch by `action`.
 5. Return HTTP 200 with `{"code":0}` on success. Any other reply counts as a failure; the platform retries after 1, 2, 5, 10 and 30 minutes, up to 5 times.
 
-## 10.2 Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
+## Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
 
 ### Use Cases
 
