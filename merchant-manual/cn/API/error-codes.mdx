@@ -65,6 +65,10 @@ title: 错误码
 | 1024 | 请求方法不支持。HTTP 405 |
 | 1025 | 请求 Content-Type 不支持，请使用 `application/json`。HTTP 415 |
 | 1026 | 不支持请求的响应格式，请使用 `application/json`。HTTP 406。正常请求忽略 `Accept`，固定返回 JSON |
+| 1027 | Signature 不能为空。使用签名凭证时所有请求都须签名，见 [请求签名](/cn/API/signature/request-signing) |
+| 1028 | 签名校验失败。常见原因见 [请求签名 - 常见错误排查](/cn/API/signature/request-signing#常见错误排查) |
+| 1029 | Nonce 格式不正确。须为 16–64 位，字符集 `[A-Za-z0-9_-]` |
+| 1030 | 凭证未绑定公钥，请绑定公钥后使用签名认证。Access-Token 凭证不能发送签名请求，请使用签名凭证的 Api-Key |
 
 ## 9.2 持卡人（2xxx）
 

@@ -16,8 +16,16 @@ authMethod: none
   Unix 时间戳（毫秒）
 </ParamField>
 
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
+<ParamField header="Nonce" type="string" placeholder="your_nonce">
+  签名凭证必填。每个请求唯一的随机串，16–64 位，字符集 `[A-Za-z0-9_-]`，见 [请求签名](/cn/API/signature/request-signing)
+</ParamField>
+
+<ParamField header="Signature" type="string" placeholder="your_signature">
+  签名凭证必填。Ed25519 请求签名（标准 Base64），见 [请求签名](/cn/API/signature/request-signing)
+</ParamField>
+
+<ParamField header="Access-Token" type="string" placeholder="your_access_token">
+  仅 Access-Token 凭证（过渡期）必填，签名凭证不需要。见 [获取 Token](/cn/API/api-list/auth/token)
 </ParamField>
 
 <ParamField header="Content-Type" type="string" default="application/json">
@@ -94,7 +102,8 @@ curl --request GET \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000' \
-  --header 'Access-Token: your_access_token'
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature'
 ```
 
 </RequestExample>

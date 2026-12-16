@@ -4,7 +4,7 @@ api: POST /open-api/v1/card/active
 authMethod: none
 ---
 
-Activates a physical card. The card status must be `ToActivate`; after successful activation, it becomes `Activated`. The `cvv` must be encrypted with **AES/ECB/PKCS5Padding + Base64** before being passed in. **Transmitting plaintext CVV in the request body is strictly prohibited.**
+Activates a physical card. The card status must be `ToActivate`; after successful activation, it becomes `Activated`. The `cvv` must be encrypted with **AES-256-CBC (PKCS5Padding, random IV) + Base64** using the `SecretKey` of the credential used for this request. **Transmitting plaintext CVV in the request body is strictly prohibited.**
 
 <Note>
 - Plaintext CVV must be **3 digits only**.
@@ -23,8 +23,16 @@ Activates a physical card. The card status must be `ToActivate`; after successfu
   Unix timestamp in milliseconds.
 </ParamField>
 
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
+<ParamField header="Nonce" type="string" placeholder="your_nonce">
+  Required for signature credentials. A unique random string per request, 16–64 characters from `[A-Za-z0-9_-]`. See [Request Signing](/en/API/signature/request-signing)
+</ParamField>
+
+<ParamField header="Signature" type="string" placeholder="your_signature">
+  Required for signature credentials. Ed25519 request signature (standard Base64). See [Request Signing](/en/API/signature/request-signing)
+</ParamField>
+
+<ParamField header="Access-Token" type="string" placeholder="your_access_token">
+  Required only for Access-Token credentials (transition period); not used with signature credentials. See [Get Token](/en/API/api-list/auth/token)
 </ParamField>
 
 <ParamField header="Content-Type" type="string" default="application/json">
@@ -75,7 +83,8 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000' \
-  --header 'Access-Token: your_access_token' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "card_no": "C202605220001",

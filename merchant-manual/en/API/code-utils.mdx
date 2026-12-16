@@ -2,21 +2,19 @@
 title: Code Utilities
 ---
 
-## 10.1 Signature Utility Classes
+## 10.1 Callback Signature Utilities
 
-When the platform calls back the merchant, the request headers carry `Timestamp`, `Signature`, `Sign-Version`, and `Timezone` (UTC+8). `Sign-Version` is `V1` or `V2`. Existing merchants use V1, new merchants default to V2, and the version is switched per merchant. Verify according to the `Sign-Version` header. See [Request Headers - Callback signature](/en/API/api-list/common/request-headers).
+When the platform calls back the merchant, the request headers carry `Timestamp`, `Signature`, `Sign-Version` and `Timezone` (UTC+8). Verify according to the `Sign-Version` header:
 
-Both versions use HMAC-SHA256 keyed with the API Secret (UTF-8). `appId` is the merchant Api-Key. The result is 64 lowercase hexadecimal characters. Each version has its own independent utility class; do not mix them:
-
-| Version | Utility class | Coverage | Retirement date |
+| Version | Signing | Coverage | Verification |
 | --- | --- | --- | --- |
-| V1 | `SignUtils.sign` | `data` only, **excluding** top-level `id` and `action` | TBD |
-| V2 | `CallbackSignV2Utils.sign` | The full request body (`id`, `action`, and `data`) | — |
+| **V2 (recommended)** | Platform Ed25519 private key; verify with the platform public key | Entire request body (`id`, `action`, `data`) | See [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), with examples in several languages and test vectors |
+| V1 | HMAC-SHA256 keyed with the API Secret (`SecretKey`); `appId` is the Api-Key | `data` only, **excluding** top-level `id` and `action` | See `SignUtils` below |
 
-In V2, `bodySha256` is the SHA-256 of the received raw request body (UTF-8 bytes), in lowercase hexadecimal.
+New merchants default to V2; existing merchants are on V1 and can switch under **api manage** in the merchant portal.
 
 <Warning>
-V1 will be retired within a limited period; the retirement date will be announced separately. Merchants still on V1 should implement V2 verification as soon as possible and contact the platform to switch the signature version.
+V1 will be retired within a limited period; the date will be announced separately. Merchants still on V1 should implement V2 verification and switch as soon as possible by following the [Signature Upgrade Guide](/en/API/signature/upgrade-guide).
 </Warning>
 
 ### V1: SignUtils
@@ -77,181 +75,19 @@ public class SignUtils {
 }
 ```
 
-### V2: CallbackSignV2Utils
-
-```java
-public final class CallbackSignV2Utils {
-
-    private CallbackSignV2Utils() {
-    }
-
-    public static String sign(String appId, String timestamp, String rawBody, String secret)
-            throws GeneralSecurityException {
-        HexFormat hex = HexFormat.of();
-        String bodySha256 = hex.formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(rawBody.getBytes(StandardCharsets.UTF_8)));
-        String toSign = "appId=" + appId + "&bodySha256=" + bodySha256 + "&timestamp=" + timestamp;
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-        return hex.formatHex(mac.doFinal(toSign.getBytes(StandardCharsets.UTF_8)));
-    }
-}
-```
-
 <Note>
-- **V1**: Parameters involved in signature: **`appId`**, **`timestamp`**, and **all fields in data**; top-level `id` and `action` **are not** involved in signature. `buildBodyMap` is a **public** method that can be reused by merchants during signature verification.
-- **V2**: Compute `bodySha256` from the **raw** request body. Parsing and re-serializing the body changes field order, whitespace, or number format and breaks verification.
-- The platform always sends `Sign-Version`. Reject the request if it is missing or is not `V1` / `V2`.
-- Dependencies: `com.alibaba:fastjson:2.0.64`, `org.apache.commons:commons-lang3:3.17.0`; HMAC uses the JDK `javax.crypto` package.
+- V1 signs only **`appId`**, **`timestamp`** and **the fields inside `data`**; top-level `id` and `action` are **not** signed. `buildBodyMap` is **public** so you can reuse the same logic when verifying.
+- `appId` and `SecretKey` come from the earliest created enabled credential. If it is disabled, the platform switches to another enabled credential's Api-Key and `SecretKey`.
+- Dependencies: `com.alibaba:fastjson:2.0.64`, `org.apache.commons:commons-lang3:3.17.0`; HMAC uses the JDK's built-in `javax.crypto`.
 </Note>
 
-### Verification Flow
+### V1 Verification Flow
 
-1. Read the **raw request body bytes**. Do not deserialize and re-serialize it (use the framework's raw body, `ContentCachingRequestWrapper`, or similar).
-2. Read `Sign-Version`: for `V2`, follow the steps below; for `V1`, verify `data` with `SignUtils.sign` above; reject any other value or a missing header.
-3. Check `Timestamp`: reject if `|now in ms - Timestamp| > 300000` (5 minutes), to prevent replay.
-4. Compute the expected signature with `CallbackSignV2Utils.sign`: `bodySha256 = hex(SHA-256(rawBody))`, build the string to sign, and compute HMAC-SHA256 with the API Secret.
-5. Compare with `Signature` in **constant time**. Reject on mismatch.
-6. Parse the JSON only after verification: `id` and `action` must be non-empty; deduplicate by `id` (retries may deliver the same `id` several times with different signatures but the same content); dispatch by `action`.
-7. On success, return HTTP 200 with body `{"code":0}`. Any other response is a failure; the platform retries after 1, 2, 5, 10, and 30 minutes, up to 5 times.
-
-### V2 Verification Examples
-
-<CodeGroup>
-
-```java Java
-boolean verifyV2(byte[] rawBody, String appId, String secret, String ts, String sign) throws Exception {
-    if (Math.abs(System.currentTimeMillis() - Long.parseLong(ts)) > 300_000L) {
-        return false;
-    }
-    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(rawBody));
-    String toSign = "appId=" + appId + "&bodySha256=" + sha + "&timestamp=" + ts;
-    Mac mac = Mac.getInstance("HmacSHA256");
-    mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-    String expect = HexFormat.of().formatHex(mac.doFinal(toSign.getBytes(StandardCharsets.UTF_8)));
-    return MessageDigest.isEqual(expect.getBytes(StandardCharsets.US_ASCII), sign.getBytes(StandardCharsets.US_ASCII));
-}
-```
-
-```python Python
-import hashlib
-import hmac
-import time
-
-MAX_SKEW_MS = 300_000
-
-
-def sign_v2(app_id: str, secret: str, timestamp: str, raw_body: bytes) -> str:
-    body_sha256 = hashlib.sha256(raw_body).hexdigest()
-    string_to_sign = f"appId={app_id}&bodySha256={body_sha256}&timestamp={timestamp}"
-    return hmac.new(secret.encode("utf-8"), string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
-
-
-def verify_v2(raw_body: bytes, headers: dict, app_id: str, secret: str) -> bool:
-    if headers.get("Sign-Version") != "V2":
-        return False
-    timestamp = headers.get("Timestamp", "")
-    signature = headers.get("Signature", "")
-    if not timestamp.isdigit() or abs(int(time.time() * 1000) - int(timestamp)) > MAX_SKEW_MS:
-        return False
-    expected = sign_v2(app_id, secret, timestamp, raw_body)
-    return hmac.compare_digest(expected, signature)
-```
-
-```javascript Node.js
-const crypto = require('crypto');
-
-const MAX_SKEW_MS = 300000;
-
-function signV2(appId, secret, timestamp, rawBody) {
-  const bodySha256 = crypto.createHash('sha256').update(rawBody).digest('hex');
-  const stringToSign = `appId=${appId}&bodySha256=${bodySha256}&timestamp=${timestamp}`;
-  return crypto.createHmac('sha256', Buffer.from(secret, 'utf8')).update(stringToSign, 'utf8').digest('hex');
-}
-
-function verifyV2(rawBody, headers, appId, secret) {
-  if (headers['sign-version'] !== 'V2') return false;
-  const timestamp = headers['timestamp'] || '';
-  const signature = headers['signature'] || '';
-  if (!/^\d+$/.test(timestamp) || Math.abs(Date.now() - Number(timestamp)) > MAX_SKEW_MS) return false;
-  const expected = Buffer.from(signV2(appId, secret, timestamp, rawBody), 'utf8');
-  const actual = Buffer.from(signature, 'utf8');
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-}
-
-module.exports = { signV2, verifyV2 };
-```
-
-```go Go
-package callback
-
-import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
-	"net/http"
-	"strconv"
-	"time"
-)
-
-const maxSkewMs = 300000
-
-func SignV2(appID, secret, timestamp string, rawBody []byte) string {
-	sum := sha256.Sum256(rawBody)
-	stringToSign := "appId=" + appID + "&bodySha256=" + hex.EncodeToString(sum[:]) + "&timestamp=" + timestamp
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(stringToSign))
-	return hex.EncodeToString(mac.Sum(nil))
-}
-
-func VerifyV2(rawBody []byte, header http.Header, appID, secret string) bool {
-	if header.Get("Sign-Version") != "V2" {
-		return false
-	}
-	timestamp := header.Get("Timestamp")
-	ts, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil {
-		return false
-	}
-	if diff := time.Now().UnixMilli() - ts; diff > maxSkewMs || diff < -maxSkewMs {
-		return false
-	}
-	expected := SignV2(appID, secret, timestamp, rawBody)
-	return hmac.Equal([]byte(expected), []byte(header.Get("Signature")))
-}
-```
-
-</CodeGroup>
-
-### V2 Test Vectors
-
-Common parameters: `appId=ak_test_001`, `apiSecret=test_secret_key_123`, `Timestamp=1764640000000`. Each body is the exact string below (no extra spaces or line breaks). Use them to check your implementation.
-
-**Vector 1 (ASCII)**
-
-```text
-body       = {"id":"N2612020000001","action":"Reserve_fund_changed","data":{"transaction_no":"RF2612020001","type":"Manage_fee","amount_type":"reduce","symbol":"USD","amount":"12.34","reserve_amount":"1250","ctime":1764641100000}}
-bodySha256 = 677bc862ee5593add2c44604111ac06b339234ead3a71722c66fdb8d101b4b91
-Signature  = b3013d1473072822515b0d758fd709eee3f0fde4604d2f20b084381670f55ab0
-```
-
-**Vector 2 (Chinese, raw UTF-8, no \u escaping)**
-
-```text
-body       = {"id":"N2612020000002","action":"Cardholder_kyc_status","data":{"cardholder_no":"U0261126FJ8XH43K","cardholder_unique_no":"商户-001","status":"Rejected","can_resubmit":true,"reason":"证件已过期","source":"API","auth_time":1764641100000}}
-bodySha256 = 2dd08e6c48e0856d529233947ee57a810b49bb8240e683b7e010e41a80b05c14
-Signature  = f4aa4407bdbe36ffc4df852d0a062b5ddccb2aae72452f5c0ca563eb17803994
-```
-
-**Vector 3 (nested objects and arrays)**
-
-```text
-body       = {"id":"N2612020000003","action":"Consumption","data":{"consume_no":"C001","fee_detail":[{"fee_type":"auth","amount":"0.25"},{"fee_type":"fx","amount":"0.10"}],"merchant_info":{"merchant_name":"Apple","merchant_mcc":"5732"}}}
-bodySha256 = 7d75512509a8f144c485976b5550f337010cfaa989e818d1e79b28d8fbbd4d8a
-Signature  = d11b4382e908cd389b808406690db1cd1f999b965c89a1d770b6c76678765b3c
-```
-
-Changing any character of the body (including `id` and `action`) changes the signature.
+1. Read `Sign-Version`: verify `V1` with the steps below and `V2` as described in [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification). Reject any other value or a missing header.
+2. Check `Timestamp`: `|now in ms - Timestamp| ≤ 300000` (5 minutes); otherwise reject.
+3. Take the JSON text of the `data` object from the body, compute the expected signature with `SignUtils.sign(appId, Timestamp, dataJson, SecretKey)`, and compare it with `Signature` in **constant time**; reject if different.
+4. Process only after verification: deduplicate as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide) and dispatch by `action`.
+5. Return HTTP 200 with `{"code":0}` on success. Any other reply counts as a failure; the platform retries after 1, 2, 5, 10 and 30 minutes, up to 5 times.
 
 ## 10.2 Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
 
@@ -262,6 +98,10 @@ Changing any character of the body (including `id` and `action`) changes the sig
 | `GET /card/{card_no}/private/info` | Server → Merchant | Response `data` is encrypted string, merchant decrypts to get JSON |
 | `POST /card/active` | Merchant → Server | Request `cvv` must be encrypted Base64 ciphertext |
 | `POST /card/pin/set` | Merchant → Server | Request `pin` must be encrypted Base64 ciphertext |
+
+<Note>
+`SecretKey` is the API Secret shown in the merchant portal, and **each credential has its own**. The platform uses the `SecretKey` of **the credential used for the current request**, so store each one against its `Api-Key`, and switch the `SecretKey` together with the credential. The `SecretKey` is not used for request signing.
+</Note>
 
 ### Algorithm Description
 

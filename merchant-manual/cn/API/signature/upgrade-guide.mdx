@@ -1,0 +1,131 @@
+---
+title: 签名升级指引
+description: 从 Access-Token 认证升级到 Ed25519 请求签名，并将回调签名切换到 V2
+---
+
+为进一步保障商户资金和持卡人数据安全，KeySecure 开放 API 升级为 **Ed25519 非对称签名**：
+
+| 升级项 | 升级前 | 升级后 |
+| --- | --- | --- |
+| API 请求认证 | `Api-Key` + `Access-Token`（先调用获取 Token） | `Api-Key` + Ed25519 请求签名，无需 Token |
+| 回调签名 | V1：HMAC-SHA256，仅签 `data` | V2：平台 Ed25519 私钥签名，覆盖完整请求体 |
+| 授权回调（Auth）应答 | 不签名 | V2 下必须签名 |
+| API 凭证 | 同一时间只能启用 1 个 | 最多同时启用 3 个，支持平滑迁移和更换密钥 |
+
+## 我需要做什么
+
+| 商户情况 | 需要完成的工作 |
+| --- | --- |
+| **新接入商户** | 直接按 [请求签名](/cn/API/signature/request-signing) 和 [回调验签](/cn/API/signature/callback-verification) 开发，新商户的回调签名默认即为 V2 |
+| **已按 Access-Token 完成对接** | 按下文「请求认证迁移到签名」迁移；回调建议同时切换到 V2 |
+| **授权模式商户** | 回调切换到 V2 时，需同时完成 Auth 应答签名 |
+
+## 过渡期安排
+
+- 升级后 **现有 Access-Token 凭证继续可用**，现有对接无需立即改动，回调签名版本也保持不变；
+- 过渡期内，已按 Access-Token 方式完成对接的商户，仍可新建 Access-Token 凭证上线；
+- 平台将另行通知 **Access-Token 停用时间**。停用后，未上传公钥的凭证将无法调用 API，请在此之前完成迁移；
+- 回调签名 V1 也将在后续下线，下线时间另行通知。
+
+## 请求认证迁移到签名
+
+新旧凭证可以同时启用，迁移全程业务不中断。
+
+<Steps>
+  <Step title="生成密钥对并创建签名凭证">
+    在服务器本地生成 Ed25519 密钥对，在商户后台 **API配置管理** 新建凭证，认证方式选择 **签名认证 Ed25519（推荐）** 并上传公钥，获得新的 `Api-Key` 和 `API Secret`。详见 [请求签名 - 准备工作](/cn/API/signature/request-signing#准备工作)。
+
+    原有凭证不受影响，继续使用 `Access-Token`。
+  </Step>
+  <Step title="开发签名并在沙盒联调">
+    按 [请求签名](/cn/API/signature/request-signing) 实现签名，先用测试向量核对签名函数，再在沙盒环境用新凭证联调所有用到的接口。
+
+    签名请求不需要 `Access-Token`，也不需要再调用获取 Token 接口。
+  </Step>
+  <Step title="切换敏感数据加解密密钥">
+    CVV、PIN、卡隐私信息等敏感字段按 **本次请求所用凭证** 的 `API Secret` 加解密。切换到新凭证后，请同时改用新凭证的 `API Secret`。
+  </Step>
+  <Step title="生产环境切换">
+    在生产商户后台创建签名凭证，服务端改用新 `Api-Key` + 私钥签名调用，观察一段时间确认正常。
+  </Step>
+  <Step title="停用旧凭证">
+    确认没有请求再使用旧 `Api-Key` 后，在商户后台停用旧凭证。
+
+    如果回调仍为 V1，请 **先将回调切换到 V2，再停用旧凭证**：V1 回调使用最早创建的已启用凭证的 API Secret 签名，停用后会自动改用另一个凭证的 API Secret，可能导致验签失败。
+  </Step>
+</Steps>
+
+## 回调签名切换到 V2
+
+<Steps>
+  <Step title="获取平台公钥">
+    在商户后台 **API配置管理 → 平台签名密钥** 中生成（或查看）平台签名密钥，复制平台公钥和密钥标识。详见 [回调验签 - 获取平台公钥](/cn/API/signature/callback-verification#获取平台公钥)。
+  </Step>
+  <Step title="开发 V2 验签">
+    按 [回调验签](/cn/API/signature/callback-verification) 实现 V2 验签。建议过渡期同时支持 V1 和 V2：按请求头 `Sign-Version` 分别验签。
+  </Step>
+  <Step title="开发 Auth 应答签名（授权模式商户）">
+    Auth 应答增加 `api_key`、`timestamp`、`signature` 三个字段，用签名凭证的私钥签名。`api_key` 必须是已启用的签名凭证，因此请先完成「请求认证迁移到签名」的第 1 步。
+  </Step>
+  <Step title="沙盒联调后切换">
+    在沙盒切换回调签名版本为 V2 并完成联调，确认无误后在生产商户后台切换。切换前提：已启用平台签名密钥、至少一个启用凭证已上传公钥，并勾选确认已完成开发。
+  </Step>
+  <Step title="只接受 V2">
+    生产切换稳定后，商户系统拒绝所有 `Sign-Version` 不是 `V2` 的回调，防止被降级。
+  </Step>
+</Steps>
+
+<Warning>
+切换到 V2 后，Auth 应答缺少签名或验签失败的交易 **一律按拒绝处理**。授权模式商户请务必在沙盒完成 Auth 应答签名联调后再切换生产。
+
+切换后如需回退，可在商户后台将回调签名版本改回 V1，即时生效；但 V1 安全性较低，请仅作为临时应急手段。
+</Warning>
+
+## 密钥管理
+
+| 场景 | 操作 |
+| --- | --- |
+| 计划内更换商户密钥 | 与迁移相同：新建签名凭证（新密钥对）→ 切换 → 停用旧凭证，全程不中断 |
+| 商户私钥泄露等紧急情况 | 立即在商户后台停用该凭证；或为该凭证 **替换公钥**，保存后立即生效，旧公钥立即作废，使用旧私钥签名的请求会失败 |
+| 更换平台签名密钥 | 生成新密钥 → 商户系统配置新公钥 → 启用新密钥 → 移除旧公钥，详见 [回调验签 - 更换平台密钥](/cn/API/signature/callback-verification#更换平台密钥) |
+
+私钥保管建议：
+
+- 私钥只保存在商户服务端，建议使用 KMS、HSM 或密钥管理服务托管，并限制读取权限；
+- 不要把私钥写入代码仓库、配置中心明文、日志、前端页面或 App；
+- 沙盒与生产使用不同的密钥对。
+
+## 上线检查清单
+
+- [ ] 签名函数已用 [测试向量](/cn/API/signature/request-signing#测试向量) 核对一致
+- [ ] 请求体、查询串在签名和发送时使用同一份字节
+- [ ] 服务器已开启 NTP 时间同步，使用毫秒时间戳
+- [ ] 每个请求生成新的 `Nonce`；重试时重新生成 `Timestamp`、`Nonce` 并重新签名
+- [ ] 敏感字段加解密已改用新凭证的 `API Secret`
+- [ ] 回调按 `Platform-Key-Id` 选择平台公钥，并校验 `Timestamp` 在 ±5 分钟内
+- [ ] 授权模式：Auth 应答带 `api_key`、`timestamp`、`signature`，且在 800 毫秒内返回
+- [ ] 沙盒全流程联调通过后再切换生产
+- [ ] 生产稳定后停用旧凭证，回调只接受 V2
+
+## 常见问题
+
+<AccordionGroup>
+  <Accordion title="签名后还需要调用获取 Token 接口吗？">
+    不需要。签名凭证的请求只需 `Api-Key`、`Timestamp`、`Nonce`、`Signature`，不使用 `Access-Token`。
+  </Accordion>
+  <Accordion title="可以给现有的 Access-Token 凭证补传公钥吗？">
+    不可以。请新建签名凭证，切换完成后停用旧凭证。新旧凭证可同时启用，业务不中断。
+  </Accordion>
+  <Accordion title="API Secret 还有什么用？">
+    `API Secret` 不参与请求签名，只用于 CVV、PIN、卡隐私信息等敏感字段的加解密，以及回调签名 V1。每个凭证的 `API Secret` 不同，平台按本次请求所用凭证的 `API Secret` 加解密。
+  </Accordion>
+  <Accordion title="同一个请求重试时可以复用签名吗？">
+    不建议。请重新生成 `Timestamp` 和 `Nonce` 并重新签名，否则超过 30 秒的重试会因时间戳失效返回 1005。业务单号保持不变，平台按业务单号防重。
+  </Accordion>
+  <Accordion title="多台服务器可以共用一个签名凭证吗？">
+    可以。签名不依赖服务端会话，多台服务器使用同一把私钥即可，也不存在 Access-Token 互相覆盖的问题。也可以为不同系统创建不同的签名凭证，便于独立管理和停用。
+  </Accordion>
+  <Accordion title="回调切换到 V2 后，旧通知重试用什么签名？">
+    切换后所有回调（包括切换前产生、之后重试的通知）都按 V2 签名发送。
+  </Accordion>
+</AccordionGroup>

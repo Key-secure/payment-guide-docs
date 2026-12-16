@@ -6,6 +6,10 @@ authMethod: none
 
 Obtains a merchant API access token used for authentication on subsequent API calls. This endpoint only requires `Api-Key` and `Timestamp` — no `Access-Token` is needed.
 
+<Warning>
+This endpoint applies only to **Access-Token credentials (transition period)**. Merchants using signature credentials (Ed25519) do not call it; every request is signed directly. See [Request Signing](/en/API/signature/request-signing). Once the platform disables Access-Token, this endpoint will no longer be available; see the [Signature Upgrade Guide](/en/API/signature/upgrade-guide) to migrate early.
+</Warning>
+
 ## Token Validity and Single-Active Rule
 
 - Only one `Access-Token` is valid per `Api-Key` at any time.

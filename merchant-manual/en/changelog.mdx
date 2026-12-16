@@ -3,6 +3,16 @@ title: Changelog
 description: Merchant documentation and API changes
 ---
 
+<Update label="2026-12-15" description="Signature security upgrade">
+  - Added the [Signature Upgrade Guide](/en/API/signature/upgrade-guide), [Request Signing (Ed25519)](/en/API/signature/request-signing) and [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), with Java, Go, Python and Node.js examples and test vectors
+  - API request authentication now uses Ed25519 signatures: new `Nonce` and `Signature` headers; signature credentials need neither `Access-Token` nor [Get Token](/en/API/api-list/auth/token). Existing Access-Token credentials keep working during the transition period
+  - API credentials: up to 3 can be enabled at the same time for seamless migration and key rotation; `SecretKey` encryption uses the credential of the current request
+  - Callback signature V2 is now signed with a platform Ed25519 private key and adds the `Platform-Key-Id` header; under V2, replies to [Auth Order Notifications](/en/API/api-list/webhook/auth) must include `api_key`, `timestamp` and `signature`
+  - [Update Card Status](/en/API/api-list/card/status-update) and [Set Physical Card PIN](/en/API/api-list/card/pin-set): calls for the same card must be in order; a timestamp not later than the last successful request returns 1005
+  - [Error Codes](/en/API/error-codes): added 1027–1030
+  - [Physical Card Activation](/en/API/api-list/card/active), [Set Physical Card PIN](/en/API/api-list/card/pin-set) and [Private Card Info](/en/API/api-list/card/private-info): encryption described correctly as AES-256-CBC (consistent with [Code Utilities](/en/API/code-utils))
+</Update>
+
 <Update label="2026-12-11" description="Open API">
   - Reserve fund: added [supported deposit coins](/en/API/api-list/account/reserve-fund-deposit-coins), [deposit address and estimated quote](/en/API/api-list/account/reserve-fund-deposit-preview), [deposit records](/en/API/api-list/account/reserve-fund-deposit-list), and [current balance](/en/API/api-list/account/reserve-fund-balance)
   - [Reserve Fund Details](/en/API/api-list/account/reserve-fund-list): added `transaction_time` (millisecond timestamp); existing fields remain

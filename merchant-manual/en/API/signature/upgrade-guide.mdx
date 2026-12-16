@@ -1,0 +1,131 @@
+---
+title: Signature Upgrade Guide
+description: Upgrade from Access-Token authentication to Ed25519 request signing and switch callbacks to V2
+---
+
+To further protect merchant funds and cardholder data, the KeySecure Open API now uses **Ed25519 asymmetric signatures**:
+
+| Item | Before | After |
+| --- | --- | --- |
+| API request authentication | `Api-Key` + `Access-Token` (call Get Token first) | `Api-Key` + Ed25519 request signature; no token |
+| Callback signature | V1: HMAC-SHA256 over `data` only | V2: platform Ed25519 signature over the entire body |
+| Auth callback reply | Not signed | Must be signed under V2 |
+| API credentials | Only 1 enabled at a time | Up to 3 enabled at the same time for seamless migration and key rotation |
+
+## What You Need to Do
+
+| Your situation | Work required |
+| --- | --- |
+| **New integration** | Implement [Request Signing](/en/API/signature/request-signing) and [Callback Verification](/en/API/signature/callback-verification) directly. New merchants use callback signature V2 by default |
+| **Already integrated with Access-Token** | Follow "Migrate Request Authentication to Signatures" below; we recommend switching callbacks to V2 at the same time |
+| **Authorization mode** | When switching callbacks to V2, also implement Auth reply signing |
+
+## Transition Period
+
+- **Existing Access-Token credentials keep working** after the upgrade. Your current integration needs no immediate change, and your callback signature version stays the same.
+- During the transition period, merchants who completed an Access-Token integration can still create Access-Token credentials to go live.
+- The platform will announce the **Access-Token retirement date**. After that date, credentials without a public key can no longer call the API, so please migrate before then.
+- Callback signature V1 will also be retired later; the date will be announced separately.
+
+## Migrate Request Authentication to Signatures
+
+Old and new credentials can be enabled at the same time, so your business is not interrupted.
+
+<Steps>
+  <Step title="Generate a key pair and create a signature credential">
+    Generate an Ed25519 key pair on your server. In **api manage** in the merchant portal, create a new credential, select **Ed25519 signature (recommended)** and upload the public key to get a new `Api-Key` and `API Secret`. See [Request Signing - Preparation](/en/API/signature/request-signing#preparation).
+
+    Your existing credential is not affected and continues to use `Access-Token`.
+  </Step>
+  <Step title="Implement signing and test in the sandbox">
+    Implement [Request Signing](/en/API/signature/request-signing), check your signing function against the test vectors, then test every API you use with the new credential in the sandbox.
+
+    Signed requests do not use `Access-Token`, and you no longer need to call Get Token.
+  </Step>
+  <Step title="Switch the key for sensitive data">
+    Sensitive fields such as CVV, PIN and private card information are encrypted with the `API Secret` of **the credential used for the current request**. When you switch to the new credential, switch to its `API Secret` as well.
+  </Step>
+  <Step title="Switch in production">
+    Create a signature credential in the production merchant portal, switch your server to the new `Api-Key` and private key, and monitor for a while.
+  </Step>
+  <Step title="Disable the old credential">
+    Once no requests use the old `Api-Key`, disable the old credential in the merchant portal.
+
+    If your callbacks still use V1, **switch callbacks to V2 before disabling the old credential**: V1 callbacks are signed with the API Secret of the earliest created enabled credential, and disabling it makes the platform switch to another credential's API Secret, which can break your verification.
+  </Step>
+</Steps>
+
+## Switch Callbacks to V2
+
+<Steps>
+  <Step title="Get the platform public key">
+    In **api manage → Platform Signing Key** in the merchant portal, generate (or view) the platform signing key, then copy the platform public key and key ID. See [Callback Verification - Get the Platform Public Key](/en/API/signature/callback-verification#get-the-platform-public-key).
+  </Step>
+  <Step title="Implement V2 verification">
+    Implement [Callback Verification](/en/API/signature/callback-verification). During the transition, we recommend supporting both V1 and V2 and choosing by the `Sign-Version` header.
+  </Step>
+  <Step title="Implement Auth reply signing (authorization mode)">
+    Add `api_key`, `timestamp` and `signature` to your Auth reply and sign it with a signature credential's private key. `api_key` must be an enabled signature credential, so complete step 1 of the request migration first.
+  </Step>
+  <Step title="Test in the sandbox, then switch">
+    Switch the callback signature version to V2 in the sandbox and complete integration testing, then switch in production. Prerequisites: an active platform signing key, at least one enabled credential with a public key, and confirming that development is complete.
+  </Step>
+  <Step title="Accept V2 only">
+    Once production is stable on V2, reject any callback whose `Sign-Version` is not `V2` to prevent downgrade attacks.
+  </Step>
+</Steps>
+
+<Warning>
+After switching to V2, transactions whose Auth reply is unsigned or fails verification are **always declined**. Authorization-mode merchants must finish Auth reply signing tests in the sandbox before switching production.
+
+If you need to roll back, you can switch the callback signature version back to V1 in the merchant portal; it takes effect immediately. V1 is less secure, so use it only as a temporary measure.
+</Warning>
+
+## Key Management
+
+| Scenario | Action |
+| --- | --- |
+| Planned rotation of your key | Same as migration: create a new signature credential (new key pair) → switch → disable the old credential, with no interruption |
+| Private key leaked or other emergency | Disable the credential in the merchant portal immediately, or **replace its public key**. The replacement takes effect at once and the old public key is revoked; requests signed with the old private key fail |
+| Rotating the platform signing key | Generate a new key → add the new public key to your system → activate the new key → remove the old public key. See [Callback Verification - Rotating the Platform Key](/en/API/signature/callback-verification#rotating-the-platform-key) |
+
+Private key storage recommendations:
+
+- Keep the private key on your servers only, ideally managed by a KMS, HSM or secrets manager with restricted read access.
+- Never put the private key in code repositories, plain-text configuration, logs, web pages or mobile apps.
+- Use different key pairs for the sandbox and production.
+
+## Go-Live Checklist
+
+- [ ] Signing function matches the [test vectors](/en/API/signature/request-signing#test-vectors)
+- [ ] The same bytes are used for signing and sending the body and query string
+- [ ] NTP time sync is enabled and timestamps are in milliseconds
+- [ ] A new `Nonce` is generated for every request; retries generate a new `Timestamp` and `Nonce` and are signed again
+- [ ] Sensitive data encryption uses the new credential's `API Secret`
+- [ ] Callbacks select the platform public key by `Platform-Key-Id` and check `Timestamp` is within ±5 minutes
+- [ ] Authorization mode: Auth replies include `api_key`, `timestamp` and `signature` and are returned within 800 ms
+- [ ] Full sandbox integration test passed before switching production
+- [ ] After production is stable, the old credential is disabled and only V2 callbacks are accepted
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Do I still need to call Get Token after switching to signatures?">
+    No. Requests with a signature credential only need `Api-Key`, `Timestamp`, `Nonce` and `Signature`; `Access-Token` is not used.
+  </Accordion>
+  <Accordion title="Can I add a public key to my existing Access-Token credential?">
+    No. Create a new signature credential, switch to it, then disable the old one. Both can be enabled at the same time, so there is no interruption.
+  </Accordion>
+  <Accordion title="What is the API Secret used for now?">
+    The `API Secret` is not used for request signing. It only encrypts and decrypts sensitive fields such as CVV, PIN and private card information, and signs V1 callbacks. Each credential has its own `API Secret`; the platform uses the one of the credential used for the current request.
+  </Accordion>
+  <Accordion title="Can I reuse the signature when retrying a request?">
+    We do not recommend it. Generate a new `Timestamp` and `Nonce` and sign again; otherwise a retry later than 30 seconds fails with 1005. Keep the business reference unchanged; the platform deduplicates by it.
+  </Accordion>
+  <Accordion title="Can multiple servers share one signature credential?">
+    Yes. Signing does not depend on a server session, so all servers can use the same private key, and there is no Access-Token overwriting problem. You can also create separate signature credentials for different systems so they can be managed and disabled independently.
+  </Accordion>
+  <Accordion title="After switching callbacks to V2, how are retries of older notifications signed?">
+    All callbacks sent after the switch, including retries of notifications created before it, are signed with V2.
+  </Accordion>
+</AccordionGroup>

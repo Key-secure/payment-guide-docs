@@ -30,7 +30,7 @@ Before starting, follow the [Access Guide](/en/API/access-guide) to open and con
 
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
-| Get Token | GET | `/open-api/v1/merchant/token` | Get Access-Token, required for all subsequent requests |
+| Get Token | GET | `/open-api/v1/merchant/token` | Access-Token credentials only (transition period); not needed with signature credentials. See [Request Signing](/en/API/signature/request-signing) |
 | **Cardholder Authentication Application (ShareToken Mode)** | POST | `/open-api/v1/cardholder/apply` | Create cardholder and initiate authentication through this interface; after authentication failure, can update authentication info and re-initiate |
 | **Cardholder Authentication Application (Profile Mode)** | POST | `/open-api/v1/cardholder/profile/apply` | Submit the cardholder profile directly to create and authenticate the cardholder; after a rejection, resubmit with `cardholder_no` |
 | Get Cardholder List | POST | `/open-api/v1/cardholder/list` | Get current cardholder list |

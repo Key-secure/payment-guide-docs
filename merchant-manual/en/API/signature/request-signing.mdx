@@ -1,0 +1,843 @@
+---
+title: Request Signing (Ed25519)
+description: Sign API requests with an Ed25519 private key that never leaves your servers
+---
+
+The KeySecure Open API authenticates merchant requests with **Ed25519 asymmetric signatures**. You generate a key pair on your own server and upload only the public key to the merchant portal. Every request is signed with your private key, and the platform verifies it with your public key.
+
+- **Your private key stays with you**: the platform stores only the public key. Even if a request is intercepted or platform data is leaked, nobody can forge your requests.
+- **Requests cannot be tampered with**: the signature covers the method, path, query string, body and timestamp. Any change makes verification fail.
+- **No token needed**: signed requests do not use `Access-Token`, and you do not need to call [Get Token](/en/API/api-list/auth/token).
+
+<Note>
+If you have already integrated with `Access-Token`, see the [Signature Upgrade Guide](/en/API/signature/upgrade-guide) to migrate without interrupting your business.
+</Note>
+
+## Credential Types
+
+You can create two types of credentials under **System → Company Configuration → api manage** in the merchant portal:
+
+| Credential type | Authentication | Use case |
+| --- | --- | --- |
+| **Ed25519 signature (recommended)** | Each request carries `Nonce` and `Signature`; no `Access-Token` | All new integrations; the migration target for existing merchants |
+| Access-Token (transition) | Call Get Token first, then send `Access-Token` with each request | Transition period only. Stops working once the platform disables Access-Token |
+
+- Up to **3** credentials can be enabled at the same time, so old and new credentials can coexist during migration and key rotation.
+- A signature credential **only accepts signed requests** and cannot be used to get a token.
+- An existing Access-Token credential **cannot be given a public key later**. Create a new signature credential instead.
+- Each credential has its own `API Secret` (shown once at creation). It is **not used for request signing**; it only encrypts and decrypts sensitive fields such as CVV, PIN and private card information. The platform uses the `API Secret` of the credential used for the current request, so store each secret against its `Api-Key`. See [Code Utilities - Sensitive Data Encryption](/en/API/code-utils).
+
+## Preparation
+
+<Steps>
+  <Step title="Generate a key pair on your server">
+    Use OpenSSL 1.1.1 or later:
+
+    ```bash
+    openssl genpkey -algorithm ed25519 -out merchant_private.pem
+    openssl pkey -in merchant_private.pem -pubout -out merchant_public.pem
+    ```
+
+    `merchant_private.pem` is the private key and stays on your server. `merchant_public.pem` is the public key you upload in the next step.
+  </Step>
+  <Step title="Create a signature credential in the merchant portal">
+    Go to **System → Company Configuration → api manage** and click **Create Credential**:
+
+    1. Select **Ed25519 signature (recommended)** as the authentication method.
+    2. Paste the full content of `merchant_public.pem` (starting with `-----BEGIN PUBLIC KEY-----`).
+    3. Confirm that signing has been implemented, then submit to get the `Api-Key` and `API Secret`.
+
+    The page shows the public key fingerprint (SHA-256 of the DER-encoded public key). You can check it locally:
+
+    ```bash
+    openssl pkey -pubin -in merchant_public.pem -outform DER | shasum -a 256
+    ```
+  </Step>
+  <Step title="Implement and test">
+    Implement signing as described below, check your signing function against the [test vectors](#test-vectors), then run integration tests in the sandbox. Create separate credentials for sandbox and production.
+  </Step>
+</Steps>
+
+<Warning>
+- Upload the **public key** only. If a private key is pasted by mistake, the platform rejects it and reports that the key is exposed. Generate a new key pair in that case.
+- Never put the private key in web pages, mobile apps, logs or code repositories. Signing must happen on your server.
+- Finish development and sandbox testing before creating a signature credential in production.
+</Warning>
+
+## Request Headers
+
+| Header | Required | Description |
+| --- | --- | --- |
+| `Api-Key` | Yes | Api-Key of the signature credential |
+| `Timestamp` | Yes | Unix timestamp in milliseconds (13 digits). Must be within ±30 seconds of platform time; enable NTP time sync |
+| `Nonce` | Yes | A unique random string per request, 16–64 characters from `[A-Za-z0-9_-]`. A UUID without hyphens (32 characters) is recommended |
+| `Signature` | Yes | The Ed25519 signature in **standard Base64** (with `=` padding, 88 characters) |
+| `Content-Type` | With a body | `application/json`; `multipart/form-data` for file uploads |
+
+Optional headers such as `Timezone` and `Language` are described in [Request Headers](/en/API/api-list/common/request-headers). They are not signed.
+
+## Signing Steps
+
+<Steps>
+  <Step title="Hash the request body">
+    Compute the SHA-256 of the **raw bytes of the request body actually sent**, as 64 lowercase hex characters.
+
+    If there is no body (for example GET), hash the empty byte string. The result is always:
+    `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
+  </Step>
+  <Step title="Build the string to sign">
+    8 lines joined with `\n` (LF), **with no trailing newline**:
+
+    ```text
+    ED25519
+    {HTTP method in uppercase, e.g. POST}
+    {request path including the /open-api prefix, without domain or query string}
+    {query string: the part after ?, exactly as sent in the URL; an empty line if none}
+    {Api-Key}
+    {Timestamp}
+    {Nonce}
+    {request body SHA-256 from step 1}
+    ```
+  </Step>
+  <Step title="Sign with the private key">
+    ```text
+    Signature = Base64( Ed25519.sign( merchant private key, UTF-8(string to sign) ) )
+    ```
+
+    Ed25519 signatures are deterministic: the same key and content always produce the same signature, so you can compare directly with the test vectors.
+  </Step>
+</Steps>
+
+### Key Rule: Sign Exactly What You Send
+
+The platform verifies against the **raw** request: the body and query string are not sorted, decoded or re-serialized. Field order is up to you, but the content you sign must be **the same bytes** you send.
+
+| Approach | Result |
+| --- | --- |
+| Serialize the body to a string once and use it for both signing and sending | Pass |
+| Serialize once for signing and let the HTTP library serialize again when sending (e.g. Python `requests.post(json=...)`, RestTemplate / Feign auto-serialization) | May fail: field order, whitespace or Unicode escaping can change |
+| Build the query string from a map separately for signing and sending | May fail: the order can differ |
+| Sign the unencoded value `name=Zoë` while the URL contains `name=Zo%C3%AB` | Fail: sign the encoded form that appears in the URL |
+| Path written as `/v1/account/transfer` (missing `/open-api`), or including the domain or query string | Fail |
+
+<Tip>
+Recommended: serialize the body to a string and build the query string once (encode values first), then **use that single string for both signing and sending**. All examples below follow this approach.
+</Tip>
+
+## Test Vectors
+
+Check your signing function against the test key and data below before integration testing.
+
+<Warning>
+The test key is only for checking your signing function. **Never use it in any environment.** Generate your own key pair as described in Preparation.
+</Warning>
+
+Test private key (`test_private.pem`):
+
+```text
+-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIHkhjRE+OeesaHviAL2RDe5RPyI6E3nPLTsdcDhUPscr
+-----END PRIVATE KEY-----
+```
+
+Matching public key:
+
+```text
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEARjjBxcJ23OqImKNFLcfDc9VRAaA0IR52/5PZLrxPaQU=
+-----END PUBLIC KEY-----
+```
+
+Common inputs:
+
+| Item | Value |
+| --- | --- |
+| Api-Key | `AP0123456789abcdef0123456789abcdef123456` |
+| Timestamp | `1765353600000` |
+| Nonce | `8f14e45fceea167a5a36dedd4bea2543` |
+
+**Vector 1: POST with a body**
+
+| Item | Value |
+| --- | --- |
+| Method / Path | `POST` `/open-api/v1/account/transfer` |
+| Query string | None |
+| Body | `{"transfer_unique_no":"T202612100001","amount":"100.00"}` |
+| Body SHA-256 | `5fcb434bd9e391c354a77431b7542990c9e03e6f58188ca6c03126e3d8a56e60` |
+| Signature | `squZsxNaAoh45NYbqfc/GPfoa5XfOeSgJi3gIdyxbQuf9l38oJMFDa5XG0R6pllPewL9x39u30j7WBdbr0V9Cw==` |
+
+String to sign (line 4 is empty):
+
+```text
+ED25519
+POST
+/open-api/v1/account/transfer
+
+AP0123456789abcdef0123456789abcdef123456
+1765353600000
+8f14e45fceea167a5a36dedd4bea2543
+5fcb434bd9e391c354a77431b7542990c9e03e6f58188ca6c03126e3d8a56e60
+```
+
+**Vector 2: GET with a query string and no body**
+
+| Item | Value |
+| --- | --- |
+| Method / Path | `GET` `/open-api/v1/card/list` |
+| Query string | `page_no=1&page_size=20` |
+| Body | None (hash of the empty byte string) |
+| Signature | `Bn999TTLjbLn1g/wypY8XVuhhvYVKCMjazCZHUpQNBmpazQLwtL8r+i6X5gV2/PuFbP9LU3cRtW0Pcv1AZAqCA==` |
+
+<Note>
+Vector 2 only demonstrates how a query string is signed. Refer to each API page for its actual method and parameters.
+</Note>
+
+You can also check with OpenSSL (`sts.txt` contains the string to sign with no trailing newline):
+
+```bash
+openssl pkeyutl -sign -inkey test_private.pem -rawin -in sts.txt | base64
+```
+
+## Code Examples
+
+### Signing Utility
+
+Each signing utility below has been verified against the test vectors above. It also contains the functions used for [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), so you can copy it into your project as is.
+
+<CodeGroup>
+
+```java Java (JDK 17+)
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
+import java.util.HexFormat;
+
+/**
+ * KeySecure merchant API signing utility (JDK 17+, no third-party dependencies).
+ */
+public final class KeySecureSigner {
+
+    private KeySecureSigner() {
+    }
+
+    /** Loads a PKCS#8 PEM private key (generated by openssl genpkey -algorithm ed25519). */
+    public static PrivateKey loadPrivateKey(String pem) throws Exception {
+        byte[] der = Base64.getDecoder().decode(pem
+                .replace("-----BEGIN PRIVATE KEY-----", "")
+                .replace("-----END PRIVATE KEY-----", "")
+                .replaceAll("\\s", ""));
+        return KeyFactory.getInstance("Ed25519").generatePrivate(new PKCS8EncodedKeySpec(der));
+    }
+
+    /** Loads an X.509 PEM public key (the platform public key from the merchant portal). */
+    public static PublicKey loadPublicKey(String pem) throws Exception {
+        byte[] der = Base64.getDecoder().decode(pem
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s", ""));
+        return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(der));
+    }
+
+    /** SHA-256 as lowercase hex. */
+    public static String sha256Hex(byte[] data) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+    }
+
+    /**
+     * Signs a request.
+     *
+     * @param query query string (raw text after ?), "" if none
+     * @param body  bytes of the request body actually sent; new byte[0] if none; file content for uploads
+     * @return value of the Signature header (standard Base64)
+     */
+    public static String signRequest(PrivateKey privateKey, String method, String path, String query,
+                                     String apiKey, String timestamp, String nonce, byte[] body) throws Exception {
+        String stringToSign = String.join("\n",
+                "ED25519",
+                method.toUpperCase(),
+                path,
+                query == null ? "" : query,
+                apiKey,
+                timestamp,
+                nonce,
+                sha256Hex(body));
+        return sign(privateKey, stringToSign);
+    }
+
+    /**
+     * Verifies a callback (Sign-Version: V2). Checks the signature only; the caller checks the time window.
+     *
+     * @param rawBody raw request body bytes; do not deserialize first
+     */
+    public static boolean verifyCallback(PublicKey platformPublicKey, byte[] rawBody,
+                                         String timestamp, String signature) throws Exception {
+        String stringToSign = String.join("\n", "ED25519", timestamp, sha256Hex(rawBody));
+        Signature verifier = Signature.getInstance("Ed25519");
+        verifier.initVerify(platformPublicKey);
+        verifier.update(stringToSign.getBytes(StandardCharsets.UTF_8));
+        try {
+            return verifier.verify(Base64.getDecoder().decode(signature));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Signs the reply to an Auth (authorization) callback.
+     *
+     * @param apiKey  Api-Key of the signing credential (also returned as api_key in the reply)
+     * @param tradeNo id from the callback request body
+     */
+    public static String signAuthReply(PrivateKey privateKey, String apiKey, String tradeNo,
+                                       int code, long timestamp) throws Exception {
+        String stringToSign = String.join("\n", "ED25519", apiKey, tradeNo,
+                String.valueOf(code), String.valueOf(timestamp));
+        return sign(privateKey, stringToSign);
+    }
+
+    private static String sign(PrivateKey privateKey, String stringToSign) throws Exception {
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(privateKey);
+        signer.update(stringToSign.getBytes(StandardCharsets.UTF_8));
+        return Base64.getEncoder().encodeToString(signer.sign());
+    }
+}
+```
+
+```go Go (1.16+)
+// Package keysecure KeySecure merchant API signing utility (Go 1.16+, standard library only).
+package keysecure
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/pem"
+	"errors"
+	"strconv"
+	"strings"
+)
+
+// LoadPrivateKey loads a PKCS#8 PEM private key (generated by openssl genpkey -algorithm ed25519).
+func LoadPrivateKey(pemBytes []byte) (ed25519.PrivateKey, error) {
+	block, _ := pem.Decode(pemBytes)
+	if block == nil {
+		return nil, errors.New("invalid PEM")
+	}
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	sk, ok := key.(ed25519.PrivateKey)
+	if !ok {
+		return nil, errors.New("not an Ed25519 private key")
+	}
+	return sk, nil
+}
+
+// LoadPublicKey loads an X.509 PEM public key (the platform public key from the merchant portal).
+func LoadPublicKey(pemBytes []byte) (ed25519.PublicKey, error) {
+	block, _ := pem.Decode(pemBytes)
+	if block == nil {
+		return nil, errors.New("invalid PEM")
+	}
+	key, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	pk, ok := key.(ed25519.PublicKey)
+	if !ok {
+		return nil, errors.New("not an Ed25519 public key")
+	}
+	return pk, nil
+}
+
+// Sha256Hex returns SHA-256 as lowercase hex.
+func Sha256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// SignRequest signs a request. query is "" if none; body is the request body bytes actually sent (nil if none, file content for uploads).
+func SignRequest(sk ed25519.PrivateKey, method, path, query, apiKey, timestamp, nonce string, body []byte) string {
+	stringToSign := strings.Join([]string{
+		"ED25519", strings.ToUpper(method), path, query, apiKey, timestamp, nonce, Sha256Hex(body),
+	}, "\n")
+	return base64.StdEncoding.EncodeToString(ed25519.Sign(sk, []byte(stringToSign)))
+}
+
+// VerifyCallback verifies a callback (Sign-Version: V2). rawBody is the raw request body; checks the signature only, the caller checks the time window.
+func VerifyCallback(platformPublicKey ed25519.PublicKey, rawBody []byte, timestamp, signature string) bool {
+	sig, err := base64.StdEncoding.DecodeString(signature)
+	if err != nil {
+		return false
+	}
+	stringToSign := strings.Join([]string{"ED25519", timestamp, Sha256Hex(rawBody)}, "\n")
+	return ed25519.Verify(platformPublicKey, []byte(stringToSign), sig)
+}
+
+// SignAuthReply signs the reply to an Auth callback. apiKey is the signing credential's Api-Key, tradeNo is the id from the callback body.
+func SignAuthReply(sk ed25519.PrivateKey, apiKey, tradeNo string, code int, timestamp int64) string {
+	stringToSign := strings.Join([]string{
+		"ED25519", apiKey, tradeNo, strconv.Itoa(code), strconv.FormatInt(timestamp, 10),
+	}, "\n")
+	return base64.StdEncoding.EncodeToString(ed25519.Sign(sk, []byte(stringToSign)))
+}
+```
+
+```python Python (3.8+)
+"""KeySecure merchant API signing utility (Python 3.8+, requires cryptography: pip install cryptography)."""
+import base64
+import binascii
+import hashlib
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+
+
+def load_private_key(pem: bytes):
+    """Loads a PKCS#8 PEM private key (generated by openssl genpkey -algorithm ed25519)."""
+    return serialization.load_pem_private_key(pem, password=None)
+
+
+def load_public_key(pem: bytes):
+    """Loads an X.509 PEM public key (the platform public key from the merchant portal)."""
+    return serialization.load_pem_public_key(pem)
+
+
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sign_request(private_key, method: str, path: str, query: str,
+                 api_key: str, timestamp: str, nonce: str, body: bytes) -> str:
+    """Signs a request. query is "" if none; body is the request body bytes actually sent (b"" if none, file content for uploads)."""
+    string_to_sign = "\n".join([
+        "ED25519", method.upper(), path, query or "",
+        api_key, timestamp, nonce, sha256_hex(body),
+    ])
+    return base64.b64encode(private_key.sign(string_to_sign.encode("utf-8"))).decode("ascii")
+
+
+def verify_callback(platform_public_key, raw_body: bytes, timestamp: str, signature: str) -> bool:
+    """Verifies a callback (Sign-Version: V2). raw_body is the raw request body; checks the signature only, the caller checks the time window."""
+    string_to_sign = "\n".join(["ED25519", timestamp, sha256_hex(raw_body)])
+    try:
+        platform_public_key.verify(base64.b64decode(signature, validate=True), string_to_sign.encode("utf-8"))
+        return True
+    except (InvalidSignature, binascii.Error, ValueError):
+        return False
+
+
+def sign_auth_reply(private_key, api_key: str, trade_no: str, code: int, timestamp: int) -> str:
+    """Signs the reply to an Auth callback. api_key is the signing credential's Api-Key, trade_no is the id from the callback body."""
+    string_to_sign = "\n".join(["ED25519", api_key, trade_no, str(code), str(timestamp)])
+    return base64.b64encode(private_key.sign(string_to_sign.encode("utf-8"))).decode("ascii")
+```
+
+```javascript Node.js (16+)
+// KeySecure merchant API signing utility (Node.js 16+, built-in crypto only).
+const crypto = require("crypto");
+
+/** Loads a PKCS#8 PEM private key (generated by openssl genpkey -algorithm ed25519) */
+function loadPrivateKey(pem) {
+  return crypto.createPrivateKey(pem);
+}
+
+/** Loads an X.509 PEM public key (the platform public key from the merchant portal) */
+function loadPublicKey(pem) {
+  return crypto.createPublicKey(pem);
+}
+
+function sha256Hex(data) {
+  return crypto.createHash("sha256").update(data).digest("hex");
+}
+
+/**
+ * Signs a request. query is "" if none; body is the request body actually sent (Buffer or string, "" if none, file content Buffer for uploads)
+ */
+function signRequest(privateKey, method, path, query, apiKey, timestamp, nonce, body) {
+  const stringToSign = [
+    "ED25519", method.toUpperCase(), path, query || "",
+    apiKey, timestamp, nonce, sha256Hex(body ?? ""),
+  ].join("\n");
+  return crypto.sign(null, Buffer.from(stringToSign, "utf8"), privateKey).toString("base64");
+}
+
+/** Verifies a callback (Sign-Version: V2). rawBody is the raw request body Buffer; checks the signature only, the caller checks the time window */
+function verifyCallback(platformPublicKey, rawBody, timestamp, signature) {
+  const stringToSign = ["ED25519", timestamp, sha256Hex(rawBody)].join("\n");
+  const sig = Buffer.from(signature || "", "base64");
+  if (sig.length !== 64) return false;
+  return crypto.verify(null, Buffer.from(stringToSign, "utf8"), platformPublicKey, sig);
+}
+
+/** Signs the reply to an Auth callback. apiKey is the signing credential's Api-Key, tradeNo is the id from the callback body */
+function signAuthReply(privateKey, apiKey, tradeNo, code, timestamp) {
+  const stringToSign = ["ED25519", apiKey, tradeNo, String(code), String(timestamp)].join("\n");
+  return crypto.sign(null, Buffer.from(stringToSign, "utf8"), privateKey).toString("base64");
+}
+
+module.exports = { loadPrivateKey, loadPublicKey, sha256Hex, signRequest, verifyCallback, signAuthReply };
+```
+
+</CodeGroup>
+
+<Note>
+- **Java**: Ed25519 is built in since JDK 15; `HexFormat` in the example requires JDK 17. On JDK 8–14, use Bouncy Castle (`bcprov-jdk18on`); the string to sign is built the same way.
+- **Python**: install `cryptography` (`pip install cryptography`).
+- **Other languages**: any library that supports Ed25519 (RFC 8032) works. Build the string to sign as described above and check it against the test vectors.
+</Note>
+
+### Sending Requests
+
+The examples cover POST (with a body), GET (without a body) and file upload. Load the private key once at startup.
+
+<CodeGroup>
+
+```java Java
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.PrivateKey;
+import java.util.UUID;
+
+public class KeySecureClient {
+
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+
+    private final String host;
+    private final String apiKey;
+    private final PrivateKey privateKey;
+
+    public KeySecureClient(String host, String apiKey, PrivateKey privateKey) {
+        this.host = host;
+        this.apiKey = apiKey;
+        this.privateKey = privateKey;
+    }
+
+    /** JSON API. query is "" if none; body is null if none (e.g. GET) */
+    public String call(String method, String path, String query, String body) throws Exception {
+        byte[] bodyBytes = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
+        HttpRequest.Builder builder = signedRequest(method, path, query, bodyBytes);
+        if (body == null) {
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
+        } else {
+            // send exactly the bytes that were signed
+            builder.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
+        }
+        return HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    /** File upload: line 8 of the string to sign is the SHA-256 of the file content */
+    public String upload(Path file) throws Exception {
+        String path = "/open-api/v1/files/upload";
+        byte[] content = Files.readAllBytes(file);
+        String boundary = "----KeySecure" + UUID.randomUUID().toString().replace("-", "");
+        ByteArrayOutputStream multipart = new ByteArrayOutputStream();
+        multipart.write(("--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"" + file.getFileName() + "\"\r\n"
+                + "Content-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        multipart.write(content);
+        multipart.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        HttpRequest request = signedRequest("POST", path, "", content)
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(multipart.toByteArray()))
+                .build();
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    private HttpRequest.Builder signedRequest(String method, String path, String query, byte[] digestSource)
+            throws Exception {
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        String nonce = UUID.randomUUID().toString().replace("-", "");
+        String signature = KeySecureSigner.signRequest(privateKey, method, path, query, apiKey, timestamp, nonce,
+                digestSource);
+        String url = host + path + (query.isEmpty() ? "" : "?" + query);
+        return HttpRequest.newBuilder(URI.create(url))
+                .header("Api-Key", apiKey)
+                .header("Timestamp", timestamp)
+                .header("Nonce", nonce)
+                .header("Signature", signature);
+    }
+
+    public static void main(String[] args) throws Exception {
+        PrivateKey privateKey = KeySecureSigner.loadPrivateKey(Files.readString(Path.of("merchant_private.pem")));
+        KeySecureClient client = new KeySecureClient("https://sandbox-openplatform.keysecure.io", "your_api_key", privateKey);
+
+        // POST: serialize the body once and use the same string for signing and sending
+        System.out.println(client.call("POST", "/open-api/v1/account/transfer", "",
+                "{\"cardholder_no\":\"U0261126FJ8XH43K\",\"transfer_unique_no\":\"T202612150001\",\"type\":\"In\",\"balance\":\"100.00\"}"));
+        // GET: no request body
+        System.out.println(client.call("GET", "/open-api/v1/card/C202605220001/detail", "", null));
+        // File upload
+        System.out.println(client.upload(Path.of("id_front.jpg")));
+    }
+}
+```
+
+```go Go
+package main
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"example.com/sigdemo/keysecure" // replace with the package containing the signing utility
+)
+
+type Client struct {
+	Host       string
+	APIKey     string
+	PrivateKey ed25519.PrivateKey
+	HTTP       *http.Client
+}
+
+func newNonce() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b) // 32 characters
+}
+
+func (c *Client) send(method, path, query, contentType string, body, digestSource []byte) (string, error) {
+	timestamp := strconv.FormatInt(time.Now().UnixNano()/int64(time.Millisecond), 10)
+	nonce := newNonce()
+	signature := keysecure.SignRequest(c.PrivateKey, method, path, query, c.APIKey, timestamp, nonce, digestSource)
+	url := c.Host + path
+	if query != "" {
+		url += "?" + query
+	}
+	req, err := http.NewRequest(method, url, bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	req.Header.Set("Api-Key", c.APIKey)
+	req.Header.Set("Timestamp", timestamp)
+	req.Header.Set("Nonce", nonce)
+	req.Header.Set("Signature", signature)
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	out, err := io.ReadAll(resp.Body)
+	return string(out), err
+}
+
+// Call calls a JSON API. query is "" if none; body is nil if none (e.g. GET). The same bytes are signed and sent
+func (c *Client) Call(method, path, query string, body []byte) (string, error) {
+	contentType := ""
+	if body != nil {
+		contentType = "application/json"
+	}
+	return c.send(method, path, query, contentType, body, body)
+}
+
+// Upload uploads a file: line 8 of the string to sign is the SHA-256 of the file content
+func (c *Client) Upload(file string) (string, error) {
+	content, err := os.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	part, err := w.CreateFormFile("file", filepath.Base(file))
+	if err != nil {
+		return "", err
+	}
+	if _, err = part.Write(content); err != nil {
+		return "", err
+	}
+	if err = w.Close(); err != nil {
+		return "", err
+	}
+	return c.send(http.MethodPost, "/open-api/v1/files/upload", "", w.FormDataContentType(), buf.Bytes(), content)
+}
+
+func main() {
+	pemBytes, err := os.ReadFile("merchant_private.pem")
+	if err != nil {
+		panic(err)
+	}
+	privateKey, err := keysecure.LoadPrivateKey(pemBytes)
+	if err != nil {
+		panic(err)
+	}
+	client := &Client{Host: "https://sandbox-openplatform.keysecure.io", APIKey: "your_api_key",
+		PrivateKey: privateKey, HTTP: &http.Client{Timeout: 10 * time.Second}}
+
+	// POST: use the []byte from json.Marshal for both signing and sending
+	fmt.Println(client.Call(http.MethodPost, "/open-api/v1/account/transfer", "",
+		[]byte(`{"cardholder_no":"U0261126FJ8XH43K","transfer_unique_no":"T202612150001","type":"In","balance":"100.00"}`)))
+	// GET: no request body
+	fmt.Println(client.Call(http.MethodGet, "/open-api/v1/card/C202605220001/detail", "", nil))
+	// File upload
+	fmt.Println(client.Upload("id_front.jpg"))
+}
+```
+
+```python Python
+import json
+import os
+import time
+import uuid
+
+import requests
+
+from keysecure_signer import load_private_key, sign_request
+
+HOST = "https://sandbox-openplatform.keysecure.io"
+API_KEY = "your_api_key"
+with open("merchant_private.pem", "rb") as f:
+    PRIVATE_KEY = load_private_key(f.read())
+
+
+def _signed_headers(method: str, path: str, query: str, digest_source: bytes) -> dict:
+    timestamp = str(int(time.time() * 1000))
+    nonce = uuid.uuid4().hex
+    return {
+        "Api-Key": API_KEY,
+        "Timestamp": timestamp,
+        "Nonce": nonce,
+        "Signature": sign_request(PRIVATE_KEY, method, path, query, API_KEY, timestamp, nonce, digest_source),
+    }
+
+
+def call(method: str, path: str, query: str = "", body=None) -> dict:
+    """JSON API. A dict body is serialized once; the same bytes are signed and sent"""
+    data = b"" if body is None else json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    headers = _signed_headers(method, path, query, data)
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    url = HOST + path + (f"?{query}" if query else "")
+    # send the same bytes with data=; do not use json= or let params= rebuild the query string
+    return requests.request(method, url, data=data if body is not None else None, headers=headers, timeout=10).json()
+
+
+def upload(file_path: str) -> dict:
+    """File upload: line 8 of the string to sign is the SHA-256 of the file content"""
+    path = "/open-api/v1/files/upload"
+    with open(file_path, "rb") as f:
+        content = f.read()
+    headers = _signed_headers("POST", path, "", content)
+    files = {"file": (os.path.basename(file_path), content)}
+    return requests.post(HOST + path, headers=headers, files=files, timeout=30).json()
+
+
+if __name__ == "__main__":
+    print(call("POST", "/open-api/v1/account/transfer", body={
+        "cardholder_no": "U0261126FJ8XH43K", "transfer_unique_no": "T202612150001",
+        "type": "In", "balance": "100.00",
+    }))
+    print(call("GET", "/open-api/v1/card/C202605220001/detail"))
+    print(upload("id_front.jpg"))
+```
+
+```javascript Node.js (18+)
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+const { loadPrivateKey, signRequest } = require("./keysecureSigner");
+
+const HOST = "https://sandbox-openplatform.keysecure.io";
+const API_KEY = "your_api_key";
+const PRIVATE_KEY = loadPrivateKey(fs.readFileSync("merchant_private.pem", "utf8"));
+
+function signedHeaders(method, urlPath, query, digestSource) {
+  const timestamp = String(Date.now());
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  return {
+    "Api-Key": API_KEY,
+    "Timestamp": timestamp,
+    "Nonce": nonce,
+    "Signature": signRequest(PRIVATE_KEY, method, urlPath, query, API_KEY, timestamp, nonce, digestSource),
+  };
+}
+
+/** JSON API. An object body is JSON.stringify-ed once; the same string is signed and sent. Pass undefined if there is no body */
+async function call(method, urlPath, query = "", body) {
+  const payload = body === undefined ? "" : JSON.stringify(body);
+  const headers = signedHeaders(method, urlPath, query, payload);
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const url = HOST + urlPath + (query ? `?${query}` : "");
+  const resp = await fetch(url, { method, headers, body: body === undefined ? undefined : payload });
+  return resp.json();
+}
+
+/** File upload (Node.js 18+): line 8 of the string to sign is the SHA-256 of the file content */
+async function upload(filePath) {
+  const urlPath = "/open-api/v1/files/upload";
+  const content = fs.readFileSync(filePath);
+  const form = new FormData();
+  form.append("file", new Blob([content]), path.basename(filePath));
+  const resp = await fetch(HOST + urlPath, { method: "POST", headers: signedHeaders("POST", urlPath, "", content), body: form });
+  return resp.json();
+}
+
+(async () => {
+  console.log(await call("POST", "/open-api/v1/account/transfer", "", {
+    cardholder_no: "U0261126FJ8XH43K", transfer_unique_no: "T202612150001", type: "In", balance: "100.00",
+  }));
+  console.log(await call("GET", "/open-api/v1/card/C202605220001/detail"));
+  console.log(await upload("id_front.jpg"));
+})();
+```
+
+</CodeGroup>
+
+## Signing File Uploads
+
+[Upload File](/en/API/api-list/file/upload) uses `multipart/form-data`. Only one rule differs: **line 8 is the SHA-256 of the file content**, not of the whole request body (the multipart boundary is generated by the HTTP library, so the final bytes are not known before signing).
+
+- The form must contain exactly one file part named `file` and **no other form fields**.
+- Send it with your HTTP library's normal multipart support; there is no need to build the body by hand.
+
+## Retries and Time Sync
+
+- **Retries**: when retrying after a timeout or network error, generate a new `Timestamp` and `Nonce` and sign again. Keep the business reference (such as `transfer_unique_no`) unchanged; the platform deduplicates by it.
+- **Time sync**: enable NTP on your servers. Requests more than 30 seconds off return **1005**.
+- **Call the same card in order**: [Update Card Status](/en/API/api-list/card/status-update) and [Set Physical Card PIN](/en/API/api-list/card/pin-set) record the `Timestamp` of the last successful request per card. A request of the same type whose timestamp is not later than that returns **1005**, which prevents replayed old requests from rolling the card back.
+
+## Troubleshooting
+
+| Code | Common cause | Fix |
+| --- | --- | --- |
+| 1028 Signature verification failed | The signed body differs from the sent body (re-serialized by the library, whitespace, field order, Unicode escaping) | Serialize once and use the same string / bytes for signing and sending |
+| 1028 | Path is missing `/open-api`, or includes the domain or query string | The path starts at `/open-api/` and ends before `?` |
+| 1028 | The query string was sorted, encoded or decoded and no longer matches the URL | Sign the query string exactly as sent in the URL |
+| 1028 | Missing empty line when there is no query string; trailing `\n`; `\r\n` used | Exactly 8 lines joined with `\n`, no trailing newline |
+| 1028 | First line is not `ED25519`; signature output as hex or URL-safe Base64 | First line is always `ED25519`; use standard Base64 |
+| 1028 | Private key does not match the uploaded public key; still signing with the old key after replacing the public key | Compare fingerprints; switch to the new private key right after replacing the public key |
+| 1027 Signature is required | Using a signature credential's Api-Key without a `Signature` header | Every request with a signature credential must be signed |
+| 1029 Invalid Nonce format | `Nonce` is not 16–64 characters, or contains characters outside `[A-Za-z0-9_-]` | Use a UUID without hyphens |
+| 1030 No public key is bound to this credential | A signed request was sent with an Access-Token credential's Api-Key | Use the Api-Key of a signature credential for signed requests |
+| 1005 Timestamp invalid | Clock off by more than 30 seconds; timestamp in seconds; status / PIN requests for the same card sent out of order | Enable NTP; use milliseconds; call the same card in order |
+
+See [Error Codes](/en/API/error-codes) for the full list.

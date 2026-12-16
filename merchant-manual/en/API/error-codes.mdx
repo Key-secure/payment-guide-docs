@@ -65,6 +65,10 @@ title: Error Codes
 | 1024 | HTTP method not allowed. HTTP 405 |
 | 1025 | Request Content-Type is not supported. Use `application/json`. HTTP 415 |
 | 1026 | Requested response format is not supported. Use `application/json`. HTTP 406. Normal requests ignore `Accept` and always return JSON |
+| 1027 | Signature is required. With a signature credential, every request must be signed. See [Request Signing](/en/API/signature/request-signing) |
+| 1028 | Signature verification failed. See [Request Signing - Troubleshooting](/en/API/signature/request-signing#troubleshooting) for common causes |
+| 1029 | Invalid Nonce format. Must be 16–64 characters from `[A-Za-z0-9_-]` |
+| 1030 | No public key is bound to this credential. An Access-Token credential cannot send signed requests; use the Api-Key of a signature credential |
 
 ## 9.2 Cardholder (2xxx)
 

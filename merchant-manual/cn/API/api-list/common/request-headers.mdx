@@ -2,13 +2,15 @@
 title: 请求头参数
 ---
 
-所有 API 请求均需携带以下请求头（标注为回调专用的除外）：
+所有 API 请求均需携带以下请求头。认证方式分为 **签名认证（Ed25519，推荐）** 和 **Access-Token（过渡期）** 两种，由所用凭证类型决定，见 [请求签名](/cn/API/signature/request-signing#凭证类型)。
 
 | **字段名** | **描述** | **必填** | **说明** |
 | --- | --- | --- | --- |
-| Api-Key | apiKey（商户凭证，与 IP 白名单绑定） | 是 | 所有接口均必填；获取 Token 时仅需此项（配合 Timestamp） |
+| Api-Key | apiKey（商户凭证，与 IP 白名单绑定） | 是 | 所有接口均必填 |
 | Timestamp | Unix 时间戳（毫秒） | 是 | 与服务器相差超过 30 秒（含边界）或无法解析时返回 **1005**，HTTP **400** |
-| Access-Token | 登录标识 | 是* | 除获取 Token 外必填。缺失返回 **1006**，失效返回 **1007**，HTTP **401** |
+| Nonce | 请求随机串 | 是* | 签名凭证必填。每个请求唯一，16–64 位 `[A-Za-z0-9_-]`，格式错误返回 **1029** |
+| Signature | Ed25519 请求签名 | 是* | 签名凭证必填。标准 Base64。缺失返回 **1027**，校验失败返回 **1028**；签名规则见 [请求签名](/cn/API/signature/request-signing) |
+| Access-Token | 登录标识 | 是* | 仅 Access-Token 凭证（过渡期）必填，签名凭证不需要。缺失返回 **1006**，失效返回 **1007**，HTTP **401** |
 | Timezone | 时区 | 否 | 默认 UTC+8。支持 Java ZoneId 格式（如 `Asia/Shanghai`、`UTC+8`、`+08:00`），仅影响带 `start_time` / `end_time` 的列表查询与返回时间；非法值按系统异常返回 **1001** |
 | Language | 响应 `msg` 语言 | 否 | 如 `zh_CN` / `en_US`；影响错误码多语言 |
 | Content-Type | 请求内容类型 | 是* | 带请求体的接口必须为 `application/json`，可附加 charset（如 `application/json; charset=utf-8`）；GET 等无请求体接口可不携带。其他类型返回 **1025**，HTTP **415**。[上传文件](/cn/API/api-list/file/upload) 使用 `multipart/form-data` |
@@ -19,20 +21,22 @@ title: 请求头参数
 
 | **字段名** | **描述** |
 | --- | --- |
-| Timestamp | 签名时间戳（Unix 毫秒） |
-| Signature | HMAC-SHA256 签名值 |
-| Sign-Version | 签名算法版本，取值为 `V1` 或 `V2`。存量商户为 V1，新商户默认 V2，按商户切换 |
+| Timestamp | 签名时间戳（Unix 毫秒），每次发送（含重试）重新生成 |
+| Signature | 签名值。V2 为 Ed25519 签名的标准 Base64；V1 为 HMAC-SHA256 的 64 位小写十六进制 |
+| Sign-Version | 签名版本，取值为 `V1` 或 `V2`。新商户默认 V2，存量商户为 V1，可在商户后台切换 |
+| Platform-Key-Id | 仅 V2。签名所用平台密钥的标识，用于选择平台公钥 |
 | Timezone | 默认 UTC+8 |
-| Content-Type | `application/json` |
+| Content-Type | V2 为 `application/json; charset=utf-8`；V1 为 `application/json` |
 
-验签规则见 [代码工具类 - 签名工具类](/cn/API/code-utils)。
+V2 验签规则见 [回调验签与授权应答签名](/cn/API/signature/callback-verification)，V1 见 [代码工具类 - V1 签名工具类](/cn/API/code-utils)。
 
 ### 使用说明
 
 #### 认证模式
 
-- **获取 Token**：仅需 `Api-Key` + `Timestamp`，无需 `Access-Token`
-- **其他接口**：均需 `Api-Key` + `Timestamp` + `Access-Token`
+- **签名凭证（推荐）**：所有接口均需 `Api-Key` + `Timestamp` + `Nonce` + `Signature`，不使用 `Access-Token`，也不需要调用获取 Token 接口
+- **Access-Token 凭证（过渡期）**：先调用获取 Token 接口（仅需 `Api-Key` + `Timestamp`），其他接口需 `Api-Key` + `Timestamp` + `Access-Token`
+- 签名凭证的请求缺少 `Signature` 返回 **1027**；Access-Token 凭证发送签名请求返回 **1030**
 
 #### 时间校验
 
@@ -62,24 +66,14 @@ title: 请求头参数
 
 #### 回调签名
 
-平台回调请求头带 `Signature`、`Sign-Version`、`Timestamp`。`appId` 为商户 Api-Key，密钥为 API Secret。待签字符串按 key 字典序拼成 `key=value&key=value`，再做 HMAC-SHA256，结果为 64 位小写十六进制。
+平台回调请求头带 `Sign-Version`、`Timestamp`、`Signature`（V2 另带 `Platform-Key-Id`）。
 
-- **V1**：参与签名的是 `appId`、`timestamp`，以及回调体里 `data` 的第一层字段。嵌套对象按 JSON 字符串参与，`null` 跳过。
-- **V2**：参与签名的是 `appId`、`timestamp`，以及 `bodySha256`。`bodySha256` 是完整请求体原文 UTF-8 字节的 SHA-256，小写十六进制。V2 不重新解析 JSON。
+- **V2（推荐）**：平台为每个商户单独生成 Ed25519 密钥，商户用平台公钥验签，签名覆盖完整请求体；授权回调（Auth）应答须签名。见 [回调验签与授权应答签名](/cn/API/signature/callback-verification)。
+- **V1**：以 API Secret 为密钥做 HMAC-SHA256，签名覆盖 `appId`、`timestamp` 以及 `data` 的第一层字段。见 [代码工具类 - V1 签名工具类](/cn/API/code-utils)。
 
 ### curl 调用示例
 
-基础示例（获取 Token）：
-
-```bash
-curl --request GET \
-     --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
-     --header 'Content-Type: application/json' \
-     --header 'Api-Key: your_api_key' \
-     --header 'Timestamp: 1716307200000'
-```
-
-完整示例（带 Access-Token）：
+签名凭证（推荐）：`Nonce`、`Signature` 由商户服务端按 [请求签名](/cn/API/signature/request-signing) 规则计算，示例中为占位值。
 
 ```bash
 curl --request POST \
@@ -87,7 +81,8 @@ curl --request POST \
      --header 'content-type: application/json' \
      --header 'Api-Key: your_api_key' \
      --header 'Timestamp: 1716307200000' \
-     --header 'Access-Token: your_access_token' \
+     --header 'Nonce: your_nonce' \
+     --header 'Signature: your_signature' \
      --header 'Timezone: UTC+8' \
      --header 'Language: zh_CN' \
      --data '{
@@ -95,6 +90,15 @@ curl --request POST \
        "cardholder_unique_no": "MERCHANT_USER_001",
        "sumsub_share_token": "your_sumsub_share_token"
      }'
+```
+
+Access-Token 凭证（过渡期）：先获取 Token，再将上例中的 `Nonce`、`Signature` 两个请求头替换为 `Access-Token`。
+
+```bash
+curl --request GET \
+     --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
+     --header 'Api-Key: your_api_key' \
+     --header 'Timestamp: 1716307200000'
 ```
 
 ### 域名替换
@@ -117,3 +121,7 @@ curl --request POST \
 | 1026 | 不支持请求的响应格式 | Response format not acceptable |
 | 1006 | Access-Token 不能为空 | Access-Token is required |
 | 1007 | Access-Token 已失效 | Access-Token invalid or expired |
+| 1027 | Signature 不能为空 | Signature is required |
+| 1028 | 签名校验失败 | Signature verification failed |
+| 1029 | Nonce 格式不正确 | Invalid Nonce format |
+| 1030 | 凭证未绑定公钥，请绑定公钥后使用签名认证 | No public key is bound to this credential. Bind a public key and use signature authentication |

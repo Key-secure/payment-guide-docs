@@ -43,14 +43,14 @@ Complete the following preparations to ensure smooth API integration:
 | --- | --- | --- |
 | **Select Integration Mode** | Confirm whether to adopt credit extension or authorization mode | Merchant |
 | **Apply for a Merchant Account** | Contact the business team to obtain a merchant account for the relevant environment. | Business Team |
-| **Configure API Credentials** | Sign in to the merchant portal for the relevant environment. Under **api manage**, create credentials to obtain your `Api-Key` and `SecretKey`. | Merchant |
+| **Configure API Credentials** | Generate an Ed25519 key pair on your server, sign in to the merchant portal for the relevant environment, and under **api manage** create a signature credential with your public key to obtain the `Api-Key` and `API Secret` (the `SecretKey`). See [Request Signing](/en/API/signature/request-signing) | Merchant |
 | **API Request IP Whitelist (Merchant → KeySecure)** | In the merchant portal for the relevant environment, add the public outbound IPv4 addresses of the merchant servers that call the API. KeySecure checks the source IP of API requests against this whitelist. | Merchant |
 | **Notification URL Configuration** | Configure URL to receive transaction notifications (for card changes, consumption orders, authorization notifications, etc.) | Merchant Backend |
 | **Set Up a Sumsub Account and Verification Level** | Open your own Sumsub account, sign an agreement with Sumsub, and [configure a verification level](https://docs.sumsub.com/docs/configure-verification-levels). Start early to avoid delaying integration testing. | Merchant |
 | **Configure KYC Data Sharing** | As the data donor, [add ChainUp as a recipient](https://docs.sumsub.com/docs/manage-sharing-partners) in Sumsub. The recipient `clientId` is `chainup.com_135887`. | Merchant |
 | **Integrate and Test Sumsub KYC** | Integrate Sumsub KYC into your frontend. After the user completes verification, your backend [generates a share token for ChainUp](https://docs.sumsub.com/reference/generate-share-token) and passes it as `sumsub_share_token` in the [Cardholder Authentication Application](/en/API/api-list/cardholder/apply). The KeySecure sandbox also requires the actual Sumsub workflow; simulated KYC review is not supported. | Merchant Frontend / Backend |
 | **Confirm How to Retrieve Card Information** | Select an integration method based on PCI certification: merchants without a PCI certificate must integrate the [Iframe SDK](/en/API/sdk-download); merchants with a PCI certificate and the required permission enabled may call the [Card Private Information API](/en/API/api-list/card/private-info) | Merchant |
-| **Key Management** | Securely store `SecretKey` for encrypting/decrypting sensitive information (CVV/PIN) and signature verification | Merchant Backend |
+| **Key Management** | Securely store your private key (request signing, Auth reply signing) and `SecretKey` (CVV/PIN encryption, V1 callback verification); configure the platform public key (V2 callback verification) | Merchant Backend |
 | **Test Integration** | Complete full process testing in sandbox environment (user authentication → card application → consumption, etc.) | Merchant |
 
 ### Complete API Basic Configuration
@@ -73,9 +73,10 @@ After signing in, go to **System → Company Configuration → api manage** to c
 </Frame>
 
 <Note>
-- The `SecretKey` is shown only once, when you create the credential. Copy it immediately and store it securely.
-- You can manage multiple API credentials in the merchant portal, but only one can be enabled at a time. Enabling a new credential immediately invalidates the previous one, with no grace period.
-- After switching credentials, KeySecure uses the newly enabled credential's `SecretKey` to sign retried or manually resent notifications, even if they were first sent before the switch. Use the new key to verify these signatures.
+- Create a **signature credential (Ed25519)**: requests are signed with your private key and no `Access-Token` is needed. Access-Token credentials are for the transition period only; see the [Signature Upgrade Guide](/en/API/signature/upgrade-guide).
+- The `SecretKey` (shown as API Secret in the portal) is displayed only once, when you create the credential. Copy it immediately and store it securely. It is not used for request signing; it only encrypts sensitive data and verifies V1 callbacks, and each credential has its own.
+- Up to 3 credentials can be enabled at the same time, so old and new credentials can coexist for seamless migration and key rotation. Disabling a credential takes effect immediately.
+- Callback signature V2 uses the platform signing key and does not depend on credentials. V1 callbacks (including retries and resends) are signed with the `SecretKey` of the earliest created enabled credential; if it is disabled, the platform switches to another credential's `SecretKey`.
 - The `Api-Key` does not expire.
 </Note>
 
@@ -93,7 +94,7 @@ The curl examples use the sandbox API domain by default. For production, replace
 1. **Complete sandbox testing**: Verify key API calls and webhook handling.
 2. **Obtain a production merchant account**: Contact the KeySecure business team to confirm go-live arrangements and obtain your production merchant account.
 3. **Configure production**: Create API credentials in the production merchant portal, then configure the API request IP whitelist and Notification URL. If you restrict inbound traffic, allow the production webhook source IP. Set up separate credentials for sandbox and production; do not reuse them across environments.
-4. **Switch and verify**: Switch to the production API domain, obtain a new `Access-Token` using production credentials, and verify API authentication and webhook delivery.
+4. **Switch and verify**: Switch to the production API domain, call the APIs with your production signature credential (private key and `Api-Key`), and verify API authentication and callback verification.
 
 ### Webhook Source IP Addresses
 

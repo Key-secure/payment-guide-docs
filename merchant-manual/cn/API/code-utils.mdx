@@ -2,21 +2,19 @@
 title: 代码工具类
 ---
 
-## 10.1 签名工具类
+## 10.1 回调签名工具类
 
-平台回调商户时，请求头携带 `Timestamp`、`Signature`、`Sign-Version`、`Timezone`（UTC+8）。`Sign-Version` 取值为 `V1` 或 `V2`，存量商户为 V1，新商户默认 V2，按商户切换。商户应按请求头里的 `Sign-Version` 选择验签方式，见 [请求头参数 - 回调签名](/cn/API/api-list/common/request-headers)。
+平台回调商户时，请求头携带 `Timestamp`、`Signature`、`Sign-Version`、`Timezone`（UTC+8）。商户应按请求头中的 `Sign-Version` 选择验签方式：
 
-两个版本都以 API Secret（UTF-8）为密钥做 HMAC-SHA256，`appId` 为商户 Api-Key，结果为 64 位小写十六进制。两个版本使用各自独立的工具类，不要混用：
-
-| 版本 | 工具类 | 覆盖范围 | 下架时间 |
+| 版本 | 签名方式 | 覆盖范围 | 验签说明 |
 | --- | --- | --- | --- |
-| V1 | `SignUtils.sign` | 仅 `data`，**不含** 顶层 `id`、`action` | 待定 |
-| V2 | `CallbackSignV2Utils.sign` | 完整请求体（含 `id`、`action`、`data`） | — |
+| **V2（推荐）** | 平台 Ed25519 私钥签名，商户用平台公钥验签 | 完整请求体（含 `id`、`action`、`data`） | 见 [回调验签与授权应答签名](/cn/API/signature/callback-verification)，含多语言示例与测试向量 |
+| V1 | HMAC-SHA256，密钥为 API Secret（`SecretKey`），`appId` 为 Api-Key | 仅 `data`，**不含** 顶层 `id`、`action` | 见下方 `SignUtils` |
 
-V2 的 `bodySha256` 是收到的请求体原文 UTF-8 字节的 SHA-256，小写十六进制。
+新商户默认 V2，存量商户为 V1，可在商户后台 **API配置管理** 中切换。
 
 <Warning>
-V1 将在限定期限内下架，具体下架时间另行通知。仍在使用 V1 的商户请尽早完成 V2 验签改造，并联系平台切换签名版本。
+V1 将在限定期限内下架，具体下架时间另行通知。仍在使用 V1 的商户请尽早按 [签名升级指引](/cn/API/signature/upgrade-guide) 完成 V2 验签改造并切换。
 </Warning>
 
 ### V1：SignUtils
@@ -77,181 +75,19 @@ public class SignUtils {
 }
 ```
 
-### V2：CallbackSignV2Utils
-
-```java
-public final class CallbackSignV2Utils {
-
-    private CallbackSignV2Utils() {
-    }
-
-    public static String sign(String appId, String timestamp, String rawBody, String secret)
-            throws GeneralSecurityException {
-        HexFormat hex = HexFormat.of();
-        String bodySha256 = hex.formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(rawBody.getBytes(StandardCharsets.UTF_8)));
-        String toSign = "appId=" + appId + "&bodySha256=" + bodySha256 + "&timestamp=" + timestamp;
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-        return hex.formatHex(mac.doFinal(toSign.getBytes(StandardCharsets.UTF_8)));
-    }
-}
-```
-
 <Note>
-- **V1**：参与签名的公共参数仅 **`appId`**、**`timestamp`** 及 **data 内各字段**；顶层 `id`、`action` **不参与**签名。`buildBodyMap` 为 **public** 方法，商户验签时可复用相同逻辑。
-- **V2**：必须用收到的请求体**原文**计算 `bodySha256`。先解析成对象再序列化，字段顺序、空格或数字格式变化都会导致验签失败。
-- 平台每次回调都会携带 `Sign-Version`。取值不是 `V1` / `V2` 或缺失时，商户应拒绝该请求。
+- 参与 V1 签名的公共参数仅 **`appId`**、**`timestamp`** 及 **`data` 内各字段**；顶层 `id`、`action` **不参与**签名。`buildBodyMap` 为 **public** 方法，商户验签时可复用相同逻辑。
+- `appId` 与 `SecretKey` 取最早创建的已启用凭证；停用该凭证后，平台会改用另一个已启用凭证的 Api-Key 与 `SecretKey`。
 - 依赖版本：`com.alibaba:fastjson:2.0.64`、`org.apache.commons:commons-lang3:3.17.0`；HMAC 使用 JDK 自带 `javax.crypto`。
 </Note>
 
-### 验签流程
+### V1 验签流程
 
-1. 读取**原始请求体字节**，不要先反序列化再序列化（如使用框架的 raw body、`ContentCachingRequestWrapper`）。
-2. 读取 `Sign-Version`：`V2` 按下列步骤验签；`V1` 按上方 `SignUtils.sign` 对 `data` 验签；其他值或缺失则拒绝。
-3. 校验 `Timestamp`：`|当前毫秒 - Timestamp| ≤ 300000`（5 分钟），超出则拒绝，防止重放。
-4. 用 `CallbackSignV2Utils.sign` 计算期望签名：`bodySha256 = hex(SHA-256(rawBody))`，拼接待签字符串，用 API Secret 计算 HMAC-SHA256。
-5. 与 `Signature` 做**常量时间比较**，不一致则拒绝。
-6. 验签通过后再解析 JSON：`id`、`action` 必须非空；按 `id` 幂等去重（重试时同一 `id` 可能多次送达，签名不同但内容相同）；按 `action` 分发。
-7. 处理成功返回 HTTP 200，body 为 `{"code":0}`。其他应答视为失败，平台按 1、2、5、10、30 分钟重试，最多 5 次。
-
-### V2 多语言验签示例
-
-<CodeGroup>
-
-```java Java
-boolean verifyV2(byte[] rawBody, String appId, String secret, String ts, String sign) throws Exception {
-    if (Math.abs(System.currentTimeMillis() - Long.parseLong(ts)) > 300_000L) {
-        return false;
-    }
-    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(rawBody));
-    String toSign = "appId=" + appId + "&bodySha256=" + sha + "&timestamp=" + ts;
-    Mac mac = Mac.getInstance("HmacSHA256");
-    mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-    String expect = HexFormat.of().formatHex(mac.doFinal(toSign.getBytes(StandardCharsets.UTF_8)));
-    return MessageDigest.isEqual(expect.getBytes(StandardCharsets.US_ASCII), sign.getBytes(StandardCharsets.US_ASCII));
-}
-```
-
-```python Python
-import hashlib
-import hmac
-import time
-
-MAX_SKEW_MS = 300_000
-
-
-def sign_v2(app_id: str, secret: str, timestamp: str, raw_body: bytes) -> str:
-    body_sha256 = hashlib.sha256(raw_body).hexdigest()
-    string_to_sign = f"appId={app_id}&bodySha256={body_sha256}&timestamp={timestamp}"
-    return hmac.new(secret.encode("utf-8"), string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
-
-
-def verify_v2(raw_body: bytes, headers: dict, app_id: str, secret: str) -> bool:
-    if headers.get("Sign-Version") != "V2":
-        return False
-    timestamp = headers.get("Timestamp", "")
-    signature = headers.get("Signature", "")
-    if not timestamp.isdigit() or abs(int(time.time() * 1000) - int(timestamp)) > MAX_SKEW_MS:
-        return False
-    expected = sign_v2(app_id, secret, timestamp, raw_body)
-    return hmac.compare_digest(expected, signature)
-```
-
-```javascript Node.js
-const crypto = require('crypto');
-
-const MAX_SKEW_MS = 300000;
-
-function signV2(appId, secret, timestamp, rawBody) {
-  const bodySha256 = crypto.createHash('sha256').update(rawBody).digest('hex');
-  const stringToSign = `appId=${appId}&bodySha256=${bodySha256}&timestamp=${timestamp}`;
-  return crypto.createHmac('sha256', Buffer.from(secret, 'utf8')).update(stringToSign, 'utf8').digest('hex');
-}
-
-function verifyV2(rawBody, headers, appId, secret) {
-  if (headers['sign-version'] !== 'V2') return false;
-  const timestamp = headers['timestamp'] || '';
-  const signature = headers['signature'] || '';
-  if (!/^\d+$/.test(timestamp) || Math.abs(Date.now() - Number(timestamp)) > MAX_SKEW_MS) return false;
-  const expected = Buffer.from(signV2(appId, secret, timestamp, rawBody), 'utf8');
-  const actual = Buffer.from(signature, 'utf8');
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-}
-
-module.exports = { signV2, verifyV2 };
-```
-
-```go Go
-package callback
-
-import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
-	"net/http"
-	"strconv"
-	"time"
-)
-
-const maxSkewMs = 300000
-
-func SignV2(appID, secret, timestamp string, rawBody []byte) string {
-	sum := sha256.Sum256(rawBody)
-	stringToSign := "appId=" + appID + "&bodySha256=" + hex.EncodeToString(sum[:]) + "&timestamp=" + timestamp
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(stringToSign))
-	return hex.EncodeToString(mac.Sum(nil))
-}
-
-func VerifyV2(rawBody []byte, header http.Header, appID, secret string) bool {
-	if header.Get("Sign-Version") != "V2" {
-		return false
-	}
-	timestamp := header.Get("Timestamp")
-	ts, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil {
-		return false
-	}
-	if diff := time.Now().UnixMilli() - ts; diff > maxSkewMs || diff < -maxSkewMs {
-		return false
-	}
-	expected := SignV2(appID, secret, timestamp, rawBody)
-	return hmac.Equal([]byte(expected), []byte(header.Get("Signature")))
-}
-```
-
-</CodeGroup>
-
-### V2 测试向量
-
-公共参数：`appId=ak_test_001`，`apiSecret=test_secret_key_123`，`Timestamp=1764640000000`。请求体为下列字符串原文（无多余空格、换行）。可用来核对自己的实现。
-
-**向量 1（ASCII）**
-
-```text
-body       = {"id":"N2612020000001","action":"Reserve_fund_changed","data":{"transaction_no":"RF2612020001","type":"Manage_fee","amount_type":"reduce","symbol":"USD","amount":"12.34","reserve_amount":"1250","ctime":1764641100000}}
-bodySha256 = 677bc862ee5593add2c44604111ac06b339234ead3a71722c66fdb8d101b4b91
-Signature  = b3013d1473072822515b0d758fd709eee3f0fde4604d2f20b084381670f55ab0
-```
-
-**向量 2（中文，UTF-8 原文，不做 \u 转义）**
-
-```text
-body       = {"id":"N2612020000002","action":"Cardholder_kyc_status","data":{"cardholder_no":"U0261126FJ8XH43K","cardholder_unique_no":"商户-001","status":"Rejected","can_resubmit":true,"reason":"证件已过期","source":"API","auth_time":1764641100000}}
-bodySha256 = 2dd08e6c48e0856d529233947ee57a810b49bb8240e683b7e010e41a80b05c14
-Signature  = f4aa4407bdbe36ffc4df852d0a062b5ddccb2aae72452f5c0ca563eb17803994
-```
-
-**向量 3（嵌套对象与数组）**
-
-```text
-body       = {"id":"N2612020000003","action":"Consumption","data":{"consume_no":"C001","fee_detail":[{"fee_type":"auth","amount":"0.25"},{"fee_type":"fx","amount":"0.10"}],"merchant_info":{"merchant_name":"Apple","merchant_mcc":"5732"}}}
-bodySha256 = 7d75512509a8f144c485976b5550f337010cfaa989e818d1e79b28d8fbbd4d8a
-Signature  = d11b4382e908cd389b808406690db1cd1f999b965c89a1d770b6c76678765b3c
-```
-
-改动请求体任意一个字符（包括 `id`、`action`），签名都会变化。
+1. 读取 `Sign-Version`：`V1` 按下列步骤验签；`V2` 按 [回调验签与授权应答签名](/cn/API/signature/callback-verification) 验签；其他值或缺失则拒绝。
+2. 校验 `Timestamp`：`|当前毫秒 - Timestamp| ≤ 300000`（5 分钟），超出则拒绝。
+3. 取请求体中 `data` 对象的 JSON 文本，用 `SignUtils.sign(appId, Timestamp, data 的 JSON 文本, SecretKey)` 计算期望签名，与 `Signature` 做**常量时间比较**，不一致则拒绝。
+4. 验签通过后再处理：按 [通知说明](/cn/API/api-list/webhook/notification-guide) 做幂等，按 `action` 分发。
+5. 处理成功返回 HTTP 200，body 为 `{"code":0}`。其他应答视为失败，平台按 1、2、5、10、30 分钟重试，最多 5 次。
 
 ## 10.2 商户敏感数据加解密工具类
 
@@ -262,6 +98,10 @@ Signature  = d11b4382e908cd389b808406690db1cd1f999b965c89a1d770b6c76678765b3c
 | `GET /card/{card_no}/private/info` | 服务端 → 商户 | 响应 `data` 为加密字符串，商户解密后得 JSON |
 | `POST /card/active` | 商户 → 服务端 | 请求 `cvv` 须为加密后的 Base64 密文 |
 | `POST /card/pin/set` | 商户 → 服务端 | 请求 `pin` 须为加密后的 Base64 密文 |
+
+<Note>
+`SecretKey` 即商户后台显示的 API Secret，**每个凭证各不相同**。平台按 **本次请求所用凭证** 的 `SecretKey` 加解密，请按 `Api-Key` 对应保存；更换凭证时同时更换 `SecretKey`。`SecretKey` 不参与请求签名。
+</Note>
 
 ### 算法说明
 

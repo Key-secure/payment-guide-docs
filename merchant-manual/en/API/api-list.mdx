@@ -6,7 +6,7 @@ title: API List
 
 All interface paths use the `/open-api` prefix.
 
-Except for **Get Token**, all other interfaces require the headers: `Api-Key`, `Timestamp`, `Access-Token`.
+Every endpoint requires `Api-Key` and `Timestamp`, plus authentication by credential type: signature credentials (recommended) send `Nonce` and `Signature` (see [Request Signing](/en/API/signature/request-signing)); Access-Token credentials (transition period) send `Access-Token`.
 
 ### 1. Common Interfaces (Both Credit & Authorization Modes)
 
@@ -14,7 +14,7 @@ Interfaces supported by both credit extension and authorization modes.
 
 | Module | Method | Path | Description |
 | ---- | ---- | ---- | ---- |
-| Authentication | GET | /open-api/v1/merchant/token | Get Access-Token (only requires Api-Key; no Access-Token needed) |
+| Authentication | GET | /open-api/v1/merchant/token | Get Access-Token (Access-Token credentials only; not needed with signature credentials) |
 | Cardholder | POST | /open-api/v1/cardholder/apply | Cardholder authentication application (ShareToken mode) |
 | Cardholder | POST | /open-api/v1/cardholder/profile/apply | Cardholder authentication application (profile mode) |
 | File | POST | /open-api/v1/files/upload | Upload a profile attachment (`multipart/form-data`) |
@@ -75,7 +75,7 @@ Path prefix:
 ### By Business Flow
 
 **Cardholder Flow:**
-1. Get Token → `GET /merchant/token`
+1. Prepare request signing (signature credentials) or get a token (Access-Token credentials) → `GET /merchant/token`
 2. Cardholder authentication application → `POST /cardholder/apply`
 3. Query cardholder → `POST /cardholder/list` or `GET /cardholder/{cardholder_no}/info`
 
@@ -137,10 +137,11 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 
 ### Authentication Requirements
 
-| Interface | Requires Api-Key | Requires Access-Token | Notes |
+| Interface | Requires Api-Key | Authentication | Notes |
 | ---- | ---- | ---- | ---- |
-| Get Token | ✓ | ✗ | Only requires Api-Key + Timestamp |
-| Other interfaces | ✓ | ✓ | Requires full authentication |
+| All endpoints (signature credentials, recommended) | ✓ | `Nonce` + `Signature` | No Access-Token; see [Request Signing](/en/API/signature/request-signing) |
+| Get Token (Access-Token credentials) | ✓ | None | Only requires Api-Key + Timestamp |
+| Other endpoints (Access-Token credentials) | ✓ | `Access-Token` | Transition period only |
 
 ### Prerequisites
 

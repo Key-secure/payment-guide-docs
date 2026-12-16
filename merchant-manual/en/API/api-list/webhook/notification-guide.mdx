@@ -29,7 +29,7 @@ When designing idempotency keys:
 
 - `id` only identifies one notification delivery and must not be used as the business idempotency key; a single business order number (e.g. `consume_no` of a consumption notification) can map to multiple notifications with different `id` values.
 - Implement business idempotency on the business order number in `data` plus status or event, advance statuses in order, and ignore duplicate arrivals of a status already processed.
-- Top-level `id` and `action` are not covered by the signature (see [Code Utilities](/en/API/code-utils)). Base business processing on signature-verified `data`; do not judge whether a request is legitimate by `id` or `action` alone, and never treat a notification that fails signature verification as successful.
+- Callback signature V2 covers the entire body, including `id` and `action` (see [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification)). V1 covers `data` only; top-level `id` and `action` are not signed (see [Code Utilities](/en/API/code-utils)). Never treat a notification that fails verification as successful, and with V1 do not judge a request legitimate by `id` or `action` alone.
 
 ## Manual Resending
 

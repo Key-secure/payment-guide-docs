@@ -1,0 +1,401 @@
+---
+title: Callback Verification and Auth Reply Signing
+description: Verify callbacks with the platform public key (Sign-Version V2) and sign replies to Auth callbacks
+---
+
+KeySecure signs every callback sent to your notification URL. Verify the signature before processing. There are two callback signature versions, selected by **Callback Signature Version** in the merchant portal:
+
+| Version | Signing | Coverage | Auth reply | Notes |
+| --- | --- | --- | --- | --- |
+| **V2 (recommended)** | Platform Ed25519 private key; verify with the platform public key | Entire request body (`id`, `action`, `data`) | Must be signed | Default for new merchants |
+| V1 | HMAC-SHA256 with the API Secret | `data` only | Not signed | Existing merchants; to be retired |
+
+Why V2: the platform generates a dedicated signing key for each merchant. The private key stays on the platform and you get the public key, so no third party can forge callbacks. The signature covers the whole body, and your replies to authorization callbacks are signed too, so the platform can confirm that an approval really came from you.
+
+<Note>
+For V1 verification, see [Code Utilities - V1 Signing Utility](/en/API/code-utils). To switch from V1 to V2, see [Signature Upgrade Guide - Switch Callbacks to V2](/en/API/signature/upgrade-guide#switch-callbacks-to-v2).
+</Note>
+
+## Get the Platform Public Key
+
+In the merchant portal, go to **System → Company Configuration → api manage → Platform Signing Key**:
+
+- For newly onboarded merchants, the platform has already generated and activated a signing key. If there is none, click **Generate Key** (Google Authenticator code required).
+- Copy the **platform public key (PEM)** into your system and note the **key ID** shown on the card (27 characters starting with `pk_`). It is sent as the `Platform-Key-Id` callback header.
+- The page also shows the public key fingerprint for checking.
+
+The platform private key is stored encrypted and is never returned by any API.
+
+## Callback Headers (V2)
+
+| Header | Description |
+| --- | --- |
+| `Sign-Version` | Always `V2` |
+| `Platform-Key-Id` | ID of the platform key used for signing; use it to select the platform public key |
+| `Timestamp` | Unix timestamp in milliseconds. Regenerated for every delivery, including retries |
+| `Signature` | Ed25519 signature in standard Base64 |
+| `Timezone` | Defaults to `UTC+8` |
+| `Content-Type` | `application/json; charset=utf-8` |
+
+## Verification Steps
+
+1. **Read the raw request body bytes.** Do not deserialize and re-serialize; changes in field order, whitespace or number format break verification.
+2. `Sign-Version` must be `V2`. **After switching to V2, reject any other version** to prevent downgrade attacks.
+3. Select the platform public key by `Platform-Key-Id`. Reject unknown key IDs.
+4. Check that `Timestamp` is within **±5 minutes** of your server time.
+5. Build the string to sign (3 lines joined with `\n`, no trailing newline) and verify `Signature` with the platform public key:
+
+```text
+ED25519
+{Timestamp}
+{SHA-256 of the raw request body bytes, 64 lowercase hex characters}
+```
+
+6. Only after verification succeeds, parse the JSON and dispatch by `action`.
+
+Reply as specified by each notification. For regular notifications, return HTTP 200 with `{"code":0}` on success; any other reply counts as a failure and the platform retries automatically. See [Notification Guide](/en/API/api-list/webhook/notification-guide).
+
+<Note>
+- The same notification may be delivered several times because of retries (`id` stays the same; `Timestamp` and `Signature` change each time). Handle duplicates as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide).
+- Notifications may arrive out of order (for example, a retried earlier status change arriving late). Use the time in `data` to tell which is newer and ignore changes older than what you have already processed.
+</Note>
+
+## Signing Auth Replies
+
+Only merchants in **authorization mode** receive [Auth Order Notifications](/en/API/api-list/webhook/auth). When the callback signature version is V2, your reply **must be signed**. The platform applies the reply code only after verifying the signature.
+
+**Reply body**: three fields are added to `code` and `message`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `code` | number | Reply code: `0` approve, `101` insufficient balance, any other value declines |
+| `message` | string | Decline reason; not signed |
+| `api_key` | string | Api-Key of the signing credential. Must be an **enabled signature credential** of your merchant account |
+| `timestamp` | number | Unix timestamp in milliseconds at reply time |
+| `signature` | string | Ed25519 signature in standard Base64 |
+
+```json
+{
+  "code": 0,
+  "message": "",
+  "api_key": "AP0123456789abcdef0123456789abcdef123456",
+  "timestamp": 1765612800123,
+  "signature": "cpMXZ5wP0WOkbzozWcZQHXoOC1LYBGou8G76eyHPvdD4wpZq8gnEbUvmf1Clf4hziWnHB8PtjFrF+bj1agWOBw=="
+}
+```
+
+**String to sign** (5 lines joined with `\n`, no trailing newline), signed with the **private key** of the credential identified by `api_key` (the same key used for that credential's request signing):
+
+```text
+ED25519
+{api_key}
+{id from the callback request body}
+{code as a decimal integer, e.g. 0 or 101}
+{timestamp}
+```
+
+<Warning>
+The platform **declines the transaction** and raises an alert if: `api_key` or `signature` is missing; `api_key` is not an enabled signature credential of your account; the signature is invalid; or `timestamp` is more than ±5 minutes from platform time. `code = 101` (insufficient balance) must also be signed; it is not treated as insufficient balance if verification fails.
+
+Auth callbacks must be answered within **800 milliseconds**, including network round trip. Signing is fast, but load the private key at startup instead of reading the file on every request.
+</Warning>
+
+## Rotating the Platform Key
+
+You can rotate the platform signing key in the merchant portal. Old and new public keys coexist during rotation, so callbacks are not interrupted:
+
+<Steps>
+  <Step title="Generate a new key">
+    Under **Platform Signing Key**, click **Generate New Key** (Google Authenticator code required). The new key is **Pending**; callbacks are still signed with the current key.
+  </Step>
+  <Step title="Add the new public key to your system">
+    Add the new public key to your platform key map under its key ID, and keep the old one.
+  </Step>
+  <Step title="Activate the new key">
+    Activate the new key in the merchant portal (Google Authenticator code required). From then on, all callbacks, including retries, are signed with the new key and the old key is retired.
+  </Step>
+  <Step title="Remove the old public key">
+    Once callbacks arrive with the new `Platform-Key-Id`, remove the old public key from your system.
+  </Step>
+</Steps>
+
+## Test Vectors
+
+<Warning>
+The test platform key is only for checking your verification function. **Never use it in any environment.**
+</Warning>
+
+Test platform public key:
+
+```text
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEATuq8mXCbnHHnFfFct0oMYD2xS6b6q1czLh+dL/SQH8Q=
+-----END PUBLIC KEY-----
+```
+
+**Callback verification**
+
+| Item | Value |
+| --- | --- |
+| Body | `{"id":"N202612130001","action":"Consumption","data":{"consume_no":"C001","amount":"10.00"}}` |
+| Timestamp | `1765612800000` |
+| Body SHA-256 | `6ea43a42c6878be421c0d1420d9dfcfaea207fb88026fc52f9f3dc66ba41b540` |
+| Signature | `eCiCz4uqhukLjBNzYWScTExajJbbksCiytnH4/btTfT2woSbznTqt2TI/bvyNo3feSKdxUxETZwe0H1sWIclAQ==` |
+
+Changing any single character of the body makes verification fail.
+
+**Auth reply signature** (using the test merchant private key from [Request Signing - Test Vectors](/en/API/signature/request-signing#test-vectors))
+
+| Item | Value |
+| --- | --- |
+| api_key | `AP0123456789abcdef0123456789abcdef123456` |
+| id (authorization reference) | `T202612130001` |
+| code | `0` |
+| timestamp | `1765612800123` |
+| signature | `cpMXZ5wP0WOkbzozWcZQHXoOC1LYBGou8G76eyHPvdD4wpZq8gnEbUvmf1Clf4hziWnHB8PtjFrF+bj1agWOBw==` |
+
+## Code Examples
+
+These examples use `verifyCallback` and `signAuthReply` from the [signing utility](/en/API/signature/request-signing#signing-utility) to build a complete callback endpoint: verify the signature, answer Auth callbacks with a signed reply, and process other notifications.
+
+<CodeGroup>
+
+```java Java (Spring Boot)
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@RestController
+public class CallbackController {
+
+    private static final long MAX_SKEW_MILLIS = 5 * 60 * 1000L;
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** Platform public keys keyed by the key ID shown in the merchant portal (Platform-Key-Id); keep both during key rotation */
+    private final Map<String, PublicKey> platformPublicKeys;
+    /** Api-Key and private key of the signing credential (same key as request signing) */
+    private final String apiKey;
+    private final PrivateKey privateKey;
+
+    public CallbackController(Map<String, PublicKey> platformPublicKeys, String apiKey, PrivateKey privateKey) {
+        this.platformPublicKeys = platformPublicKeys;
+        this.apiKey = apiKey;
+        this.privateKey = privateKey;
+    }
+
+    /** @RequestBody byte[] receives the raw body bytes; do not bind to an object and re-serialize. Always respond with JSON */
+    @PostMapping(value = "/keysecure/notify", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String, Object> notify(@RequestBody byte[] rawBody,
+                                      @RequestHeader(value = "Sign-Version", required = false) String signVersion,
+                                      @RequestHeader(value = "Platform-Key-Id", required = false) String keyId,
+                                      @RequestHeader(value = "Timestamp", required = false) String timestamp,
+                                      @RequestHeader(value = "Signature", required = false) String signature)
+            throws Exception {
+        PublicKey publicKey = keyId == null ? null : platformPublicKeys.get(keyId);
+        if (!"V2".equals(signVersion) || publicKey == null || timestamp == null || signature == null
+                || !timestamp.matches("\\d{1,15}")
+                || Math.abs(System.currentTimeMillis() - Long.parseLong(timestamp)) > MAX_SKEW_MILLIS
+                || !KeySecureSigner.verifyCallback(publicKey, rawBody, timestamp, signature)) {
+            return Map.of("code", 1, "message", "invalid signature");
+        }
+        JsonNode notice = MAPPER.readTree(rawBody);
+        String id = notice.path("id").asText();
+        String action = notice.path("action").asText();
+        if ("Auth".equals(action)) {
+            int code = decideAuth(notice.path("data"));      // 0 approve, 101 insufficient balance, others decline
+            long replyTimestamp = System.currentTimeMillis();
+            Map<String, Object> reply = new LinkedHashMap<>();
+            reply.put("code", code);
+            reply.put("message", code == 0 ? "" : "rejected");
+            reply.put("api_key", apiKey);
+            reply.put("timestamp", replyTimestamp);
+            reply.put("signature", KeySecureSigner.signAuthReply(privateKey, apiKey, id, code, replyTimestamp));
+            return reply;
+        }
+        handleNotice(id, action, notice.path("data"));     // deduplicate by id, then process
+        return Map.of("code", 0);
+    }
+
+    private int decideAuth(JsonNode data) {
+        return 0;
+    }
+
+    private void handleNotice(String id, String action, JsonNode data) {
+    }
+}
+```
+
+```go Go (net/http)
+package main
+
+import (
+	"crypto/ed25519"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strconv"
+	"time"
+
+	"example.com/sigdemo/keysecure" // replace with the package containing the signing utility
+)
+
+const maxSkewMillis = 5 * 60 * 1000
+
+type CallbackHandler struct {
+	PlatformPublicKeys map[string]ed25519.PublicKey // keyed by Platform-Key-Id; keep both during key rotation
+	APIKey             string                       // Api-Key of the signing credential
+	PrivateKey         ed25519.PrivateKey           // private key of the signing credential (same key as request signing)
+}
+
+func writeJSON(w http.ResponseWriter, v interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func (h *CallbackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	rawBody, err := io.ReadAll(r.Body) // raw request body bytes
+	if err != nil {
+		writeJSON(w, map[string]interface{}{"code": 1, "message": "bad request"})
+		return
+	}
+	timestamp := r.Header.Get("Timestamp")
+	ts, tsErr := strconv.ParseInt(timestamp, 10, 64)
+	now := time.Now().UnixNano() / int64(time.Millisecond)
+	publicKey, known := h.PlatformPublicKeys[r.Header.Get("Platform-Key-Id")]
+	if r.Header.Get("Sign-Version") != "V2" || !known || tsErr != nil ||
+		now-ts > maxSkewMillis || ts-now > maxSkewMillis ||
+		!keysecure.VerifyCallback(publicKey, rawBody, timestamp, r.Header.Get("Signature")) {
+		writeJSON(w, map[string]interface{}{"code": 1, "message": "invalid signature"})
+		return
+	}
+	var notice struct {
+		ID     string          `json:"id"`
+		Action string          `json:"action"`
+		Data   json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(rawBody, &notice); err != nil {
+		writeJSON(w, map[string]interface{}{"code": 1, "message": "bad body"})
+		return
+	}
+	if notice.Action == "Auth" {
+		code := decideAuth(notice.Data) // 0 approve, 101 insufficient balance, others decline
+		replyTimestamp := time.Now().UnixNano() / int64(time.Millisecond)
+		writeJSON(w, map[string]interface{}{
+			"code":      code,
+			"message":   "",
+			"api_key":   h.APIKey,
+			"timestamp": replyTimestamp,
+			"signature": keysecure.SignAuthReply(h.PrivateKey, h.APIKey, notice.ID, code, replyTimestamp),
+		})
+		return
+	}
+	handleNotice(notice.ID, notice.Action, notice.Data) // deduplicate by id, then process
+	writeJSON(w, map[string]interface{}{"code": 0})
+}
+
+func decideAuth(data json.RawMessage) int { return 0 }
+
+func handleNotice(id, action string, data json.RawMessage) {}
+```
+
+```python Python (Flask)
+import json
+import time
+
+from flask import Flask, jsonify, request
+
+from keysecure_signer import load_private_key, load_public_key, sign_auth_reply, verify_callback
+
+MAX_SKEW_MS = 5 * 60 * 1000
+# keyed by the key ID shown in the merchant portal (Platform-Key-Id); keep both during key rotation
+PLATFORM_PUBLIC_KEYS = {"pk_xxxxxxxxxxxxxxxxxxxxxxxx": load_public_key(open("platform_public.pem", "rb").read())}
+API_KEY = "your_api_key"                                             # Api-Key of the signing credential
+PRIVATE_KEY = load_private_key(open("merchant_private.pem", "rb").read())  # same private key as request signing
+
+app = Flask(__name__)
+
+
+def decide_auth(data: dict) -> int:
+    return 0  # 0 approve, 101 insufficient balance, others decline
+
+
+def handle_notice(notice_id: str, action: str, data: dict) -> None:
+    pass  # deduplicate by id, then process
+
+
+@app.post("/keysecure/notify")
+def notify():
+    raw_body = request.get_data()  # raw body bytes; do not use request.json and re-serialize
+    timestamp = request.headers.get("Timestamp", "")
+    public_key = PLATFORM_PUBLIC_KEYS.get(request.headers.get("Platform-Key-Id", ""))
+    if (request.headers.get("Sign-Version") != "V2" or public_key is None or not timestamp.isdigit()
+            or abs(int(time.time() * 1000) - int(timestamp)) > MAX_SKEW_MS
+            or not verify_callback(public_key, raw_body, timestamp, request.headers.get("Signature", ""))):
+        return jsonify(code=1, message="invalid signature")
+    notice = json.loads(raw_body)
+    if notice["action"] == "Auth":
+        code = decide_auth(notice["data"])
+        reply_ts = int(time.time() * 1000)
+        return jsonify(code=code, message="", api_key=API_KEY, timestamp=reply_ts,
+                       signature=sign_auth_reply(PRIVATE_KEY, API_KEY, notice["id"], code, reply_ts))
+    handle_notice(notice["id"], notice["action"], notice["data"])
+    return jsonify(code=0)
+```
+
+```javascript Node.js (Express)
+const express = require("express");
+const fs = require("fs");
+const { loadPrivateKey, loadPublicKey, signAuthReply, verifyCallback } = require("./keysecureSigner");
+
+const MAX_SKEW_MS = 5 * 60 * 1000;
+// keyed by the key ID shown in the merchant portal (Platform-Key-Id); keep both during key rotation
+const PLATFORM_PUBLIC_KEYS = { "pk_xxxxxxxxxxxxxxxxxxxxxxxx": loadPublicKey(fs.readFileSync("platform_public.pem", "utf8")) };
+const API_KEY = "your_api_key";                                                 // Api-Key of the signing credential
+const PRIVATE_KEY = loadPrivateKey(fs.readFileSync("merchant_private.pem", "utf8")); // same private key as request signing
+
+const decideAuth = (data) => 0;           // 0 approve, 101 insufficient balance, others decline
+const handleNotice = (id, action, data) => {}; // deduplicate by id, then process
+
+const app = express();
+// express.raw keeps the raw body Buffer; do not parse with express.json() first
+app.post("/keysecure/notify", express.raw({ type: "*/*" }), (req, res) => {
+  const rawBody = req.body;
+  const timestamp = req.get("Timestamp") || "";
+  const publicKey = PLATFORM_PUBLIC_KEYS[req.get("Platform-Key-Id") || ""];
+  if (req.get("Sign-Version") !== "V2" || !publicKey || !/^\d+$/.test(timestamp)
+      || Math.abs(Date.now() - Number(timestamp)) > MAX_SKEW_MS
+      || !verifyCallback(publicKey, rawBody, timestamp, req.get("Signature"))) {
+    return res.json({ code: 1, message: "invalid signature" });
+  }
+  const notice = JSON.parse(rawBody.toString("utf8"));
+  if (notice.action === "Auth") {
+    const code = decideAuth(notice.data);
+    const replyTimestamp = Date.now();
+    return res.json({
+      code, message: "", api_key: API_KEY, timestamp: replyTimestamp,
+      signature: signAuthReply(PRIVATE_KEY, API_KEY, notice.id, code, replyTimestamp),
+    });
+  }
+  handleNotice(notice.id, notice.action, notice.data);
+  return res.json({ code: 0 });
+});
+
+app.listen(8080);
+```
+
+</CodeGroup>
+
+<Note>
+- `decideAuth` and `handleNotice` are placeholders for your business logic: the first returns the Auth reply code, the second processes the notification after deduplicating by `id`.
+- Platform public keys are kept in a map keyed by `Platform-Key-Id`, so both keys can be held during rotation.
+- The Java example declares `produces = application/json`: if an XML message converter is on your classpath, Spring may otherwise reply in XML, which the platform cannot read.
+</Note>

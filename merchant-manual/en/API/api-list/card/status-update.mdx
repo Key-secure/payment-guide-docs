@@ -10,6 +10,10 @@ Use this endpoint only after the card has been successfully activated for the fi
 - `Activated`: Unfreeze a frozen card. Merchants can use this endpoint to unfreeze cards frozen by risk controls.
 - `Delete`: Permanently cancel the card. The card has no separate balance; funds remain in the account and are unaffected by cancellation. Apply for a new card to continue using card services.
 
+<Note>
+Update the same card's status in order: the platform records the `Timestamp` of the last successful request per card, and a request whose timestamp is not later than that returns **1005**, so a replayed old request cannot roll the card back. If you send concurrent updates for the same card, later requests may return **1005** or **1009**; generate a new `Timestamp` and `Nonce`, sign again and retry.
+</Note>
+
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
@@ -20,8 +24,16 @@ Use this endpoint only after the card has been successfully activated for the fi
   Unix timestamp in milliseconds.
 </ParamField>
 
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
+<ParamField header="Nonce" type="string" placeholder="your_nonce">
+  Required for signature credentials. A unique random string per request, 16–64 characters from `[A-Za-z0-9_-]`. See [Request Signing](/en/API/signature/request-signing)
+</ParamField>
+
+<ParamField header="Signature" type="string" placeholder="your_signature">
+  Required for signature credentials. Ed25519 request signature (standard Base64). See [Request Signing](/en/API/signature/request-signing)
+</ParamField>
+
+<ParamField header="Access-Token" type="string" placeholder="your_access_token">
+  Required only for Access-Token credentials (transition period); not used with signature credentials. See [Get Token](/en/API/api-list/auth/token)
 </ParamField>
 
 <ParamField header="Content-Type" type="string" default="application/json">
@@ -64,7 +76,8 @@ curl --request POST \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
   --header 'Timestamp: 1716307200000' \
-  --header 'Access-Token: your_access_token' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "card_no": "C202605220001",
     "status": "Frozen"

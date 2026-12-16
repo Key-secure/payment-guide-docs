@@ -30,7 +30,7 @@ title: 业务流程说明
 
 | 接口 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
-| 获取 Token | GET | `/open-api/v1/merchant/token` | 获取 Access-Token，所有后续请求都需要 |
+| 获取 Token | GET | `/open-api/v1/merchant/token` | 仅 Access-Token 凭证（过渡期）使用；签名凭证无需调用，见 [请求签名](/cn/API/signature/request-signing) |
 | **持卡人认证申请（ShareToken 模式）** | POST | `/open-api/v1/cardholder/apply` | 通过这个接口完成持卡人创建和认证；持卡人认证失败后，可以通过该接口完成认证信息更新和重新发起认证 |
 | **持卡人认证申请（资料模式）** | POST | `/open-api/v1/cardholder/profile/apply` | 直接提交持卡人资料完成创建和认证；认证失败后传 `cardholder_no` 重新提交 |
 | 获取持卡人列表 | POST | `/open-api/v1/cardholder/list` | 获取当前持卡人的列表 |

@@ -86,6 +86,14 @@
                 ]
               },
               {
+                "group": "签名认证",
+                "pages": [
+                  "cn/API/signature/upgrade-guide",
+                  "cn/API/signature/request-signing",
+                  "cn/API/signature/callback-verification"
+                ]
+              },
+              {
                 "group": "API文档",
                 "pages": [
                   {
@@ -304,6 +312,14 @@
                   "en/API/access-guide",
                   "en/API/business-flow",
                   "en/API/api-list"
+                ]
+              },
+              {
+                "group": "Signature",
+                "pages": [
+                  "en/API/signature/upgrade-guide",
+                  "en/API/signature/request-signing",
+                  "en/API/signature/callback-verification"
                 ]
               },
               {
