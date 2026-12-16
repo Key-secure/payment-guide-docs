@@ -76,3 +76,18 @@ curl --request GET \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1008 | `Api-Key` does not exist |
+| 1010 | The credential is not enabled |
+| 1011 | The credential has expired |
+| 1021 | Merchant does not exist |
+| 1022 | Merchant status is abnormal; contact your account manager |
+| 1012 | No API integration mode is configured for your merchant account; contact your account manager |
+| 1027 | A signature credential was used: signature credentials do not call this endpoint; sign your requests directly |
+| 1030 | Access-Token has been disabled by the platform; create a signature credential, see the [Signature Upgrade Guide](/en/API/signature/upgrade-guide) |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).
