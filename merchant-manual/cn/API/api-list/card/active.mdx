@@ -13,6 +13,7 @@ import RequestHeaders from '/snippets/cn/request-headers.mdx';
 - `card_last_no` 须与平台记录的卡号后四位一致
 - `cardholder_no` 须与该卡的归属持卡人一致
 - 加密算法详见 [代码工具类](/cn/API/code-utils)
+- 同一张卡不要并发激活，并发请求返回 **1009**。结果未知时先调用 [获取卡详情](/cn/API/api-list/card/detail)，状态已是 `Activated` 说明激活成功，无需重试；重试时重新生成 `Timestamp`、`Nonce` 并签名。通用规则见 [幂等与重试](/cn/API/api-list/common/idempotency)
 </Note>
 
 ## 请求头

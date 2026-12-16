@@ -13,7 +13,7 @@ Sets the physical card PIN. Only **physical cards** (`Physical`) are supported, 
 - The plaintext PIN must be **exactly 6 digits**, and must not contain three or more identical or sequential digits (for example, `111111` or `123456`).
 - The card status must be `Activated`.
 - See [Code Utilities](/en/API/code-utils) for encryption algorithm details.
-- Set the PIN of the same card in order: a request whose timestamp is not later than the last successful one returns **1005**; concurrent requests may return **1005** or **1009**. Generate a new `Timestamp` and retry
+- Set the PIN of the same card in order: a request whose timestamp is not later than the last successful one returns **1005**; concurrent requests may return **1005** or **1009**. Regenerate `Timestamp` and `Nonce`, sign again and retry. For the general rules, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 </Note>
 
 This endpoint supports both initial PIN setup and subsequent PIN changes. The new PIN takes effect immediately after a successful change.

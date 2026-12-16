@@ -13,6 +13,7 @@ Activates a physical card. The card status must be `ToActivate`; after successfu
 - `card_last_no` must match the last four digits of the card number recorded on the platform.
 - `cardholder_no` must belong to the cardholder associated with this card.
 - For encryption algorithm details, see [Code Utilities](/en/API/code-utils).
+- Do not activate the same card concurrently; concurrent requests return **1009**. If the result is unknown, call [Get Card Details](/en/API/api-list/card/detail) first: if the status is already `Activated`, activation succeeded and no retry is needed. When retrying, regenerate `Timestamp` and `Nonce` and sign again. For the general rules, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 </Note>
 
 ## Request Headers

@@ -13,7 +13,7 @@ Use this endpoint only after the card has been successfully activated for the fi
 - `Delete`: Permanently cancel the card. The card has no separate balance; funds remain in the account and are unaffected by cancellation. Apply for a new card to continue using card services.
 
 <Note>
-Update the same card's status in order: the platform records the `Timestamp` of the last successful request per card, and a request whose timestamp is not later than that returns **1005**, so a replayed old request cannot roll the card back. If you send concurrent updates for the same card, later requests may return **1005** or **1009**; generate a new `Timestamp` and `Nonce`, sign again and retry.
+Update the same card's status in order: the platform records the `Timestamp` of the last successful request per card, and a request whose timestamp is not later than that returns **1005**, so a replayed old request cannot roll the card back. If you send concurrent updates for the same card, later requests may return **1005** or **1009**; generate a new `Timestamp` and `Nonce`, sign again and retry. If the result is unknown, call [Get Card Details](/en/API/api-list/card/detail) to check the current status before retrying. For the general rules, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 </Note>
 
 ## Request Headers

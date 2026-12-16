@@ -13,7 +13,7 @@ import RequestHeaders from '/snippets/cn/request-headers.mdx';
 - 明文 PIN 须为 **6 位纯数字**，且不可含三位及以上相同或连续数字（如 `111111`、`123456`）
 - 卡状态须为 `Activated`
 - 加密算法详见 [代码工具类](/cn/API/code-utils)
-- 同一张卡设置 PIN 请按顺序调用：时间戳不晚于上一次成功请求的返回 **1005**，并发请求可能返回 **1005** 或 **1009**，重新生成 `Timestamp` 后重试
+- 同一张卡设置 PIN 请按顺序调用：时间戳不晚于上一次成功请求的返回 **1005**，并发请求可能返回 **1005** 或 **1009**，重新生成 `Timestamp`、`Nonce` 并签名后重试。通用规则见 [幂等与重试](/cn/API/api-list/common/idempotency)
 </Note>
 
 本接口支持首次设置 PIN，也支持之后多次修改。修改成功后，新 PIN 立即生效。
