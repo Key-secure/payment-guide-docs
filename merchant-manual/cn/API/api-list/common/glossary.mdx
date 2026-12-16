@@ -1,0 +1,43 @@
+---
+title: 术语表
+description: 接口中常见编号和业务概念的含义
+---
+
+## 编号
+
+接口里的编号分两类：**平台编号** 由 KeySecure 生成，用于后续查询和操作；**商户侧唯一单号** 由商户生成，用于防重（见 [幂等与重试](/cn/API/api-list/common/idempotency)）。
+
+| 字段 | 名称 | 生成方 | 说明 |
+| --- | --- | --- | --- |
+| `card_no` | 卡单号 | 平台 | 平台为每张卡生成的编号，用于查询和操作卡。**不是卡面卡号（PAN）**；卡面卡号只能通过 [获取卡隐私信息](/cn/API/api-list/card/private-info) 或 [Iframe SDK](/cn/API/sdk-download) 获取 |
+| `card_last_no` | 卡号后四位 | 平台 | 卡面卡号的后四位，用于展示和实体卡激活校验 |
+| `card_unique_no` | 商户侧卡唯一单号 | 商户 | 开卡申请的防重键 |
+| `cardholder_no` | 持卡人单号 | 平台 | 平台为每个持卡人生成的编号，开卡、划转、查询都使用它 |
+| `cardholder_unique_no` | 商户侧持卡人唯一单号 | 商户 | 持卡人首次认证申请的防重键，通常对应商户系统里的用户 ID |
+| `package_no` | 卡套餐单号 | 平台 | 授信模式开卡时传入，取自 [卡套餐列表](/cn/API/api-list/card/package-list) |
+| `card_bin_no` | 卡 BIN 单号 | 平台 | 授权模式开卡时传入，取自 [支持的卡 BIN 列表](/cn/API/api-list/card/support-bins)。是平台对卡 BIN 的编号，不是卡 BIN 本身 |
+| `card_bin` | 卡 BIN | 卡组织 | 卡号的前几位数字，标识卡组织和卡产品 |
+| `transfer_no` | 划转流水单号 | 平台 | 每笔持卡人额度划转的编号 |
+| `transfer_unique_no` | 商户侧划转唯一单号 | 商户 | 额度划转的防重键 |
+| `consume_no` | 消费单号 | 平台 | 每笔卡交易记录（消费、退款等）的编号 |
+| `consume_relate_no` | 消费关联单号 | 平台 | 关联的原消费单 `consume_no`，例如清算差额、退款对应的原交易；没有关联时为空 |
+| `deposit_no` | 充值单号 | 平台 | 每笔备付金充值记录的编号 |
+| `file_no` | 文件号 | 平台 | [上传文件](/cn/API/api-list/file/upload) 返回，在资料模式认证申请中引用 |
+| 通知 `id` | 推送 ID | 平台 | 每条通知的编号，用于区分一次通知投递，不能作为业务幂等键，见 [通知说明](/cn/API/api-list/webhook/notification-guide) |
+
+## 业务概念
+
+| 术语 | 说明 |
+| --- | --- |
+| 授信模式（CREDIT_EXTENSION） | 商户通过额度划转把持卡人的可消费额度同步到 KeySecure，消费时由 KeySecure 按额度自动授权。见 [接入说明 - 对接模式说明](/cn/API/access-guide) |
+| 授权模式（AUTHORIZATION） | KeySecure 不记录持卡人额度，消费时向商户发送实时授权通知，由商户在 800 毫秒内决定是否放行 |
+| 持卡人额度 | 授信模式下 KeySecure 记录的持卡人可消费额度，不是持卡人的真实资产；通过 [持卡人额度划转](/cn/API/api-list/account/transfer) 增减 |
+| 备付金 | 商户预存在 KeySecure 的资金，两种模式都需要。消费本金和平台手续费在授权时从备付金实时扣除，余额不足时交易失败。见 [备付金说明](/cn/API/reserve-fund) |
+| 卡套餐 | 授信模式下的开卡配置，包含卡 BIN、卡类型、费用和限额 |
+| 卡 BIN | 见上表 `card_bin`。授权模式按卡 BIN 开卡 |
+| 渠道（Channel 01 / Channel 02） | 卡片背后的发卡渠道。不同渠道在持卡数量、KYC 资料、限制地区等方面规则不同，卡 BIN 或卡套餐对应的渠道以开通时商务提供的清单为准 |
+| ShareToken 模式 / 资料模式 | 持卡人认证的两种方式，对比见 [业务流程 - 用户注册与 KYC 认证](/cn/API/business-flow#kyc) |
+| `Api-Key` | 凭证标识，每个请求都要带上 |
+| `API Secret`（`SecretKey`） | 凭证创建时显示一次的密钥，不参与请求签名，用于 CVV、PIN、卡隐私信息等敏感字段的加解密和回调 V1 验签 |
+| 签名凭证 / Access-Token 凭证 | 两种凭证类型。签名凭证（推荐）每个请求用 Ed25519 私钥签名；Access-Token 凭证仅过渡期使用。见 [请求签名 - 凭证类型](/cn/API/signature/request-signing) |
+| 平台公钥 | KeySecure 用于回调 V2 签名的公钥，商户用它验签。见 [回调验签与授权应答签名](/cn/API/signature/callback-verification) |
