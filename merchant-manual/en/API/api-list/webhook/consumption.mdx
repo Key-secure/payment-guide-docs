@@ -31,7 +31,7 @@ The platform sends a POST request to the configured merchant **Notification URL*
 <ResponseField name="card_no" type="string">Card order number</ResponseField>
 <ResponseField name="cardholder_no" type="string">Cardholder order number</ResponseField>
 <ResponseField name="type" type="string">Consumption type, see [Constants - Consumption Type](/en/API/constants#consume-type)</ResponseField>
-<ResponseField name="amount" type="number">Consumption amount (BigDecimal)</ResponseField>
+<ResponseField name="amount" type="number">Consumption amount (JSON number; see [Amount Format](/en/API/api-list/common/response-params#amount-format))</ResponseField>
 <ResponseField name="local_amount" type="number">Original amount</ResponseField>
 <ResponseField name="local_currency" type="string">Original currency</ResponseField>
 <ResponseField name="fee" type="number">Total fee (sum of all `amount` values in `fee_detail`)</ResponseField>
