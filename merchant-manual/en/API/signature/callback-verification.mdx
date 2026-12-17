@@ -64,6 +64,15 @@ Reply as specified by each notification. For regular notifications, return HTTP 
 
 Only merchants in **authorization mode** receive [Auth Order Notifications](/en/API/api-list/webhook/auth). When the callback signature version is V2, your reply **must be signed**. The platform applies the reply code only after verifying the signature.
 
+<Accordion title="Why Auth replies must be signed">
+- **HTTPS secures the transport; the reply signature proves the approval really comes from you.** An Auth reply decides whether a transaction is approved and charged to your reserve fund. With a signature, only a system holding your private key can produce a valid approval: even if the notification URL is misconfigured, the domain is hijacked, or the reply passes through a third-party gateway, an approval cannot be forged without the key. A signed reply also serves as evidence that you approved the transaction.
+- **Only Auth replies are signed.** Replies to other notifications only acknowledge receipt, do not affect funds, and need no signature.
+- **Deployment recommendations:**
+  - Sign in the business service that holds the private key, not in an intermediate layer such as a CDN, WAF or gateway.
+  - Store the private key as described in [Request Signing - Preparation](/en/API/signature/request-signing#preparation).
+  - Enable and safeguard Google Authenticator for your merchant portal account; it is required to change the notification URL, create credentials, and bind or replace public keys.
+</Accordion>
+
 **Reply body**: three fields are added to `code` and `message`.
 
 | Field | Type | Description |
