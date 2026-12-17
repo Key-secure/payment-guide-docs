@@ -21,6 +21,7 @@ description: 商户文档与接口变更记录
   - [开卡申请](/cn/API/api-list/card/apply)：明确按对接模式传 `package_no` 或 `card_bin_no`，地址子字段改为传 `address_info` 时必填
   - KYC 两种认证方式对比见 [业务流程](/cn/API/business-flow#kyc)；渠道写法统一为 Channel 01 / Channel 02
   - GET 接口无请求体，不再需要 `Content-Type` 请求头
+  - [请求头参数](/cn/API/api-list/common/request-headers)：说明同时携带 `Access-Token` 与 `Signature` 时按凭证类型处理，以及 Access-Token 停用后返回 1030
 </Update>
 
 <Update label="2026-12-15" description="签名安全升级">

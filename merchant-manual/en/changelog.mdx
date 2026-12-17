@@ -21,6 +21,7 @@ description: Merchant documentation and API changes
   - [Apply for Card](/en/API/api-list/card/apply): pass `package_no` or `card_bin_no` according to your integration mode; address sub-fields are required only when `address_info` is provided
   - Compare the two KYC methods in [Business Flow](/en/API/business-flow#kyc); channel names unified as Channel 01 / Channel 02
   - GET endpoints have no request body and no longer need the `Content-Type` header
+  - [Request Headers](/en/API/api-list/common/request-headers): clarified that requests carrying both `Access-Token` and `Signature` are handled by credential type, and that Access-Token credentials return 1030 after Access-Token is retired
 </Update>
 
 <Update label="2026-12-15" description="Signature security upgrade">

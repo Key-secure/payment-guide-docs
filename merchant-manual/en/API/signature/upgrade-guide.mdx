@@ -24,7 +24,7 @@ To further protect merchant funds and cardholder data, the KeySecure Open API no
 
 - **Existing Access-Token credentials keep working** after the upgrade. Your current integration needs no immediate change, and your callback signature version stays the same.
 - During the transition period, merchants who completed an Access-Token integration can still create Access-Token credentials to go live.
-- The platform will announce the **Access-Token retirement date**. After that date, credentials without a public key can no longer call the API, so please migrate before then.
+- The platform will announce the **Access-Token retirement date**. After that date, credentials without a public key can no longer call the API (requests return **1030**), so please migrate before then.
 - Callback signature V1 will also be retired later; the date will be announced separately.
 
 ## Migrate Request Authentication to Signatures

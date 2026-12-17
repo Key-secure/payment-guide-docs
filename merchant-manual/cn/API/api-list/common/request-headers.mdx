@@ -37,6 +37,8 @@ V2 验签规则见 [回调验签与授权应答签名](/cn/API/signature/callbac
 - **签名凭证（推荐）**：所有接口均需 `Api-Key` + `Timestamp` + `Nonce` + `Signature`，不使用 `Access-Token`，也不需要调用获取 Token 接口
 - **Access-Token 凭证（过渡期）**：先调用获取 Token 接口（仅需 `Api-Key` + `Timestamp`），其他接口需 `Api-Key` + `Timestamp` + `Access-Token`
 - 签名凭证的请求缺少 `Signature` 返回 **1027**；Access-Token 凭证发送签名请求返回 **1030**
+- 认证方式只看凭证类型，与请求头是否同时携带无关：签名凭证验签通过即放行，会忽略请求中的 `Access-Token`；Access-Token 凭证只要携带 `Signature` 就返回 **1030**，即使 `Access-Token` 有效
+- 平台停用 Access-Token 后，Access-Token 凭证的所有请求（含获取 Token）返回 **1030**，请在停用前完成 [迁移](/cn/API/signature/upgrade-guide)
 
 #### 时间校验
 

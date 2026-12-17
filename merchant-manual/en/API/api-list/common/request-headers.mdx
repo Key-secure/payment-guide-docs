@@ -37,6 +37,8 @@ For V2 verification, see [Callback Verification and Auth Reply Signing](/en/API/
 - **Signature credentials (recommended)**: every endpoint requires `Api-Key` + `Timestamp` + `Nonce` + `Signature`. `Access-Token` is not used and Get Token is not needed.
 - **Access-Token credentials (transition period)**: call Get Token first (only `Api-Key` + `Timestamp`), then send `Api-Key` + `Timestamp` + `Access-Token` with other requests.
 - A request with a signature credential but no `Signature` returns **1027**; a signed request with an Access-Token credential returns **1030**.
+- The authentication method depends only on the credential type, not on which headers the request carries: a signature credential is accepted once the signature is verified, and any `Access-Token` in the request is ignored; an Access-Token credential returns **1030** whenever `Signature` is present, even if the `Access-Token` is valid.
+- After the platform retires Access-Token, every request with an Access-Token credential (including Get Token) returns **1030**. Please [migrate](/en/API/signature/upgrade-guide) before then.
 
 #### Timestamp Validation
 
