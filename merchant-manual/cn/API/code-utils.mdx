@@ -17,7 +17,7 @@ title: 代码工具类
 V1 将在限定期限内下架，具体下架时间另行通知。仍在使用 V1 的商户请尽早按 [签名升级指引](/cn/API/signature/upgrade-guide) 完成 V2 验签改造并切换。
 </Warning>
 
-### V1：SignUtils
+### V1. SignUtils
 
 ```java
 import com.alibaba.fastjson.JSONObject;
@@ -85,7 +85,7 @@ public class SignUtils {
 - 依赖版本：`com.alibaba:fastjson:2.0.64`、`org.apache.commons:commons-lang3:3.17.0`；HMAC 使用 JDK 自带 `javax.crypto`。
 </Note>
 
-### V1 验签流程
+### V1. 验签流程
 
 1. 读取 `Sign-Version`：`V1` 按下列步骤验签；`V2` 按 [回调验签与授权应答签名](/cn/API/signature/callback-verification) 验签；其他值或缺失则拒绝。
 2. 校验 `Timestamp`：`|当前毫秒 - Timestamp| ≤ 300000`（5 分钟），超出则拒绝。
