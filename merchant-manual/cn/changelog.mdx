@@ -28,7 +28,7 @@ description: 商户文档与接口变更记录
   - 新增 [签名升级指引](/cn/API/signature/upgrade-guide)、[请求签名（Ed25519）](/cn/API/signature/request-signing)、[回调验签与授权应答签名](/cn/API/signature/callback-verification)，含 Java、Go、Python、Node.js 示例与测试向量
   - API 请求认证升级为 Ed25519 签名：请求头新增 `Nonce`、`Signature`，签名凭证无需 `Access-Token` 与 [获取 Token](/cn/API/api-list/auth/token)。现有 Access-Token 凭证在过渡期内继续可用
   - API 凭证：最多可同时启用 3 个，支持新旧凭证并存、平滑迁移和更换密钥；`SecretKey` 按本次请求所用凭证加解密敏感数据
-  - 回调签名 V2 改为平台 Ed25519 私钥签名，新增请求头 `Platform-Key-Id`；V2 下 [Auth 订单通知](/cn/API/api-list/webhook/auth) 的应答须带 `api_key`、`timestamp`、`signature`
+  - 回调签名 V2 改为平台 Ed25519 私钥签名，新增请求头 `Platform-Key-Id`；V2 下 [Auth 订单通知](/cn/API/api-list/webhook/auth) 的应答须带 `api_key`、`timestamp`、`signature`；V2 下 Auth 订单通知 `data` 字段名统一为下划线（V1 为驼峰），见 [签名升级指引](/cn/API/signature/upgrade-guide)
   - [修改卡状态](/cn/API/api-list/card/status-update)、[设置实体卡 PIN](/cn/API/api-list/card/pin-set)：同一张卡须按顺序调用，时间戳不晚于上一次成功请求的返回 1005
   - [错误码](/cn/API/error-codes)：新增 1027～1030。1027、1028、1030 返回 HTTP 401，1029 返回 HTTP 400
   - [实体卡激活](/cn/API/api-list/card/active)、[设置实体卡 PIN](/cn/API/api-list/card/pin-set)、[卡隐私信息](/cn/API/api-list/card/private-info)：加密算法描述更正为 AES-256-CBC（与 [代码工具类](/cn/API/code-utils) 一致）

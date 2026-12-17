@@ -10,6 +10,7 @@ description: 从 Access-Token 认证升级到 Ed25519 请求签名，并将回�
 | API 请求认证 | `Api-Key` + `Access-Token`（先调用获取 Token） | `Api-Key` + Ed25519 请求签名，无需 Token |
 | 回调签名 | V1：HMAC-SHA256，仅签 `data` | V2：平台 Ed25519 私钥签名，覆盖完整请求体 |
 | 授权回调（Auth）应答 | 不签名 | V2 下必须签名 |
+| Auth 订单通知 `data` 字段名 | 驼峰（如 `consumeNo`、`merchantInfo`） | 下划线（如 `consume_no`、`merchant_info`），与 [Auth 订单通知](/cn/API/api-list/webhook/auth) 文档一致 |
 | API 凭证 | 同一时间只能启用 1 个 | 最多同时启用 3 个，支持平滑迁移和更换密钥 |
 
 ## 我需要做什么
@@ -66,6 +67,8 @@ description: 从 Access-Token 认证升级到 Ed25519 请求签名，并将回�
   </Step>
   <Step title="开发 Auth 应答签名（授权模式商户）">
     Auth 应答增加 `api_key`、`timestamp`、`signature` 三个字段，用签名凭证的私钥签名。`api_key` 必须是已启用的签名凭证，因此请先完成「请求认证迁移到签名」的第 1 步。
+
+    同时调整 Auth 订单通知的解析：V2 下 `data` 字段名为下划线（如 `consume_no`、`local_amount`、`merchant_info.merchant_name`），V1 为驼峰。建议过渡期两种都兼容，切换后只按下划线解析。其他通知在 V1、V2 下均为下划线，无需调整。
   </Step>
   <Step title="沙盒联调后切换">
     在沙盒切换回调签名版本为 V2 并完成联调，确认无误后在生产商户后台切换。切换前提：已启用平台签名密钥、至少一个启用凭证已上传公钥，并勾选确认已完成开发。
@@ -104,6 +107,7 @@ description: 从 Access-Token 认证升级到 Ed25519 请求签名，并将回�
 - [ ] 敏感字段加解密已改用新凭证的 `API Secret`
 - [ ] 回调按 `Platform-Key-Id` 选择平台公钥，并校验 `Timestamp` 在 ±5 分钟内
 - [ ] 授权模式：Auth 应答带 `api_key`、`timestamp`、`signature`，且在 800 毫秒内返回
+- [ ] 授权模式：Auth 订单通知按下划线字段名解析（V2）
 - [ ] 沙盒全流程联调通过后再切换生产
 - [ ] 生产稳定后停用旧凭证，回调只接受 V2
 

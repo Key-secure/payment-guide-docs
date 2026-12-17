@@ -10,6 +10,7 @@ To further protect merchant funds and cardholder data, the KeySecure Open API no
 | API request authentication | `Api-Key` + `Access-Token` (call Get Token first) | `Api-Key` + Ed25519 request signature; no token |
 | Callback signature | V1: HMAC-SHA256 over `data` only | V2: platform Ed25519 signature over the entire body |
 | Auth callback reply | Not signed | Must be signed under V2 |
+| Field names in Auth notification `data` | camelCase (e.g. `consumeNo`, `merchantInfo`) | snake_case (e.g. `consume_no`, `merchant_info`), as described in [Auth Order Notification](/en/API/api-list/webhook/auth) |
 | API credentials | Only 1 enabled at a time | Up to 3 enabled at the same time for seamless migration and key rotation |
 
 ## What You Need to Do
@@ -66,6 +67,8 @@ Old and new credentials can be enabled at the same time, so your business is not
   </Step>
   <Step title="Implement Auth reply signing (authorization mode)">
     Add `api_key`, `timestamp` and `signature` to your Auth reply and sign it with a signature credential's private key. `api_key` must be an enabled signature credential, so complete step 1 of the request migration first.
+
+    Also update how you parse Auth notifications: under V2, field names in `data` are snake_case (e.g. `consume_no`, `local_amount`, `merchant_info.merchant_name`); under V1 they are camelCase. Support both during the transition and parse snake_case only after switching. Other notifications use snake_case under both V1 and V2 and need no change.
   </Step>
   <Step title="Test in the sandbox, then switch">
     Switch the callback signature version to V2 in the sandbox and complete integration testing, then switch in production. Prerequisites: an active platform signing key, at least one enabled credential with a public key, and confirming that development is complete.
@@ -104,6 +107,7 @@ Private key storage recommendations:
 - [ ] Sensitive data encryption uses the new credential's `API Secret`
 - [ ] Callbacks select the platform public key by `Platform-Key-Id` and check `Timestamp` is within ±5 minutes
 - [ ] Authorization mode: Auth replies include `api_key`, `timestamp` and `signature` and are returned within 800 ms
+- [ ] Authorization mode: Auth notifications are parsed with snake_case field names (V2)
 - [ ] Full sandbox integration test passed before switching production
 - [ ] After production is stable, the old credential is disabled and only V2 callbacks are accepted
 
