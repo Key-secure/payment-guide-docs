@@ -30,7 +30,7 @@ description: Merchant documentation and API changes
   - API credentials: up to 3 can be enabled at the same time for seamless migration and key rotation; `SecretKey` encryption uses the credential of the current request
   - Callback signature V2 is now signed with a platform Ed25519 private key and adds the `Platform-Key-Id` header; under V2, replies to [Auth Order Notifications](/en/API/api-list/webhook/auth) must include `api_key`, `timestamp` and `signature`
   - [Update Card Status](/en/API/api-list/card/status-update) and [Set Physical Card PIN](/en/API/api-list/card/pin-set): calls for the same card must be in order; a timestamp not later than the last successful request returns 1005
-  - [Error Codes](/en/API/error-codes): added 1027–1030
+  - [Error Codes](/en/API/error-codes): added 1027–1030. 1027, 1028, and 1030 return HTTP 401; 1029 returns HTTP 400
   - [Physical Card Activation](/en/API/api-list/card/active), [Set Physical Card PIN](/en/API/api-list/card/pin-set) and [Private Card Info](/en/API/api-list/card/private-info): encryption described correctly as AES-256-CBC (consistent with [Code Utilities](/en/API/code-utils))
 </Update>
 

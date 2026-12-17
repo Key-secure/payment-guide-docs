@@ -13,8 +13,8 @@ title: Error Codes
 
 | HTTP | Description |
 | --- | --- |
-| 400 | Invalid parameter, expired timestamp, or invalid query time |
-| 401 | Missing, invalid, or expired credentials |
+| 400 | Invalid parameter, expired timestamp, invalid Nonce format, or invalid query time |
+| 401 | Missing, invalid, or expired credentials, including a missing or invalid signature and a credential with no public key bound |
 | 403 | IP, permission, PCI, or merchant-status restriction |
 | 404 | API not found (1023) |
 | 405 | HTTP method not allowed (1024). The response may include `Allow` |
@@ -65,10 +65,10 @@ title: Error Codes
 | 1024 | HTTP method not allowed. HTTP 405 | Use the HTTP method in the endpoint documentation |
 | 1025 | Request Content-Type is not supported. Use `application/json`. HTTP 415 | Set the `Content-Type` header to `application/json` |
 | 1026 | Requested response format is not supported. Use `application/json`. HTTP 406. Normal requests ignore `Accept` and always return JSON | Remove the `Accept` header or set it to `application/json` |
-| 1027 | Signature is required. With a signature credential, every request must be signed. See [Request Signing](/en/API/signature/request-signing) | With signature credentials, every request must include `Nonce` and `Signature` |
-| 1028 | Signature verification failed. See [Request Signing - Troubleshooting](/en/API/signature/request-signing#troubleshooting) for common causes | Go through [Troubleshooting](/en/API/signature/request-signing#troubleshooting) and verify your signing function with the test vectors |
-| 1029 | Invalid Nonce format. Must be 16–64 characters from `[A-Za-z0-9_-]` | Regenerate the Nonce as required; a UUID without hyphens is recommended |
-| 1030 | No public key is bound to this credential. An Access-Token credential cannot send signed requests; use the Api-Key of a signature credential | Bind a public key to the credential in the merchant portal, or use the `Api-Key` of a signature credential |
+| 1027 | Signature is required. With a signature credential, every request must be signed. See [Request Signing](/en/API/signature/request-signing). HTTP 401 | With signature credentials, every request must include `Nonce` and `Signature` |
+| 1028 | Signature verification failed. See [Request Signing - Troubleshooting](/en/API/signature/request-signing#troubleshooting) for common causes. HTTP 401 | Go through [Troubleshooting](/en/API/signature/request-signing#troubleshooting) and verify your signing function with the test vectors |
+| 1029 | Invalid Nonce format. Must be 16–64 characters from `[A-Za-z0-9_-]`. HTTP 400 | Regenerate the Nonce as required; a UUID without hyphens is recommended |
+| 1030 | No public key is bound to this credential. An Access-Token credential cannot send signed requests; use the Api-Key of a signature credential. HTTP 401 | Bind a public key to the credential in the merchant portal, or use the `Api-Key` of a signature credential |
 
 ## Cardholder (2xxx)
 

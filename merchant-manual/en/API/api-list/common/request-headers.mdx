@@ -8,8 +8,8 @@ All API requests must include the following headers. Authentication uses either 
 | --- | --- | --- | --- |
 | Api-Key | apiKey (merchant credential, bound to IP whitelist) | Yes | Required for all endpoints |
 | Timestamp | Unix timestamp in milliseconds | Yes | A value more than 30 seconds from server time (inclusive) or that cannot be parsed returns **1005** with HTTP **400** |
-| Nonce | Request nonce | Yes* | Required for signature credentials. Unique per request, 16–64 characters from `[A-Za-z0-9_-]`; an invalid value returns **1029** |
-| Signature | Ed25519 request signature | Yes* | Required for signature credentials. Standard Base64. Missing returns **1027**, invalid returns **1028**. See [Request Signing](/en/API/signature/request-signing) |
+| Nonce | Request nonce | Yes* | Required for signature credentials. Unique per request, 16–64 characters from `[A-Za-z0-9_-]`; an invalid value returns **1029** with HTTP **400** |
+| Signature | Ed25519 request signature | Yes* | Required for signature credentials. Standard Base64. Missing returns **1027**, invalid returns **1028**, both with HTTP **401**. See [Request Signing](/en/API/signature/request-signing) |
 | Access-Token | Login token | Yes* | Required only for Access-Token credentials (transition period); not used with signature credentials. Missing returns **1006**, expired returns **1007**, both with HTTP **401** |
 | Timezone | Timezone | No | Defaults to UTC+8. Accepts Java ZoneId formats such as `Asia/Shanghai`, `UTC+8`, `+08:00`; only affects list queries with `start_time` / `end_time` and returned times. An invalid value returns **1001** as a system error |
 | Language | Response `msg` language | No | e.g. `zh_CN` / `en_US`; affects multilingual error messages |
