@@ -125,6 +125,7 @@ The platform verifies against the **raw** request: the body and query string are
 | --- | --- |
 | Serialize the body to a string once and use it for both signing and sending | Pass |
 | Serialize once for signing and let the HTTP library serialize again when sending (e.g. Python `requests.post(json=...)`, RestTemplate / Feign auto-serialization) | May fail: field order, whitespace or Unicode escaping can change |
+| Not using UTF-8 on either the signing or the sending side (e.g. Java `getBytes()` without a charset, Apache HttpClient `StringEntity` defaulting to ISO-8859-1) | Fail: the bytes differ when the body contains non-ASCII characters such as Chinese or emoji |
 | Build the query string from a map separately for signing and sending | May fail: the order can differ |
 | Sign the unencoded value `name=Zoë` while the URL contains `name=Zo%C3%AB` | Fail: sign the encoded form that appears in the URL |
 | Path written as `/v1/account/transfer` (missing `/open-api`), or including the domain or query string | Fail |
@@ -839,6 +840,7 @@ async function upload(filePath) {
 | Code | Common cause | Fix |
 | --- | --- | --- |
 | 1028 Signature verification failed | The signed body differs from the sent body (re-serialized by the library, whitespace, field order, Unicode escaping) | Serialize once and use the same string / bytes for signing and sending |
+| 1028 (ASCII-only values work, but Chinese or emoji fail) | Signing and sending use different encodings, or one side escapes non-ASCII characters as `\uXXXX` | Encode the body to UTF-8 bytes once and use those bytes for both signing and sending |
 | 1028 | Path is missing `/open-api`, or includes the domain or query string | The path starts at `/open-api/` and ends before `?` |
 | 1028 | The query string was sorted, encoded or decoded and no longer matches the URL | Sign the query string exactly as sent in the URL |
 | 1028 | Missing empty line when there is no query string; trailing `\n`; `\r\n` used | Exactly 8 lines joined with `\n`, no trailing newline |
