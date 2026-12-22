@@ -35,6 +35,13 @@
               "Introduce/budget-card/add-to-apple-wallet",
               "Introduce/budget-card/add-to-google-pay"
             ]
+          },
+          {
+            "group": "Q&A",
+            "pages": [
+              "FAQ/deposit",
+              "FAQ/withdrawal"
+            ]
           }
         ]
       }
