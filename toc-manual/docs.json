@@ -1,0 +1,159 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "PayFun",
+  "colors": {
+    "primary": "#2662FF",
+    "light": "#2662FF",
+    "dark": "#2662FF"
+  },
+  "favicon": "/cn/logo/Frame 4.svg",
+  "navigation": {
+    "languages": [
+      {
+        "language": "cn",
+        "navbar": {
+          "primary": {
+            "type": "button",
+            "label": "官网",
+            "href": "https://www.payfun.com/"
+          }
+        },
+        "tabs": [
+          {
+            "tab": "操作指南",
+            "groups": [
+              {
+                "group": "介绍",
+                "pages": [
+                  "cn/Introduce/budget-card/information"
+                ]
+              },
+              {
+                "group": "基础操作",
+                "pages": [
+                  "cn/Introduce/budget-card/quick-start",
+                  "cn/Introduce/budget-card/download-the-app",
+                  "cn/Introduce/budget-card/create-account",
+                  "cn/Introduce/budget-card/kyc-identity-verification",
+                  "cn/Introduce/budget-card/obtain-card-information"
+                ]
+              },
+              {
+                "group": "卡片绑定",
+                "pages": [
+                  "cn/Introduce/budget-card/add-to-apple-wallet",
+                  "cn/Introduce/budget-card/add-to-google-pay"
+                ]
+              },
+              {
+                "group": "Q&A",
+                "pages": [
+                  "cn/FAQ/deposit",
+                  "cn/FAQ/withdrawal"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "language": "en",
+        "tabs": [
+          {
+            "tab": "Operation Guide",
+            "groups": [
+              {
+                "group": "Operation Guide",
+                "pages": [
+                  "en/Introduce/budget-card/information"
+                ]
+              },
+              {
+                "group": "Basic Operations",
+                "pages": [
+                  "en/Introduce/budget-card/quick-start",
+                  "en/Introduce/budget-card/download-the-app",
+                  "en/Introduce/budget-card/create-account",
+                  "en/Introduce/budget-card/kyc-identity-verification",
+                  "en/Introduce/budget-card/obtain-card-information"
+                ]
+              },
+              {
+                "group": "Card binding",
+                "pages": [
+                  "en/Introduce/budget-card/add-to-apple-wallet",
+                  "en/Introduce/budget-card/add-to-google-pay"
+                ]
+              },
+              {
+                "group": "Q&A",
+                "pages": [
+                  "en/FAQ/deposit",
+                  "en/FAQ/withdrawal"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "logo": {
+    "light": "/cn/logo/KeySecure Logo - Original 1.svg",
+    "dark": "/cn/logo/KeySecure Logo - Original 1.svg"
+  },
+  "appearance": {
+    "default": "light",
+    "strict": true
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "PayFun",
+      "href": "https://www.payfun.com/"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/Introduce/budget-card/information",
+      "destination": "/cn/Introduce/budget-card/information"
+    },
+    {
+      "source": "/Introduce/budget-card/quick-start",
+      "destination": "/cn/Introduce/budget-card/quick-start"
+    },
+    {
+      "source": "/Introduce/budget-card/download-the-app",
+      "destination": "/cn/Introduce/budget-card/download-the-app"
+    },
+    {
+      "source": "/Introduce/budget-card/create-account",
+      "destination": "/cn/Introduce/budget-card/create-account"
+    },
+    {
+      "source": "/Introduce/budget-card/kyc-identity-verification",
+      "destination": "/cn/Introduce/budget-card/kyc-identity-verification"
+    },
+    {
+      "source": "/Introduce/budget-card/obtain-card-information",
+      "destination": "/cn/Introduce/budget-card/obtain-card-information"
+    },
+    {
+      "source": "/Introduce/budget-card/add-to-apple-wallet",
+      "destination": "/cn/Introduce/budget-card/add-to-apple-wallet"
+    },
+    {
+      "source": "/Introduce/budget-card/add-to-google-pay",
+      "destination": "/cn/Introduce/budget-card/add-to-google-pay"
+    },
+    {
+      "source": "/FAQ/deposit",
+      "destination": "/cn/FAQ/deposit"
+    },
+    {
+      "source": "/FAQ/withdrawal",
+      "destination": "/cn/FAQ/withdrawal"
+    }
+  ]
+}

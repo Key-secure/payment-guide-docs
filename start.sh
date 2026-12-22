@@ -1,3 +1,4 @@
 #!/bin/bash
 
-nohup ./node_modules/mintlify/index.js dev --port 7888 2>&1 &
+cd "$(dirname "$0")/toc-manual" || exit 1
+nohup mint dev --port 7888 > mintlify.log 2>&1 &
