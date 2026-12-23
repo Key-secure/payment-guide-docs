@@ -27,7 +27,7 @@ Returns the merchant deposit address for a coin and network, and an estimated qu
 </ParamField>
 
 <ParamField body="amount" type="string" required>
-  Planned deposit amount in the source coin. A decimal string greater than 0, with no more decimal places than the coin precision
+  Planned deposit in the source coin. Use a positive decimal string with at most two decimal places, counting trailing zeros. After trailing zeros are removed, the amount must also fit the coin precision.
 </ParamField>
 
 ## Response
@@ -99,8 +99,10 @@ curl --request POST \
 
 | code | Description |
 | ---- | -------- |
+| 1004 | Invalid deposit amount format or precision |
+| 4018 | No usable API credential found |
 | 5001 | Coin or network is not supported |
-| 5002 | Amount is below the minimum deposit |
+| 5002 | Deposit below the minimum or estimated net amount at or below zero |
 | 5003 | A quote cannot be produced right now |
 | 5004 | Reserve fund account is not open |
 | 5005 | Reserve fund account status is abnormal. Contact support |

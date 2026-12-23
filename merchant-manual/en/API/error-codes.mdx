@@ -91,6 +91,8 @@ title: Error Codes
 | 2015 | Document type is not supported for the current card BIN | Use an ID type supported by the card BIN |
 | 2016 | Card BIN is not configured. Please contact the administrator | Contact your account manager to configure the card BIN |
 | 2017 | ID number decryption failed. Check the encryption method and key | Re-encrypt the ID number with the method and key in [Code Utilities](/en/API/code-utils) |
+| 2018 | ShareToken is unavailable for this country or region | Check nationality and residence restrictions. If eligible, use [Profile Mode](/en/API/api-list/cardholder/profile-apply). |
+| 2019 | Name too long | Limit each name to 20 characters and the combined name including one space to 23 characters. |
 
 ## Account / Transfer (3xxx)
 
@@ -133,7 +135,7 @@ title: Error Codes
 | code | Description | How to handle |
 | ---- | -------- | ---- |
 | 5001 | Currency or network is not supported | Use a currency and network from [Deposit Currencies](/en/API/api-list/account/reserve-fund-deposit-coins) |
-| 5002 | Deposit amount is below the minimum. `msg` includes the minimum amount | Increase the amount to at least the minimum in `msg` |
+| 5002 | Deposit below the minimum or estimated net amount at or below zero | Check the minimum in `msg` and the fee, then request a new quote for a larger deposit. |
 | 5003 | Quote is temporarily unavailable. Try again later | Retry later |
 | 5004 | Reserve fund account is not open | Contact your account manager to open a reserve fund account |
 | 5005 | Reserve fund account status is abnormal. Contact support | Contact technical support |

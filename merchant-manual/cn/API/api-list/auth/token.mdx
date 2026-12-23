@@ -7,7 +7,7 @@ authMethod: none
 获取商户 API 访问凭证，用于后续接口鉴权。本接口仅需 `Api-Key` 与 `Timestamp`，无需 `Access-Token`。
 
 <Warning>
-本接口仅适用于 **Access-Token 凭证（过渡期）**。使用签名凭证（Ed25519）的商户无需调用本接口，所有请求直接签名即可，见 [请求签名](/cn/API/signature/request-signing)。平台停用 Access-Token 后，本接口将不再可用，请参阅 [签名升级指引](/cn/API/signature/upgrade-guide) 尽早迁移。
+本接口仅适用于 **Access-Token 凭证（过渡期）**。使用签名凭证（Ed25519）的商户无需调用本接口，所有请求直接签名即可，见 [请求签名](/cn/API/signature/request-signing)。本接口随 Access-Token 请求认证于 2027 年 3 月 31 日下线，请参阅 [签名升级指引](/cn/API/signature/upgrade-guide) 尽早迁移。
 </Warning>
 
 ## Token 有效期与单活规则

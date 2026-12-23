@@ -43,7 +43,7 @@ A posted balance change is sent separately as a [reserve fund change notificatio
 <ResponseField name="rate" type="string">Settlement rate. Empty string when not settled</ResponseField>
 <ResponseField name="arrival_amount" type="string">USD actually received. Empty string when not settled</ResponseField>
 <ResponseField name="ctime" type="number">Time the platform recorded the deposit, millisecond timestamp</ResponseField>
-<ResponseField name="completed_time" type="number">Completion time, millisecond timestamp. `null` when not completed</ResponseField>
+<ResponseField name="completed_time" type="number">Completion time in milliseconds since the Unix epoch. Omitted if the deposit is incomplete or the completion time is unavailable.</ResponseField>
 
 <RequestExample>
 

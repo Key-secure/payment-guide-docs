@@ -18,7 +18,7 @@ playground: none
 ## 推送参数
 
 <ParamField body="id" type="string" required>
-  推送 ID，每条通知的唯一编号；同一条通知重试或手动重发时不变，同一业务的新事件会重新生成。幂等处理见 [通知说明](/cn/API/api-list/webhook/notification-guide)。
+  授权流水号。V2 应答签名使用此顶层 `id` 的原值，不能用 `data.consume_no` 替代。
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -144,7 +144,7 @@ playground: none
 | 回调签名 V2：应答缺少 `api_key` / `signature`、签名错误或 `timestamp` 超出 ±5 分钟 | 拒绝授权（`code = 101` 也按拒绝处理，不视为余额不足） |
 
 - 800 毫秒从平台发出请求时开始计算，**包含网络往返和商户处理时间**。KeySecure 的授权服务器部署在新加坡，建议将授权应答服务部署在新加坡或与新加坡网络延迟较低的区域。
-- 商户返回任意 HTTP 应答（包括拒绝）即视为通知已送达，平台不会重推该授权通知；仅在超时或未配置通知地址时由平台兜底拒绝。
+- 请返回 HTTP 200 和非空 JSON 应答。V2 收到非 200 响应或空应答时，按未收到有效应答处理并拒绝授权。返回 HTTP 200 的业务拒绝应答也算已送达。`Auth` 不自动重试，也不支持后台手动重发。
 - 应答体必须为 JSON 且 `code` 必填；`message` 仅用于记录拒绝原因，不改变基于 `code` 的判定结果。
 
 ## 资金处理（授权模式）

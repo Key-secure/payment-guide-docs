@@ -3,35 +3,66 @@ title: Changelog
 description: Merchant documentation and API changes
 ---
 
-<Update label="2026-12-16" description="API behavior changes">
-  - [Apply for Card](/en/API/api-list/card/apply): a physical card without `address_info` now returns 4010 immediately (previously it could pass validation and fail later during card issuance)
-  - [Get Reserve Fund Balance](/en/API/api-list/account/reserve-fund-balance): returns 5004 if the reserve fund account is not open, consistent with the deposit endpoints (the docs previously stated `0`)
-  - [Get Card Details](/en/API/api-list/card/detail): platform data errors now return 1001 (previously 2001 / 4001 could be returned)
-  - [Error Codes](/en/API/error-codes): removed 4008 (never returned by the API); to activate a physical card waiting for activation, use [Activate Physical Card](/en/API/api-list/card/active)
-</Update>
+<Update label="2026-12-24" description="Merchant API update — 6 new endpoints, 5 new webhooks, changes to existing endpoints and signing">
+  **Access-Token authentication and V1 callback signatures will be retired on March 31, 2027.** Migrate to Ed25519 request signing and V2 callback verification before then. Merchants in authorization mode must also sign Auth replies.
 
-<Update label="2026-12-16" description="Documentation improvements">
+  **New endpoints (6)**
+
+  - [Upload File](/en/API/api-list/file/upload) `POST /open-api/v1/files/upload` — Upload a verification document and receive its `file_no`.
+  - [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply) `POST /open-api/v1/cardholder/profile/apply` — Submit a profile and file references. Accepted applications return `In_progress`. The cardholder status webhook delivers the final result. Applicants must be at least 18. Each name is limited to 20 characters and the combined name to 23 including one space (error 2019). Check the contact, address and attachment requirements for your channel.
+  - [Get Reserve Fund Balance](/en/API/api-list/account/reserve-fund-balance) `GET /open-api/v1/reserve/fund/balance` — Get the USD balance. An unopened account returns 5004. Only an open account can return a zero balance.
+  - [Get Supported Deposit Currencies](/en/API/api-list/account/reserve-fund-deposit-coins) `POST /open-api/v1/reserve/fund/deposit/coins` — List supported coins, networks and token contract addresses.
+  - [Get Reserve Fund Deposit Address and Quote](/en/API/api-list/account/reserve-fund-deposit-preview) `POST /open-api/v1/reserve/fund/deposit/preview` — Get a deposit address, fees, exchange rate and estimated net amount. Enter at most two decimal places and respect the coin precision. See the endpoint page for errors 1004, 4018 and 5002.
+  - [Get Reserve Fund Deposit List](/en/API/api-list/account/reserve-fund-deposit-list) `POST /open-api/v1/reserve/fund/deposit/list` — Check deposit and settlement status. Records and notifications omit `completed_time` when unavailable.
+
+  **Changes to existing endpoints**
+
+  - [Cardholder Authentication Application (ShareToken Mode)](/en/API/api-list/cardholder/apply) `POST /open-api/v1/cardholder/apply` — ShareToken remains available. For error 2018, check nationality and residence restrictions and use Profile Mode if eligible.
+  - [Get Cardholder Details](/en/API/api-list/cardholder/info) `GET /open-api/v1/cardholder/{cardholder_no}/info` — Adds `fail_reason` for failed verification.
+  - [Apply for Card](/en/API/api-list/card/apply) `POST /open-api/v1/card/apply` — Pass `package_no` or `card_bin_no` according to the integration mode. Include the required address fields when providing `address_info`. Physical card requests without it now return 4010 immediately.
+  - [Get Card Details](/en/API/api-list/card/detail) `GET /open-api/v1/card/{card_no}/detail` — Platform data errors now return 1001 instead of 2001 or 4001.
+  - [Update Card Status](/en/API/api-list/card/status-update) `POST /open-api/v1/card/status/update` — The timestamp must be later than the last successful status update for this card. Otherwise the API returns 1005.
+  - [Set Physical Card PIN](/en/API/api-list/card/pin-set) `POST /open-api/v1/card/pin/set` — The timestamp must be later than the last successful PIN change for this card. Otherwise the API returns 1005.
+  - [Get Supported Card BINs](/en/API/api-list/card/support-bins) `POST /open-api/v1/card/support/bins` — Use `consumption_limit`. The deprecated `balance_limit` remains available for compatibility.
+  - [Get Card Consumption Details](/en/API/api-list/consume/info) `GET /open-api/v1/card/consume/{consume_no}/info` — Use `fee_detail`. The deprecated `fee_list` remains available for compatibility.
+  - [Get Spending Limit Transfer List](/en/API/api-list/account/transfer-list) `POST /open-api/v1/account/transfer/list` — Adds `type` to distinguish transfers in (`In`) and out (`Out`).
+  - [Get Reserve Fund Transaction Details](/en/API/api-list/account/reserve-fund-list) `POST /open-api/v1/reserve/fund/transaction/list` — Adds `transaction_time` in milliseconds and retains the original time field.
+  - [Issue PCI Client Access Token](/en/API/api-list/card/client-token) `GET /open-api/v1/merchant/client/{card_no}/token` — The original GET request remains supported. Use `POST /open-api/v1/card/{card_no}/client/token` with the optional `epk_thumbprint` field to bind the single-use token to the temporary iframe public key.
+
+  **New webhook events (5)**
+
+  - [Cardholder Status Notification](/en/API/api-list/webhook/cardholder-status) `Cardholder_status_update` — Reports the final verification result.
+  - [Reserve Fund Deposit Notification](/en/API/api-list/webhook/reserve-fund-deposit) `Reserve_fund_deposit` — Reports deposits in progress and successful deposits.
+  - [Reserve Fund Change Notification](/en/API/api-list/webhook/reserve-fund-changed) `Reserve_fund_changed` — Reports reserve fund balance changes.
+  - [Wallet Binding OTP Notification](/en/API/api-list/webhook/card-binding-otp) `Card_binding_otp` — Channel 02 only. Sends the binding code when platform email is disabled.
+  - [Wallet Binding Failure Notification](/en/API/api-list/webhook/card-binding-failed) `Card_binding_failed` — Channel 02 only. Reports why wallet binding failed.
+
+  **Changes to existing webhooks and retry rules**
+
+  - The platform signs V2 callbacks with its Ed25519 private key and sends the `Platform-Key-Id` header. Auth notification fields in `data` use snake_case in V2 and camelCase in V1.
+  - The top-level `id` in [Auth notifications](/en/API/api-list/webhook/auth) is the authorization reference. V2 replies require HTTP 200 and a response body containing `code`, `api_key`, `timestamp` and `signature`.
+  - [Consumption Order Notification](/en/API/api-list/webhook/consumption), [Auth Order Notification](/en/API/api-list/webhook/auth): added `merchant_mcc_category`, `state`, `zipcode` and `mid` to `merchant_info`
+  - [Notification Guide](/en/API/api-list/webhook/notification-guide) documents up to 5 attempts for eligible notifications at intervals of about 1, 2, 5 and 10 minutes.
+  - The platform sends `Auth` and [wallet binding OTP](/en/API/api-list/webhook/card-binding-otp) (`Card_binding_otp`) only once. Neither can be resent manually. A failed OTP callback does not trigger an email.
+
+  **Signing and credentials**
+
+  - Added the [Signature Upgrade Guide](/en/API/signature/upgrade-guide), [Request Signing (Ed25519)](/en/API/signature/request-signing) and [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), with Java, Go, Python and Node.js examples and test vectors
+  - API request authentication now uses Ed25519 signatures: new `Nonce` and `Signature` headers; signature credentials need neither `Access-Token` nor [Get Token](/en/API/api-list/auth/token) `GET /open-api/v1/merchant/token`. Existing Access-Token credentials keep working during the transition period
+  - API credentials: up to 3 can be enabled at the same time for seamless migration and key rotation; `SecretKey` encryption uses the credential of the current request
+  - [Request Headers](/en/API/api-list/common/request-headers): clarified that requests carrying both `Access-Token` and `Signature` are handled by credential type, and that Access-Token credentials return 1030 after Access-Token is retired
+  - [Error Codes](/en/API/error-codes): added 1027–1030. 1027, 1028, and 1030 return HTTP 401; 1029 returns HTTP 400
+
+  **Integration guides and documentation corrections**
+
+  - Compare the two KYC methods in [Business Flow](/en/API/business-flow#kyc); channel names unified as Channel 01 / Channel 02
+  - [Error Codes](/en/API/error-codes): removed 4008 (never returned by the API); to activate a physical card waiting for activation, use [Activate Physical Card](/en/API/api-list/card/active) `POST /open-api/v1/card/active`
+  - [Physical Card Activation](/en/API/api-list/card/active) `POST /open-api/v1/card/active`, [Set Physical Card PIN](/en/API/api-list/card/pin-set) and [Private Card Info](/en/API/api-list/card/private-info) `GET /open-api/v1/card/{card_no}/private/info`: encryption described correctly as AES-256-CBC (consistent with [Code Utilities](/en/API/code-utils))
   - Added [Quick Start](/en/API/quick-start), [Idempotency and Retries](/en/API/api-list/common/idempotency) (including when 1009 occurs) and [Glossary](/en/API/api-list/common/glossary)
   - [API List](/en/API/api-list#response-conventions): added response field conventions: null fields are omitted, and new fields may be added, so ignore unknown fields
   - [Response Parameters](/en/API/api-list/common/response-params#amount-format): added Amount Format
-  - [Consumption Order Notification](/en/API/api-list/webhook/consumption), [Auth Order Notification](/en/API/api-list/webhook/auth): added `merchant_mcc_category`, `state`, `zipcode` and `mid` to `merchant_info`
-  - [Notification Guide](/en/API/api-list/webhook/notification-guide): documented automatic retries: up to 5 attempts at intervals of about 1, 2, 5 and 10 minutes
-  - Added response fields: [cardholder details](/en/API/api-list/cardholder/info) `fail_reason`, [transfer list](/en/API/api-list/account/transfer-list) `type`, [supported card BINs](/en/API/api-list/card/support-bins) `consumption_limit`, [consumption details](/en/API/api-list/consume/info) `fee_detail`; `balance_limit` and `fee_list` are deprecated, use the new fields
   - [Error Codes](/en/API/error-codes): added 5005 and 5006 and a "How to handle" column; added "Related Error Codes" to each endpoint page
-  - [Apply for Card](/en/API/api-list/card/apply): pass `package_no` or `card_bin_no` according to your integration mode; address sub-fields are required only when `address_info` is provided
-  - Compare the two KYC methods in [Business Flow](/en/API/business-flow#kyc); channel names unified as Channel 01 / Channel 02
   - GET endpoints have no request body and no longer need the `Content-Type` header
-  - [Request Headers](/en/API/api-list/common/request-headers): clarified that requests carrying both `Access-Token` and `Signature` are handled by credential type, and that Access-Token credentials return 1030 after Access-Token is retired
-</Update>
-
-<Update label="2026-12-15" description="Signature security upgrade">
-  - Added the [Signature Upgrade Guide](/en/API/signature/upgrade-guide), [Request Signing (Ed25519)](/en/API/signature/request-signing) and [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), with Java, Go, Python and Node.js examples and test vectors
-  - API request authentication now uses Ed25519 signatures: new `Nonce` and `Signature` headers; signature credentials need neither `Access-Token` nor [Get Token](/en/API/api-list/auth/token). Existing Access-Token credentials keep working during the transition period
-  - API credentials: up to 3 can be enabled at the same time for seamless migration and key rotation; `SecretKey` encryption uses the credential of the current request
-  - Callback signature V2 is now signed with a platform Ed25519 private key and adds the `Platform-Key-Id` header; under V2, replies to [Auth Order Notifications](/en/API/api-list/webhook/auth) must include `api_key`, `timestamp` and `signature`; under V2, field names in Auth notification `data` are snake_case (camelCase under V1). See [Signature Upgrade Guide](/en/API/signature/upgrade-guide)
-  - [Update Card Status](/en/API/api-list/card/status-update) and [Set Physical Card PIN](/en/API/api-list/card/pin-set): calls for the same card must be in order; a timestamp not later than the last successful request returns 1005
-  - [Error Codes](/en/API/error-codes): added 1027–1030. 1027, 1028, and 1030 return HTTP 401; 1029 returns HTTP 400
-  - [Physical Card Activation](/en/API/api-list/card/active), [Set Physical Card PIN](/en/API/api-list/card/pin-set) and [Private Card Info](/en/API/api-list/card/private-info): encryption described correctly as AES-256-CBC (consistent with [Code Utilities](/en/API/code-utils))
 </Update>
 
 <Update label="2026-12-11" description="Open API">
@@ -42,7 +73,7 @@ description: Merchant documentation and API changes
   - Cardholder profile attachments are submitted in one `files` list (each item is `type` + `file_no`). Gender is required for all channels
   - Profile fields are validated by card BIN. The ID front is required for all channels. Channel 01: a selfie is required; the back of a mainland China ID card is required. Channel 02: the liveness result is required; the back of an ID card is required; handheld ID photo and address proof are optional; for nationalities in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions), only passport + overseas visa/residence permit is supported
   - Wallet binding OTP [Card_binding_otp](/en/API/api-list/webhook/card-binding-otp) and binding failure [Card_binding_failed](/en/API/api-list/webhook/card-binding-failed) are available for Channel 02 in this release
-  - While platform email is on (the default), binding OTPs are still sent by the platform. After it is turned off, the platform sends `Card_binding_otp` and stops template emails to that merchant's cardholders; in-app messages and app pushes continue. If the merchant cannot receive the notification, the binding OTP is still emailed by the platform
+  - Platform email is on by default. Turning it off enables `Card_binding_otp` and stops template emails to cardholders. In-app messages and app pushes continue. The platform can fall back to email before delivery if the callback URL is missing. A failed callback does not trigger an email.
   - [Request Headers](/en/API/api-list/common/request-headers): merchant callbacks support signature V2 (`Sign-Version`). Existing merchants stay on V1; new merchants default to V2; the version is switched per merchant
   - [Error Codes](/en/API/error-codes): added 2012–2017, 5001–5004, 6001–6005, and 6007
 </Update>

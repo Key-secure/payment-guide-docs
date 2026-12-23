@@ -18,7 +18,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 ## Push Parameters
 
 <ParamField body="id" type="string" required>
-  Push ID, a unique number for each notification. It stays unchanged when the same notification is retried or manually resent, and is regenerated for each new event of the same business order. See [Notification Guide](/en/API/api-list/webhook/notification-guide) for idempotent processing.
+  Authorization reference. Use this top-level `id` exactly as received when signing the V2 reply. Do not substitute `data.consume_no`.
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -144,7 +144,7 @@ The `merchant_info` fields are provided by the card scheme / issuing channel and
 | Callback signature V2: reply missing `api_key` / `signature`, invalid signature, or `timestamp` outside ±5 minutes | Authorization declined (`code = 101` is also treated as a decline, not insufficient balance) |
 
 - The 800 ms timeout starts when KeySecure sends the request and **includes network round-trip and merchant processing time**. KeySecure’s authorization servers are in Singapore. Deploy your authorization service in Singapore or a region with low network latency to Singapore.
-- Any HTTP response (including a decline) is treated as delivered; the platform does not resend the authorization notification. The decline fallback only applies on timeout or when no notification URL is configured.
+- Return HTTP 200 with a nonempty JSON body. For V2, a non-200 response or an empty body counts as no valid reply and the platform declines the authorization. A business decline returned with HTTP 200 counts as delivered. `Auth` supports neither automatic retries nor manual resends.
 - The response body must be JSON and `code` is required. `message` is recorded only as the decline reason and does not affect the decision based on `code`.
 
 ## Fund Handling (Authorization Mode)

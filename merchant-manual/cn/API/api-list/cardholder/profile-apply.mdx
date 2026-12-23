@@ -17,6 +17,8 @@ Channel 02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
 
 商户开通了多个渠道时，必填项取各渠道要求的并集。下表中的 Channel 01、Channel 02 是渠道编号。
 
+本页请求示例仅适用于 Channel 01。开通 Channel 02 时还须提交 `liveness`，并按持卡人国籍和居住地核对上述限制。
+
 ## 请求头
 
 <RequestHeaders />
@@ -36,11 +38,11 @@ Channel 02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
 </ParamField>
 
 <ParamField body="first_name" type="string" required>
-  名，仅英文
+  名，仅英文，最长 20 个字符。名和姓加上中间的一个空格，合计不得超过 23 个字符
 </ParamField>
 
 <ParamField body="last_name" type="string" required>
-  姓，仅英文
+  姓，仅英文，最长 20 个字符。与名合计的限制见 `first_name`
 </ParamField>
 
 <ParamField body="gender" type="string" required>
@@ -48,19 +50,19 @@ Channel 02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
 </ParamField>
 
 <ParamField body="birthday" type="string" required>
-  生日，`yyyy-MM-dd`
+  生日，`yyyy-MM-dd`。申请时须年满 18 周岁
 </ParamField>
 
 <ParamField body="phone_area_code" type="string" required>
-  手机国际区号，不带 `+`
+  有效的国际电话区号，不带 `+`
 </ParamField>
 
 <ParamField body="phone" type="string" required>
-  手机号，最长 32 字符
+  手机号，最长 32 个字符，须与 `phone_area_code` 组合成有效号码
 </ParamField>
 
 <ParamField body="email" type="string" required>
-  邮箱，最长 64 字符
+  有效邮箱，最长 64 个字符。重新提交时须与原注册邮箱一致，忽略大小写
 </ParamField>
 
 <ParamField body="nationality" type="string" required>
@@ -91,16 +93,16 @@ Channel 02 存在 KYC 限制区域。持卡人国籍属于 [KYC 限制区域](/c
       居住国家，ISO 3166-1 alpha-2
     </ParamField>
     <ParamField body="state" type="string" required>
-      省 / 州，最长 20 字符
+      省 / 州，最长 20 个字符。省州和城市均须含英文字母，字母和数字之间可用单个空格、句点、英文单引号或短横线分隔，末尾可加句点
     </ParamField>
     <ParamField body="city" type="string" required>
-      城市，最长 254 字符
+      城市，最长 254 个字符，格式同 `state`
     </ParamField>
     <ParamField body="line" type="string" required>
-      详细地址，最长 256 字符
+      英文详细地址，2 至 256 个字符，至少含一个英文字母，可使用数字、空格和常用地址符号（如 `-`、`/`、`#`）
     </ParamField>
     <ParamField body="post_code" type="string" required>
-      邮编，最长 20 字符
+      邮编，最长 20 个字符，须与居住国家、省州和城市匹配
     </ParamField>
   </Expandable>
 </ParamField>
@@ -234,10 +236,15 @@ curl --request POST \
 | code | 中文描述 |
 | ---- | -------- |
 | 1004 | `files[].type` 取值不在支持范围内 |
-| 2012 | 同类型文件超过数量上限 |
-| 2013 | 字段格式不合法（含 `gender` 取值不合法；证件号码明文或 `permit_no` 含字母和数字以外的字符） |
+| 2007 | 详细地址或签证目的地格式不合法 |
+| 2008 | 姓名、省州或城市格式不合法 |
+| 2009 | 国籍或居住地不受支持 |
+| 2010 | 邮编与居住地址不匹配 |
+| 2012 | KYC 校验失败，可能涉及地址、姓名、邮箱或同类型文件数量超限。请按 `msg` 修正 |
+| 2013 | 持卡人未满 18 周岁，或字段格式不合法，如手机号、性别、证件号码明文或 `permit_no` 不符合要求 |
 | 2014 | 缺少必填项（含 Channel 02 未传 `liveness`）。缺失的文件写作 `files.类型`（如 `files.ID_FRONT`） |
 | 2015 | 当前卡 BIN 不支持该证件类型（如 `DRIVER_LICENSE`） |
 | 2017 | 证件号码解密失败，请检查加密方式与密钥 |
+| 2019 | 名或姓超过 20 个字符，或名和姓加上中间的一个空格，合计超过 23 个字符 |
 | 6005 | 文件不存在、不可用或被重复引用，`msg` 附 `files[下标]` |
 | 6007 | 只收图片的文件类型传了 PDF |

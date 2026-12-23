@@ -20,7 +20,7 @@ You can create two types of credentials under **System → Company Configuration
 | Credential type | Authentication | Use case |
 | --- | --- | --- |
 | **Ed25519 signature (recommended)** | Each request carries `Nonce` and `Signature`; no `Access-Token` | All new integrations; the migration target for existing merchants |
-| Access-Token (transition) | Call Get Token first, then send `Access-Token` with each request | Transition period only. Stops working once the platform disables Access-Token |
+| Access-Token (transition) | Call Get Token first, then send `Access-Token` with each request | Retires on March 31, 2027. Switch to Ed25519 before then. |
 
 - Up to **3** credentials can be enabled at the same time, so old and new credentials can coexist during migration and key rotation.
 - A signature credential **only accepts signed requests** and cannot be used to get a token.

@@ -17,6 +17,8 @@ Channel 02 has KYC restricted regions. When the cardholder's nationality is in t
 
 When the merchant has more than one channel, a field is required if any channel requires it. Channel 01 and Channel 02 in the fields below are channel codes.
 
+The request example is for Channel 01 only. If Channel 02 is enabled, include `liveness` and check the restrictions for the cardholder’s nationality and residence.
+
 ## Request Headers
 
 <RequestHeaders />
@@ -36,11 +38,11 @@ When the merchant has more than one channel, a field is required if any channel 
 </ParamField>
 
 <ParamField body="first_name" type="string" required>
-  First name, English only
+  First name in English, up to 20 characters. The first name, one space and the last name together must fit within 23 characters.
 </ParamField>
 
 <ParamField body="last_name" type="string" required>
-  Last name, English only
+  Last name in English, up to 20 characters. See `first_name` for the combined limit.
 </ParamField>
 
 <ParamField body="gender" type="string" required>
@@ -48,19 +50,19 @@ When the merchant has more than one channel, a field is required if any channel 
 </ParamField>
 
 <ParamField body="birthday" type="string" required>
-  Date of birth, `yyyy-MM-dd`
+  Date of birth (`yyyy-MM-dd`). The cardholder must be at least 18 on the application date.
 </ParamField>
 
 <ParamField body="phone_area_code" type="string" required>
-  Phone country code, without `+`
+  Valid international calling code without `+`
 </ParamField>
 
 <ParamField body="phone" type="string" required>
-  Phone number, at most 32 characters
+  Phone number, up to 32 characters. It must form a valid number with `phone_area_code`.
 </ParamField>
 
 <ParamField body="email" type="string" required>
-  Email, at most 64 characters
+  Valid email address, up to 64 characters. On resubmission it must match the registered address, ignoring case.
 </ParamField>
 
 <ParamField body="nationality" type="string" required>
@@ -91,16 +93,16 @@ When the merchant has more than one channel, a field is required if any channel 
       Country of residence, ISO 3166-1 alpha-2
     </ParamField>
     <ParamField body="state" type="string" required>
-      State or province, at most 20 characters
+      State or province, up to 20 characters. Both state and city must include an English letter. Separate groups of letters and digits with a single space, period, apostrophe or hyphen. A final period is allowed.
     </ParamField>
     <ParamField body="city" type="string" required>
-      City, at most 254 characters
+      City, up to 254 characters. The same format rules as `state` apply.
     </ParamField>
     <ParamField body="line" type="string" required>
-      Address line, at most 256 characters
+      Address in English, 2–256 characters including at least one English letter. Digits, spaces and common address symbols such as `-`, `/` and `#` are allowed.
     </ParamField>
     <ParamField body="post_code" type="string" required>
-      Postal code, at most 20 characters
+      Postal code, up to 20 characters. It must match the country, state or province, and city of residence.
     </ParamField>
   </Expandable>
 </ParamField>
@@ -234,10 +236,15 @@ curl --request POST \
 | code | Description |
 | ---- | -------- |
 | 1004 | `files[].type` is not a supported value |
-| 2012 | Too many files of one type |
-| 2013 | Invalid field format, including an invalid `gender` value, or a document number plaintext or `permit_no` that contains characters other than letters and digits |
+| 2007 | Invalid address line or permit destination |
+| 2008 | Invalid name, state or city format |
+| 2009 | Unsupported nationality or residence |
+| 2010 | Postal code does not match the residential address |
+| 2012 | KYC validation failed. Check `msg` for address, name or email issues, or too many files of one type. |
+| 2013 | The cardholder is under 18 or a field is invalid, such as the phone number, gender, plaintext document number or `permit_no`. |
 | 2014 | Missing required field, including `liveness` for Channel 02. A missing file is reported as `files.<type>`, for example `files.ID_FRONT` |
 | 2015 | The current card BIN does not support this document type, for example `DRIVER_LICENSE` |
 | 2017 | Document number decryption failed, check encryption method and key |
+| 2019 | Either name exceeds 20 characters, or the combined name including one space exceeds 23 characters. |
 | 6005 | File is missing, unusable, or referenced more than once. `msg` includes `files[<index>]` |
 | 6007 | A PDF was sent for an image-only file type |

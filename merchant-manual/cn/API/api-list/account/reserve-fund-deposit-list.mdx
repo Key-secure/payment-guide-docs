@@ -76,7 +76,7 @@ import RequestHeaders from '/snippets/cn/request-headers.mdx';
         <ResponseField name="rate" type="string">实际结算汇率。未结算为空字符串</ResponseField>
         <ResponseField name="arrival_amount" type="string">实际到账 USD。未结算为空字符串</ResponseField>
         <ResponseField name="ctime" type="number">平台记录该笔充值的时间，毫秒时间戳</ResponseField>
-        <ResponseField name="completed_time" type="number">充值完成时间，毫秒时间戳。未完成为 `null`</ResponseField>
+        <ResponseField name="completed_time" type="number">充值完成时间，毫秒时间戳。未完成或无完成时间时省略此字段</ResponseField>
       </Expandable>
     </ResponseField>
   </Expandable>

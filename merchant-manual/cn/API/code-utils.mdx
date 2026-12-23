@@ -14,7 +14,7 @@ title: 代码工具类
 新商户默认 V2，存量商户为 V1，可在商户后台 **API配置管理** 中切换。
 
 <Warning>
-V1 将在限定期限内下架，具体下架时间另行通知。仍在使用 V1 的商户请尽早按 [签名升级指引](/cn/API/signature/upgrade-guide) 完成 V2 验签改造并切换。
+V1 回调签名将于 2027 年 3 月 31 日下线。仍在使用 V1 的商户请尽早按 [签名升级指引](/cn/API/signature/upgrade-guide) 完成 V2 验签改造并切换。
 </Warning>
 
 ### V1. SignUtils
@@ -91,7 +91,7 @@ public class SignUtils {
 2. 校验 `Timestamp`：`|当前毫秒 - Timestamp| ≤ 300000`（5 分钟），超出则拒绝。
 3. 取请求体中 `data` 对象的 JSON 文本，用 `SignUtils.sign(appId, Timestamp, data 的 JSON 文本, SecretKey)` 计算期望签名，与 `Signature` 做**常量时间比较**，不一致则拒绝。
 4. 验签通过后再处理：按 [通知说明](/cn/API/api-list/webhook/notification-guide) 做幂等，按 `action` 分发。
-5. 处理成功返回 HTTP 200，body 为 `{"code":0}`。其他应答视为失败，平台会自动重试，规则见 [通知说明 - 自动重试](/cn/API/api-list/webhook/notification-guide#auto-retry)。
+5. `Auth` 按[授权应答规则](/cn/API/api-list/webhook/auth)处理。其他通知处理成功时返回 HTTP 200 和 `{"code":0}`。`Auth` 和 `Card_binding_otp` 均不重发，其他通知的重试规则见[通知说明](/cn/API/api-list/webhook/notification-guide#auto-retry)。
 
 ## 商户敏感数据加解密工具类
 

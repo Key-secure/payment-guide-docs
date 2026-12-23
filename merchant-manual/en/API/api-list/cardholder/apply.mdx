@@ -10,6 +10,8 @@ Creates or updates a cardholder KYC authentication application.
 
 <Warning>
 KYC authentication is unavailable in certain restricted regions. Before submitting an application, review the KYC restricted-region list in [Restricted Scenarios/Regions](/en/FAQ/restricted-scenarios-and-regions).
+
+With Channel 02 enabled, the API returns `2018` if the nationality or residence is unsupported, or if the nationality requires a passport and additional proof of address. Check regional eligibility before using [Profile Mode](/en/API/api-list/cardholder/profile-apply). Nationality and residence restrictions still apply.
 </Warning>
 
 <Note>
@@ -140,6 +142,7 @@ curl --request POST \
 | 2001 | On first application, `cardholder_unique_no` already exists, or the email is already used by another cardholder |
 | 2006 | Failed to read the Sumsub KYC data: the `shareToken` is expired, used or invalid. Generate a new one |
 | 2012 | KYC data check failed; `msg` contains the reason |
+| 2018 | ShareToken is unavailable for this country or region. Check eligibility and follow the Profile Mode requirements. |
 | 2002 | On resubmission, `cardholder_no` does not exist |
 | 2011 | On resubmission, `cardholder_no` and `cardholder_unique_no` do not belong to the same cardholder |
 | 2003 | The cardholder is already verified; no need to resubmit |

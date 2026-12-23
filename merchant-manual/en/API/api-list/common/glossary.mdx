@@ -23,7 +23,7 @@ Identifiers in the API fall into two groups: **platform numbers** are generated 
 | `consume_relate_no` | Consumption related order number | Platform | The `consume_no` of the related original transaction, for example for a settlement difference or a refund; empty if there is none |
 | `deposit_no` | Deposit number | Platform | The number of each reserve fund deposit |
 | `file_no` | File number | Platform | Returned by [Upload File](/en/API/api-list/file/upload) and referenced in profile mode applications |
-| Notification `id` | Push ID | Platform | The number of each notification delivery. Do not use it as a business idempotency key; see the [Notification Guide](/en/API/api-list/webhook/notification-guide) |
+| Notification `id` | Push ID | Platform | `Auth` uses the authorization reference. Other notifications use a separate notification ID. See the [Notification Guide](/en/API/api-list/webhook/notification-guide) for deduplication rules. |
 
 ## Business Terms
 

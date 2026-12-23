@@ -14,7 +14,7 @@ When the platform calls back the merchant, the request headers carry `Timestamp`
 New merchants default to V2; existing merchants are on V1 and can switch under **api manage** in the merchant portal.
 
 <Warning>
-V1 will be retired within a limited period; the date will be announced separately. Merchants still on V1 should implement V2 verification and switch as soon as possible by following the [Signature Upgrade Guide](/en/API/signature/upgrade-guide).
+V1 callback signatures will be retired on March 31, 2027. Merchants still on V1 should implement V2 verification and switch as soon as possible by following the [Signature Upgrade Guide](/en/API/signature/upgrade-guide).
 </Warning>
 
 ### V1. SignUtils
@@ -91,7 +91,7 @@ public class SignUtils {
 2. Check `Timestamp`: `|now in ms - Timestamp| ≤ 300000` (5 minutes); otherwise reject.
 3. Take the JSON text of the `data` object from the body, compute the expected signature with `SignUtils.sign(appId, Timestamp, dataJson, SecretKey)`, and compare it with `Signature` in **constant time**; reject if different.
 4. Process only after verification: deduplicate as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide) and dispatch by `action`.
-5. Return HTTP 200 with `{"code":0}` on success. Any other reply counts as a failure and the platform retries automatically; see [Notification Guide - Automatic Retries](/en/API/api-list/webhook/notification-guide#auto-retry).
+5. Follow the [Auth reply rules](/en/API/api-list/webhook/auth) for `Auth`. For other notifications, return HTTP 200 with `{"code":0}` on success. The platform never resends `Auth` or `Card_binding_otp`. See the [retry rules](/en/API/api-list/webhook/notification-guide#auto-retry) for other notifications.
 
 ## Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
 

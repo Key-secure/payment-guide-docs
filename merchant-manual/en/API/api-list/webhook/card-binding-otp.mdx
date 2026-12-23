@@ -5,7 +5,10 @@ playground: none
 
 The platform POSTs to the merchant notification URL when a wallet binding needs a verification code. This release covers Channel 02 only.
 
-While platform email is on (the default), the platform emails the code and does not send this notification. After the merchant turns platform email off, the platform sends this notification and stops template emails to that merchant's cardholders. In-app messages and app pushes continue. If the merchant cannot receive the notification, the platform still emails the code.
+Platform email is on by default. The platform emails the code without sending this notification. When you turn off platform email, the platform sends `Card_binding_otp` and stops template emails to your cardholders. In-app messages and app pushes continue.
+
+- Before delivery, the platform falls back to email if the callback URL is missing, the notification configuration fails validation, or the creation timestamp is missing or nonpositive. Expired codes are discarded.
+- Once the callback starts, a timeout or unsuccessful reply does not trigger an email. The platform sends the OTP only once. Automatic retries and manual resends are unavailable.
 
 Ignore a `scene` value you do not recognize.
 

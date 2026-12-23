@@ -8,7 +8,7 @@ KeySecure 向商户通知地址发送回调时会对请求签名，商户验签�
 | 版本 | 签名方式 | 覆盖范围 | 授权回调应答 | 说明 |
 | --- | --- | --- | --- | --- |
 | **V2（推荐）** | 平台 Ed25519 私钥签名，商户用平台公钥验签 | 完整请求体（含 `id`、`action`、`data`） | 必须签名 | 新商户默认 V2 |
-| V1 | HMAC-SHA256（密钥为 API Secret） | 仅 `data` | 不签名 | 存量商户，计划下线 |
+| V1 | HMAC-SHA256（密钥为 API Secret） | 仅 `data` | 不签名 | 存量商户，2027 年 3 月 31 日下线 |
 
 V2 的优势：平台为每个商户单独生成一把签名密钥，私钥只在平台、公钥给商户，任何第三方都无法伪造回调；签名覆盖完整请求体；授权回调的商户应答也需要签名，平台据此确认"放行"确实来自商户。
 
@@ -53,7 +53,7 @@ ED25519
 
 6. 验签通过后再解析 JSON，按 `action` 分发处理。
 
-处理结果按各通知文档约定应答。普通通知处理成功返回 HTTP 200 且 `{"code":0}`，其他应答视为失败，平台会自动重试，见 [通知说明](/cn/API/api-list/webhook/notification-guide)。
+`Auth` 按下文的授权应答规则处理。其他通知须返回 HTTP 200 且响应体中的 `code` 为 `0` 才视为成功。`Auth` 和 `Card_binding_otp` 均不重发。其他通知失败后的重试规则见[通知说明](/cn/API/api-list/webhook/notification-guide)。
 
 <Note>
 - 同一条通知可能因重试多次送达（`id` 不变，`Timestamp`、`Signature` 每次不同），请按 [通知说明](/cn/API/api-list/webhook/notification-guide) 做幂等处理；

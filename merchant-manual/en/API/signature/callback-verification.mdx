@@ -8,7 +8,7 @@ KeySecure signs every callback sent to your notification URL. Verify the signatu
 | Version | Signing | Coverage | Auth reply | Notes |
 | --- | --- | --- | --- | --- |
 | **V2 (recommended)** | Platform Ed25519 private key; verify with the platform public key | Entire request body (`id`, `action`, `data`) | Must be signed | Default for new merchants |
-| V1 | HMAC-SHA256 with the API Secret | `data` only | Not signed | Existing merchants; to be retired |
+| V1 | HMAC-SHA256 with the API Secret | `data` only | Not signed | Existing merchants until retirement on March 31, 2027 |
 
 Why V2: the platform generates a dedicated signing key for each merchant. The private key stays on the platform and you get the public key, so no third party can forge callbacks. The signature covers the whole body, and your replies to authorization callbacks are signed too, so the platform can confirm that an approval really came from you.
 
@@ -53,7 +53,7 @@ ED25519
 
 6. Only after verification succeeds, parse the JSON and dispatch by `action`.
 
-Reply as specified by each notification. For regular notifications, return HTTP 200 with `{"code":0}` on success; any other reply counts as a failure and the platform retries automatically. See [Notification Guide](/en/API/api-list/webhook/notification-guide).
+For `Auth`, follow the reply rules below. For other notifications, success requires HTTP 200 and a JSON body with `code` set to `0`. The platform never resends `Auth` or `Card_binding_otp`. See the [Notification Guide](/en/API/api-list/webhook/notification-guide) for other retry rules.
 
 <Note>
 - The same notification may be delivered several times because of retries (`id` stays the same; `Timestamp` and `Signature` change each time). Handle duplicates as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide).

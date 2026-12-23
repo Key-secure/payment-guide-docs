@@ -23,7 +23,7 @@ description: 接口中常见编号和业务概念的含义
 | `consume_relate_no` | 消费关联单号 | 平台 | 关联的原消费单 `consume_no`，例如清算差额、退款对应的原交易；没有关联时为空 |
 | `deposit_no` | 充值单号 | 平台 | 每笔备付金充值记录的编号 |
 | `file_no` | 文件号 | 平台 | [上传文件](/cn/API/api-list/file/upload) 返回，在资料模式认证申请中引用 |
-| 通知 `id` | 推送 ID | 平台 | 每条通知的编号，用于区分一次通知投递，不能作为业务幂等键，见 [通知说明](/cn/API/api-list/webhook/notification-guide) |
+| 通知 `id` | 推送 ID | 平台 | `Auth` 使用授权流水号，其他通知使用独立的通知编号。幂等规则见[通知说明](/cn/API/api-list/webhook/notification-guide) |
 
 ## 业务概念
 

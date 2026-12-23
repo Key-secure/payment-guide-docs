@@ -10,6 +10,8 @@ import RequestHeaders from '/snippets/cn/request-headers.mdx';
 
 <Warning>
 KYC 认证存在受限地区。提交申请前，请查看[受限场景/区域](/cn/FAQ/restricted-scenarios-and-regions)中的 KYC 限制区域清单。
+
+开通 Channel 02 后，若国籍或居住地不受支持，或该国籍要求护照及额外地址证明，接口返回 `2018`。请先核对地区限制。符合条件的持卡人可改用[资料模式](/cn/API/api-list/cardholder/profile-apply)提交，资料模式仍会校验国籍和居住地。
 </Warning>
 
 <Note>
@@ -140,6 +142,7 @@ curl --request POST \
 | 2001 | 首次申请时 `cardholder_unique_no` 已存在，或邮箱已被其他持卡人使用 |
 | 2006 | 读取 Sumsub KYC 资料失败：`shareToken` 已过期、已使用或无效，请重新生成 |
 | 2012 | KYC 资料校验未通过，`msg` 中带具体原因 |
+| 2018 | 当前国家或地区不支持 ShareToken 认证。核对地区限制后按资料模式要求提交 |
 | 2002 | 重新提交时 `cardholder_no` 不存在 |
 | 2011 | 重新提交时 `cardholder_no` 与 `cardholder_unique_no` 不属于同一持卡人 |
 | 2003 | 持卡人已认证成功，无需重新提交 |
