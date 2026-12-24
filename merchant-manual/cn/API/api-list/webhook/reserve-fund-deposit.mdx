@@ -1,0 +1,96 @@
+---
+title: 备付金充值状态通知
+playground: none
+---
+
+平台在备付金充值进入充值中、充值成功时，POST 至商户配置的通知地址。同一笔充值用 `deposit_no` 关联。充值失败不推送，可在 [充值记录](/cn/API/api-list/account/reserve-fund-deposit-list) 中查询。
+
+实际入账后另发 [备付金变动通知](/cn/API/api-list/webhook/reserve-fund-changed)。
+
+## 触发场景
+
+- 充值状态变为 `Processing`。
+- 充值状态从 `Processing` 变为 `Success`。
+
+## 推送参数
+
+<ParamField body="id" type="string" required>
+  推送 ID。
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  固定为 `Reserve_fund_deposit`。
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  推送数据。
+</ParamField>
+
+### data 字段
+
+<ResponseField name="deposit_no" type="string">平台充值单号</ResponseField>
+<ResponseField name="status" type="string">`Processing` 或 `Success`，见 [常量表 - 备付金充值状态](/cn/API/constants#reserve-fund-deposit-status)</ResponseField>
+<ResponseField name="before_status" type="string">变更前状态。充值中通知为空，充值成功通知为 `Processing`</ResponseField>
+<ResponseField name="after_status" type="string">变更后状态，`Processing` 或 `Success`</ResponseField>
+<ResponseField name="txid" type="string">链上交易号</ResponseField>
+<ResponseField name="address" type="string">充值到账地址</ResponseField>
+<ResponseField name="symbol" type="string">充值币种</ResponseField>
+<ResponseField name="network" type="string">主链</ResponseField>
+<ResponseField name="amount" type="string">链上充值数量（原币）</ResponseField>
+<ResponseField name="fee" type="string">结算手续费。未结算为空字符串</ResponseField>
+<ResponseField name="fee_symbol" type="string">手续费币种。未结算为空字符串</ResponseField>
+<ResponseField name="settlement_symbol" type="string">结算币种，固定 `USD`</ResponseField>
+<ResponseField name="rate" type="string">实际结算汇率。未结算为空字符串</ResponseField>
+<ResponseField name="arrival_amount" type="string">实际到账 USD。未结算为空字符串</ResponseField>
+<ResponseField name="ctime" type="number">平台记录该笔充值的时间，毫秒时间戳</ResponseField>
+<ResponseField name="completed_time" type="number">充值完成时间，毫秒时间戳。未完成或无完成时间时省略此字段</ResponseField>
+
+<RequestExample>
+
+```json Request
+{
+  "id": "N2612110000001",
+  "action": "Reserve_fund_deposit",
+  "data": {
+    "deposit_no": "DP2612110000001",
+    "status": "Success",
+    "before_status": "Processing",
+    "after_status": "Success",
+    "txid": "0xabc",
+    "address": "TXyz",
+    "symbol": "USDT",
+    "network": "TRC20",
+    "amount": "100",
+    "fee": "1",
+    "fee_symbol": "USDT",
+    "settlement_symbol": "USD",
+    "rate": "0.999",
+    "arrival_amount": "98.90",
+    "ctime": 1765420800000,
+    "completed_time": 1765421100000
+  }
+}
+```
+
+</RequestExample>
+
+## 商户应答
+
+<ResponseField name="code" type="number" required>
+  code 码，`0` 表示成功。
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  失败原因，失败时必填。
+</ResponseField>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "message": ""
+}
+```
+
+</ResponseExample>

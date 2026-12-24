@@ -1,13 +1,17 @@
 ---
-title: Cardholder Authentication Application
+title: Cardholder Authentication Application (ShareToken Mode)
 api: POST /open-api/v1/cardholder/apply
 authMethod: none
 ---
+
+import RequestHeaders from '/snippets/en/request-headers.mdx';
 
 Creates or updates a cardholder KYC authentication application.
 
 <Warning>
 KYC authentication is unavailable in certain restricted regions. Before submitting an application, review the KYC restricted-region list in [Restricted Scenarios/Regions](/en/FAQ/restricted-scenarios-and-regions).
+
+With Channel 02 enabled, the API returns `2018` if the nationality or residence is unsupported, or if the nationality requires a passport and additional proof of address. Check regional eligibility before using [Profile Mode](/en/API/api-list/cardholder/profile-apply). Nationality and residence restrictions still apply.
 </Warning>
 
 <Note>
@@ -16,21 +20,11 @@ KYC reviews take time to complete: approximately 1 business day in the productio
 A successful response only means the application was accepted. `data.status` is a snapshot of this authentication record and is currently `In_progress`. Query the cardholder APIs for later results. Do not treat the review duration as approval. See [Constants - Cardholder Status](/en/API/constants#cardholder-status).
 </Note>
 
-KeySecure sandbox and production use the same Sumsub recipient `clientId`: `chainup.com_135887`. Sumsub `shareToken` lifetime is controlled by `ttlInSecs` and defaults to 1,200 seconds (20 minutes). The token becomes invalid after use. When resubmitting after a KYC rejection, generate a new `shareToken` for ChainUp instead of reusing the previous token. See the [Sumsub share token documentation](https://docs.sumsub.com/reference/generate-share-token).
+KeySecure sandbox and production use the same Sumsub recipient `clientId`: `chainup.com_135887` (the recipient is displayed as ChainUp in Sumsub). Sumsub `shareToken` lifetime is controlled by `ttlInSecs` and defaults to 1,200 seconds (20 minutes). The token becomes invalid after use. When resubmitting after a KYC rejection, generate a new `shareToken` for ChainUp instead of reusing the previous token. See the [Sumsub share token documentation](https://docs.sumsub.com/reference/generate-share-token).
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required>
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   Fixed to `application/json`
@@ -74,7 +68,7 @@ Sumsub generates the corresponding English fields, and the generated English fie
   - `^[A-Za-z0-9.\_%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$`
 - **Email consistency**: When a registered user exists, the email must match the registered email, ignoring case. This check is skipped when creating a cardholder without an associated user.
 - **Phone number**: Validation fails if the value is empty or is not a valid international phone number.
-- **Document type**: Only `ID_CARD` / `PASSPORT` are allowed. No regular expression is used; values are compared as case-insensitive strings.
+- **Document type**: Only `ID_CARD` / `PASSPORT` are allowed. See [Constants - ID Document Type](/en/API/constants#id-doc-type). No regular expression is used; values are compared as case-insensitive strings.
 - **Gender**: Male or female.
 - **Identity document photo**: The photo must be clear and legible. ID cards and passports are currently supported. Submit the applicable document according to the KYC restricted-region requirements.
 - **Proof of address**: Required for certain countries.
@@ -84,6 +78,8 @@ Sumsub generates the corresponding English fields, and the generated English fie
 `cardholder_unique_no` is the deduplication key for the first application. Submitting the same unique number again returns **2001** (cardholder already exists) and does not return the result of the first submission.
 
 If a request times out or the result is unknown due to a network error, call [Get Cardholder List](/en/API/api-list/cardholder/list) and filter by `cardholder_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+
+For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 
 ## Response Parameters
 
@@ -112,8 +108,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/cardholder/apply \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_unique_no": "MERCHANT_USER_001",
     "sumsub_share_token": "your_sumsub_share_token"
@@ -137,3 +134,19 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 2001 | On first application, `cardholder_unique_no` already exists, or the email is already used by another cardholder |
+| 2006 | Failed to read the Sumsub KYC data: the `shareToken` is expired, used or invalid. Generate a new one |
+| 2012 | KYC data check failed; `msg` contains the reason |
+| 2018 | ShareToken is unavailable for this country or region. Check eligibility and follow the Profile Mode requirements. |
+| 2002 | On resubmission, `cardholder_no` does not exist |
+| 2011 | On resubmission, `cardholder_no` and `cardholder_unique_no` do not belong to the same cardholder |
+| 2003 | The cardholder is already verified; no need to resubmit |
+| 2004 | The cardholder has a verification in progress; wait for the result |
+| 1009 | An application with the same unique number or email is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

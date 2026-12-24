@@ -1,0 +1,854 @@
+---
+title: 请求签名（Ed25519）
+description: 使用 Ed25519 私钥为 API 请求签名，私钥只保存在商户服务端
+---
+
+KeySecure 开放 API 使用 **Ed25519 非对称签名** 认证商户请求：商户在自己的服务器上生成密钥对，只把公钥上传到商户后台；每个请求用私钥签名，平台用公钥验签。
+
+- **私钥不离开商户**：平台只保存公钥，即使请求被截获或平台数据泄露，也无法伪造商户请求；
+- **请求不可篡改**：签名覆盖请求方法、路径、查询串、请求体和时间戳，任何改动都会导致验签失败；
+- **无需令牌**：签名请求不再需要 `Access-Token`，也不需要调用[获取 Token](/cn/API/api-list/auth/token) 接口。
+
+<Note>
+已按 `Access-Token` 方式完成对接的商户，请参阅 [签名升级指引](/cn/API/signature/upgrade-guide)，按指引平滑迁移，业务不中断。
+</Note>
+
+## 凭证类型
+
+商户后台 **系统管理 → 商户配置 → API配置管理** 中可以创建两种凭证：
+
+| 凭证类型 | 认证方式 | 适用场景 |
+| --- | --- | --- |
+| **签名认证 Ed25519（推荐）** | 每个请求带 `Nonce`、`Signature`，不使用 `Access-Token` | 所有新接入商户；存量商户迁移目标 |
+| Access-Token（过渡） | 先调用获取 Token 接口，再在请求中携带 `Access-Token` | 2027 年 3 月 31 日下线，请提前切换至 Ed25519 |
+
+- 每个商户最多可同时启用 **3 个** 凭证，便于新旧凭证并存、平滑迁移和更换密钥；
+- 签名凭证 **只接受签名请求**，不能用于获取 Token；
+- 已创建的 Access-Token 凭证 **不能补传公钥**，如需签名请新建签名凭证；
+- 每个凭证都有自己的 `API Secret`（创建时显示一次）。它 **不参与请求签名**，只用于 CVV、PIN、卡隐私信息等敏感字段的加解密，平台按本次请求所用凭证的 `API Secret` 加解密，请按 `Api-Key` 对应保存。见 [代码工具类 - 敏感数据加解密](/cn/API/code-utils)。
+
+## 准备工作
+
+<Steps>
+  <Step title="在商户服务器生成密钥对">
+    使用 OpenSSL 1.1.1 及以上版本：
+
+    ```bash
+    openssl genpkey -algorithm ed25519 -out merchant_private.pem
+    openssl pkey -in merchant_private.pem -pubout -out merchant_public.pem
+    ```
+
+    `merchant_private.pem` 是私钥，只保存在商户服务端；`merchant_public.pem` 是公钥，下一步上传到商户后台。
+
+    <Warning>
+    以上命令生成的是明文私钥文件，**仅适用于沙盒联调**。生产环境请选择以下任一方式保管私钥，不要以明文文件直接存放在服务器上：
+    - **密钥管理服务（KMS）或硬件安全模块（HSM）**：安全性最高，私钥在服务内生成和使用，明文不出服务（需服务支持 Ed25519）。
+    - **密钥托管服务**：如云厂商的凭据管理服务或 HashiCorp Vault，应用启动时读取私钥到内存使用。
+    - **加密的私钥文件**：用强口令加密私钥文件，口令通过环境变量或密钥托管服务注入，不要和私钥文件放在一起；文件权限设为仅运行账号可读（如 `chmod 600`）。加密命令：`openssl pkcs8 -topk8 -v2 aes-256-cbc -in merchant_private.pem -out merchant_private.enc.pem`，加密后删除明文文件；加载时传入口令，如 Python 的 `load_pem_private_key(pem, password=口令.encode())`。
+
+    无论采用哪种方式，都不要把私钥放进代码仓库、镜像、日志或明文配置；沙盒和生产使用不同的密钥对，生产私钥不要用于测试。
+    </Warning>
+  </Step>
+  <Step title="在商户后台创建签名凭证">
+    登录商户后台，进入 **系统管理 → 商户配置 → API配置管理**，点击 **创建凭证**：
+
+    1. 认证方式选择 **签名认证 Ed25519（推荐）**；
+    2. 粘贴 `merchant_public.pem` 的完整内容（以 `-----BEGIN PUBLIC KEY-----` 开头）；
+    3. 勾选确认已完成签名开发，提交后获得 `Api-Key` 和 `API Secret`。
+
+    页面会显示公钥指纹（公钥 DER 编码的 SHA-256），可在本地核对：
+
+    ```bash
+    openssl pkey -pubin -in merchant_public.pem -outform DER | shasum -a 256
+    ```
+  </Step>
+  <Step title="开发并联调">
+    按下文规则实现签名，先用 [测试向量](#测试向量) 核对签名函数，再在沙盒环境联调。沙盒与生产的凭证分开创建，不要混用。
+  </Step>
+</Steps>
+
+<Warning>
+- 只上传 **公钥**。如果误将私钥粘贴到后台，平台会拒绝并提示该私钥已暴露，请重新生成密钥对。
+- 私钥不要写入前端页面、App、日志或代码仓库。签名必须在商户服务端完成。
+- 请先在沙盒完成签名开发和联调，再在生产环境创建签名凭证。
+</Warning>
+
+## 请求头
+
+| 请求头 | 必填 | 说明 |
+| --- | --- | --- |
+| `Api-Key` | 是 | 签名凭证的 Api-Key |
+| `Timestamp` | 是 | Unix 毫秒时间戳（13 位）。与平台服务器时间相差不超过 ±30 秒，请开启 NTP 时间同步 |
+| `Nonce` | 是 | 每个请求唯一的随机串，16–64 位，字符集 `[A-Za-z0-9_-]`。推荐 UUID 去掉横线（32 位） |
+| `Signature` | 是 | Ed25519 签名的 **标准 Base64**（带 `=` 填充，共 88 个字符） |
+| `Content-Type` | 有请求体时 | `application/json`；文件上传为 `multipart/form-data` |
+
+其他可选请求头（`Timezone`、`Language`）见 [请求头参数](/cn/API/api-list/common/request-headers)，它们不参与签名。
+
+## 签名步骤
+
+<Steps>
+  <Step title="计算请求体摘要">
+    对 **实际发送的请求体原始字节** 计算 SHA-256，输出 64 位小写十六进制。
+
+    没有请求体（如 GET）时，对空字节计算，结果固定为：
+    `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
+  </Step>
+  <Step title="拼接待签名字符串">
+    共 8 行，用 `\n`（LF）连接，**最后一行之后没有换行**：
+
+    ```text
+    ED25519
+    {HTTP 方法，大写，如 POST}
+    {请求路径，含 /open-api 前缀，不含域名和查询串}
+    {查询串：? 之后的部分，与 URL 中实际发送的完全一致；没有则为空行}
+    {Api-Key}
+    {Timestamp}
+    {Nonce}
+    {第 1 步得到的请求体 SHA-256}
+    ```
+  </Step>
+  <Step title="用私钥签名">
+    ```text
+    Signature = Base64( Ed25519.sign( 商户私钥, UTF-8(待签名字符串) ) )
+    ```
+
+    Ed25519 签名是确定性的：同一私钥、同一内容，每次签名结果都相同，可直接用测试向量核对。
+  </Step>
+</Steps>
+
+### 关键规则：签名的内容必须和发送的内容完全一致
+
+平台按 **原文** 验签：请求体、查询串都不排序、不解码、不重新序列化。字段顺序不限，但签名时用的内容必须和实际发出的内容是 **同一份字节**。
+
+| 写法 | 结果 |
+| --- | --- |
+| 先把请求体序列化成字符串，签名和发送都用这个字符串 | 通过 |
+| 签名时序列化一次，发送时交给 HTTP 库再序列化一次（如 Python `requests.post(json=...)`、RestTemplate / Feign 自动序列化） | 可能失败：字段顺序、空格、中文转义会变 |
+| 签名或发送有一边没用 UTF-8（如 Java `getBytes()` 未指定编码、Apache HttpClient `StringEntity` 默认 ISO-8859-1） | 失败：请求体含中文、emoji 等非英文字符时，两边字节不同 |
+| 查询串用 Map 拼接，签名和发送各拼一次 | 可能失败：两次顺序可能不同 |
+| 签名用未编码的值 `name=张三`，URL 里是 `name=%E5%BC%A0%E4%B8%89` | 失败：签名必须用 URL 中实际出现的编码后形式 |
+| 路径写成 `/v1/account/transfer`（缺少 `/open-api`），或带上了域名、查询串 | 失败 |
+
+<Tip>
+推荐做法：先把请求体序列化成字符串、把查询串拼成字符串（需要编码的值先编码），**签名和发送都只使用这一个字符串**。下方各语言示例均按此方式实现。
+</Tip>
+
+## 测试向量
+
+接入时先用以下测试密钥和数据核对签名函数，结果一致后再联调。
+
+<Warning>
+测试密钥仅用于核对签名函数，**任何环境都不要使用**。请按「准备工作」自行生成密钥对。
+</Warning>
+
+测试私钥（`test_private.pem`）：
+
+```text
+-----BEGIN PRIVATE KEY-----
+MC4CAQAwBQYDK2VwBCIEIHkhjRE+OeesaHviAL2RDe5RPyI6E3nPLTsdcDhUPscr
+-----END PRIVATE KEY-----
+```
+
+对应公钥：
+
+```text
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEARjjBxcJ23OqImKNFLcfDc9VRAaA0IR52/5PZLrxPaQU=
+-----END PUBLIC KEY-----
+```
+
+公共输入：
+
+| 项 | 值 |
+| --- | --- |
+| Api-Key | `AP0123456789abcdef0123456789abcdef123456` |
+| Timestamp | `1765353600000` |
+| Nonce | `8f14e45fceea167a5a36dedd4bea2543` |
+
+**向量 1：POST，带请求体**
+
+| 项 | 值 |
+| --- | --- |
+| 方法 / 路径 | `POST` `/open-api/v1/account/transfer` |
+| 查询串 | 无 |
+| 请求体 | `{"transfer_unique_no":"T202612100001","amount":"100.00"}` |
+| 请求体 SHA-256 | `5fcb434bd9e391c354a77431b7542990c9e03e6f58188ca6c03126e3d8a56e60` |
+| Signature | `squZsxNaAoh45NYbqfc/GPfoa5XfOeSgJi3gIdyxbQuf9l38oJMFDa5XG0R6pllPewL9x39u30j7WBdbr0V9Cw==` |
+
+待签名字符串（第 4 行为空行）：
+
+```text
+ED25519
+POST
+/open-api/v1/account/transfer
+
+AP0123456789abcdef0123456789abcdef123456
+1765353600000
+8f14e45fceea167a5a36dedd4bea2543
+5fcb434bd9e391c354a77431b7542990c9e03e6f58188ca6c03126e3d8a56e60
+```
+
+**向量 2：GET，带查询串、无请求体**
+
+| 项 | 值 |
+| --- | --- |
+| 方法 / 路径 | `GET` `/open-api/v1/card/list` |
+| 查询串 | `page_no=1&page_size=20` |
+| 请求体 | 无（摘要为空字节的 SHA-256） |
+| Signature | `Bn999TTLjbLn1g/wypY8XVuhhvYVKCMjazCZHUpQNBmpazQLwtL8r+i6X5gV2/PuFbP9LU3cRtW0Pcv1AZAqCA==` |
+
+<Note>
+向量 2 仅用于演示查询串的签名计算，接口的实际方法和参数以各接口文档为准。
+</Note>
+
+也可以用 OpenSSL 核对（`sts.txt` 为待签名字符串，文件末尾不要有换行）：
+
+```bash
+openssl pkeyutl -sign -inkey test_private.pem -rawin -in sts.txt | base64
+```
+
+## 代码示例
+
+### 签名工具
+
+各语言的签名工具均已用上方测试向量验证。工具同时包含 [回调验签与授权应答签名](/cn/API/signature/callback-verification) 用到的函数，可直接复制到项目中使用。
+
+<CodeGroup>
+
+```java Java（JDK 17+）
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
+import java.util.HexFormat;
+
+/**
+ * KeySecure 商户 API 签名工具（JDK 17+，无第三方依赖）。
+ */
+public final class KeySecureSigner {
+
+    private KeySecureSigner() {
+    }
+
+    /** 读取 PKCS#8 PEM 私钥（openssl genpkey -algorithm ed25519 生成）。 */
+    public static PrivateKey loadPrivateKey(String pem) throws Exception {
+        byte[] der = Base64.getDecoder().decode(pem
+                .replace("-----BEGIN PRIVATE KEY-----", "")
+                .replace("-----END PRIVATE KEY-----", "")
+                .replaceAll("\\s", ""));
+        return KeyFactory.getInstance("Ed25519").generatePrivate(new PKCS8EncodedKeySpec(der));
+    }
+
+    /** 读取 X.509 PEM 公钥（商户后台下载的平台公钥）。 */
+    public static PublicKey loadPublicKey(String pem) throws Exception {
+        byte[] der = Base64.getDecoder().decode(pem
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s", ""));
+        return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(der));
+    }
+
+    /** SHA-256，小写十六进制。 */
+    public static String sha256Hex(byte[] data) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+    }
+
+    /**
+     * 请求签名。
+     *
+     * @param query 查询串（? 之后的原文），没有传 ""
+     * @param body  实际发送的请求体字节；没有请求体传 new byte[0]；文件上传传文件内容
+     * @return Signature 请求头的值（标准 Base64）
+     */
+    public static String signRequest(PrivateKey privateKey, String method, String path, String query,
+                                     String apiKey, String timestamp, String nonce, byte[] body) throws Exception {
+        String stringToSign = String.join("\n",
+                "ED25519",
+                method.toUpperCase(),
+                path,
+                query == null ? "" : query,
+                apiKey,
+                timestamp,
+                nonce,
+                sha256Hex(body));
+        return sign(privateKey, stringToSign);
+    }
+
+    /**
+     * 回调验签（Sign-Version: V2）。只验签名，时间窗口由调用方校验。
+     *
+     * @param rawBody 原始请求体字节，不要先反序列化
+     */
+    public static boolean verifyCallback(PublicKey platformPublicKey, byte[] rawBody,
+                                         String timestamp, String signature) throws Exception {
+        String stringToSign = String.join("\n", "ED25519", timestamp, sha256Hex(rawBody));
+        Signature verifier = Signature.getInstance("Ed25519");
+        verifier.initVerify(platformPublicKey);
+        verifier.update(stringToSign.getBytes(StandardCharsets.UTF_8));
+        try {
+            return verifier.verify(Base64.getDecoder().decode(signature));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Auth 授权回调应答签名。
+     *
+     * @param apiKey  签名所用凭证的 Api-Key（同时写入应答体 api_key）
+     * @param tradeNo 回调请求体中的 id
+     */
+    public static String signAuthReply(PrivateKey privateKey, String apiKey, String tradeNo,
+                                       int code, long timestamp) throws Exception {
+        String stringToSign = String.join("\n", "ED25519", apiKey, tradeNo,
+                String.valueOf(code), String.valueOf(timestamp));
+        return sign(privateKey, stringToSign);
+    }
+
+    private static String sign(PrivateKey privateKey, String stringToSign) throws Exception {
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(privateKey);
+        signer.update(stringToSign.getBytes(StandardCharsets.UTF_8));
+        return Base64.getEncoder().encodeToString(signer.sign());
+    }
+}
+```
+
+```go Go（1.16+）
+// Package keysecure KeySecure 商户 API 签名工具（Go 1.16+，仅标准库）。
+package keysecure
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/pem"
+	"errors"
+	"strconv"
+	"strings"
+)
+
+// LoadPrivateKey 读取 PKCS#8 PEM 私钥（openssl genpkey -algorithm ed25519 生成）。
+func LoadPrivateKey(pemBytes []byte) (ed25519.PrivateKey, error) {
+	block, _ := pem.Decode(pemBytes)
+	if block == nil {
+		return nil, errors.New("invalid PEM")
+	}
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	sk, ok := key.(ed25519.PrivateKey)
+	if !ok {
+		return nil, errors.New("not an Ed25519 private key")
+	}
+	return sk, nil
+}
+
+// LoadPublicKey 读取 X.509 PEM 公钥（商户后台下载的平台公钥）。
+func LoadPublicKey(pemBytes []byte) (ed25519.PublicKey, error) {
+	block, _ := pem.Decode(pemBytes)
+	if block == nil {
+		return nil, errors.New("invalid PEM")
+	}
+	key, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	pk, ok := key.(ed25519.PublicKey)
+	if !ok {
+		return nil, errors.New("not an Ed25519 public key")
+	}
+	return pk, nil
+}
+
+// Sha256Hex SHA-256，小写十六进制。
+func Sha256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// SignRequest 请求签名。query 没有传 ""；body 为实际发送的请求体字节（没有传 nil，文件上传传文件内容）。
+func SignRequest(sk ed25519.PrivateKey, method, path, query, apiKey, timestamp, nonce string, body []byte) string {
+	stringToSign := strings.Join([]string{
+		"ED25519", strings.ToUpper(method), path, query, apiKey, timestamp, nonce, Sha256Hex(body),
+	}, "\n")
+	return base64.StdEncoding.EncodeToString(ed25519.Sign(sk, []byte(stringToSign)))
+}
+
+// VerifyCallback 回调验签（Sign-Version: V2）。rawBody 为原始请求体字节；只验签名，时间窗口由调用方校验。
+func VerifyCallback(platformPublicKey ed25519.PublicKey, rawBody []byte, timestamp, signature string) bool {
+	sig, err := base64.StdEncoding.DecodeString(signature)
+	if err != nil {
+		return false
+	}
+	stringToSign := strings.Join([]string{"ED25519", timestamp, Sha256Hex(rawBody)}, "\n")
+	return ed25519.Verify(platformPublicKey, []byte(stringToSign), sig)
+}
+
+// SignAuthReply Auth 授权回调应答签名。apiKey 为签名所用凭证的 Api-Key，tradeNo 为回调请求体中的 id。
+func SignAuthReply(sk ed25519.PrivateKey, apiKey, tradeNo string, code int, timestamp int64) string {
+	stringToSign := strings.Join([]string{
+		"ED25519", apiKey, tradeNo, strconv.Itoa(code), strconv.FormatInt(timestamp, 10),
+	}, "\n")
+	return base64.StdEncoding.EncodeToString(ed25519.Sign(sk, []byte(stringToSign)))
+}
+```
+
+```python Python（3.8+）
+"""KeySecure 商户 API 签名工具（Python 3.8+，依赖 cryptography：pip install cryptography）。"""
+import base64
+import binascii
+import hashlib
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+
+
+def load_private_key(pem: bytes):
+    """读取 PKCS#8 PEM 私钥（openssl genpkey -algorithm ed25519 生成）。"""
+    return serialization.load_pem_private_key(pem, password=None)
+
+
+def load_public_key(pem: bytes):
+    """读取 X.509 PEM 公钥（商户后台下载的平台公钥）。"""
+    return serialization.load_pem_public_key(pem)
+
+
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sign_request(private_key, method: str, path: str, query: str,
+                 api_key: str, timestamp: str, nonce: str, body: bytes) -> str:
+    """请求签名。query 没有传 ""；body 为实际发送的请求体字节（没有传 b""，文件上传传文件内容）。"""
+    string_to_sign = "\n".join([
+        "ED25519", method.upper(), path, query or "",
+        api_key, timestamp, nonce, sha256_hex(body),
+    ])
+    return base64.b64encode(private_key.sign(string_to_sign.encode("utf-8"))).decode("ascii")
+
+
+def verify_callback(platform_public_key, raw_body: bytes, timestamp: str, signature: str) -> bool:
+    """回调验签（Sign-Version: V2）。raw_body 为原始请求体字节；只验签名，时间窗口由调用方校验。"""
+    string_to_sign = "\n".join(["ED25519", timestamp, sha256_hex(raw_body)])
+    try:
+        platform_public_key.verify(base64.b64decode(signature, validate=True), string_to_sign.encode("utf-8"))
+        return True
+    except (InvalidSignature, binascii.Error, ValueError):
+        return False
+
+
+def sign_auth_reply(private_key, api_key: str, trade_no: str, code: int, timestamp: int) -> str:
+    """Auth 授权回调应答签名。api_key 为签名所用凭证的 Api-Key，trade_no 为回调请求体中的 id。"""
+    string_to_sign = "\n".join(["ED25519", api_key, trade_no, str(code), str(timestamp)])
+    return base64.b64encode(private_key.sign(string_to_sign.encode("utf-8"))).decode("ascii")
+```
+
+```javascript Node.js（16+）
+// KeySecure 商户 API 签名工具（Node.js 16+，仅内置 crypto）。
+const crypto = require("crypto");
+
+/** 读取 PKCS#8 PEM 私钥（openssl genpkey -algorithm ed25519 生成） */
+function loadPrivateKey(pem) {
+  return crypto.createPrivateKey(pem);
+}
+
+/** 读取 X.509 PEM 公钥（商户后台下载的平台公钥） */
+function loadPublicKey(pem) {
+  return crypto.createPublicKey(pem);
+}
+
+function sha256Hex(data) {
+  return crypto.createHash("sha256").update(data).digest("hex");
+}
+
+/**
+ * 请求签名。query 没有传 ""；body 为实际发送的请求体（Buffer 或字符串，没有传 ""，文件上传传文件内容 Buffer）
+ */
+function signRequest(privateKey, method, path, query, apiKey, timestamp, nonce, body) {
+  const stringToSign = [
+    "ED25519", method.toUpperCase(), path, query || "",
+    apiKey, timestamp, nonce, sha256Hex(body ?? ""),
+  ].join("\n");
+  return crypto.sign(null, Buffer.from(stringToSign, "utf8"), privateKey).toString("base64");
+}
+
+/** 回调验签（Sign-Version: V2）。rawBody 为原始请求体 Buffer；只验签名，时间窗口由调用方校验 */
+function verifyCallback(platformPublicKey, rawBody, timestamp, signature) {
+  const stringToSign = ["ED25519", timestamp, sha256Hex(rawBody)].join("\n");
+  const sig = Buffer.from(signature || "", "base64");
+  if (sig.length !== 64) return false;
+  return crypto.verify(null, Buffer.from(stringToSign, "utf8"), platformPublicKey, sig);
+}
+
+/** Auth 授权回调应答签名。apiKey 为签名所用凭证的 Api-Key，tradeNo 为回调请求体中的 id */
+function signAuthReply(privateKey, apiKey, tradeNo, code, timestamp) {
+  const stringToSign = ["ED25519", apiKey, tradeNo, String(code), String(timestamp)].join("\n");
+  return crypto.sign(null, Buffer.from(stringToSign, "utf8"), privateKey).toString("base64");
+}
+
+module.exports = { loadPrivateKey, loadPublicKey, sha256Hex, signRequest, verifyCallback, signAuthReply };
+```
+
+</CodeGroup>
+
+<Note>
+- **Java**：JDK 15 起原生支持 Ed25519，示例使用的 `HexFormat` 需要 JDK 17。JDK 8–14 请引入 Bouncy Castle（`bcprov-jdk18on`），签名串拼接方式不变。
+- **Python**：需安装 `cryptography`（`pip install cryptography`）。
+- **其他语言**：任何支持 Ed25519（RFC 8032）的库都可以，按上文规则拼接待签名字符串，用测试向量核对即可。
+</Note>
+
+### 发起请求
+
+示例包含 POST（带请求体）、GET（无请求体）和文件上传三种写法。私钥在程序启动时加载一次即可。
+
+<CodeGroup>
+
+```java Java
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.PrivateKey;
+import java.util.UUID;
+
+public class KeySecureClient {
+
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+
+    private final String host;
+    private final String apiKey;
+    private final PrivateKey privateKey;
+
+    public KeySecureClient(String host, String apiKey, PrivateKey privateKey) {
+        this.host = host;
+        this.apiKey = apiKey;
+        this.privateKey = privateKey;
+    }
+
+    /** JSON 接口。query 没有传 ""；body 没有（如 GET）传 null */
+    public String call(String method, String path, String query, String body) throws Exception {
+        byte[] bodyBytes = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
+        HttpRequest.Builder builder = signedRequest(method, path, query, bodyBytes);
+        if (body == null) {
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
+        } else {
+            // 发送的是签名时的同一份字节
+            builder.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
+        }
+        return HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    /** 文件上传：签名第 8 行为文件内容的 SHA-256 */
+    public String upload(Path file) throws Exception {
+        String path = "/open-api/v1/files/upload";
+        byte[] content = Files.readAllBytes(file);
+        String boundary = "----KeySecure" + UUID.randomUUID().toString().replace("-", "");
+        ByteArrayOutputStream multipart = new ByteArrayOutputStream();
+        multipart.write(("--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"" + file.getFileName() + "\"\r\n"
+                + "Content-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        multipart.write(content);
+        multipart.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        HttpRequest request = signedRequest("POST", path, "", content)
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(multipart.toByteArray()))
+                .build();
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    private HttpRequest.Builder signedRequest(String method, String path, String query, byte[] digestSource)
+            throws Exception {
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        String nonce = UUID.randomUUID().toString().replace("-", "");
+        String signature = KeySecureSigner.signRequest(privateKey, method, path, query, apiKey, timestamp, nonce,
+                digestSource);
+        String url = host + path + (query.isEmpty() ? "" : "?" + query);
+        return HttpRequest.newBuilder(URI.create(url))
+                .header("Api-Key", apiKey)
+                .header("Timestamp", timestamp)
+                .header("Nonce", nonce)
+                .header("Signature", signature);
+    }
+
+    public static void main(String[] args) throws Exception {
+        PrivateKey privateKey = KeySecureSigner.loadPrivateKey(Files.readString(Path.of("merchant_private.pem")));
+        KeySecureClient client = new KeySecureClient("https://sandbox-openplatform.keysecure.io", "your_api_key", privateKey);
+
+        // POST：先把请求体序列化成字符串，签名与发送都用它
+        System.out.println(client.call("POST", "/open-api/v1/account/transfer", "",
+                "{\"cardholder_no\":\"U0261126FJ8XH43K\",\"transfer_unique_no\":\"T202612150001\",\"type\":\"In\",\"balance\":\"100.00\"}"));
+        // GET：无请求体
+        System.out.println(client.call("GET", "/open-api/v1/card/C202605220001/detail", "", null));
+        // 文件上传
+        System.out.println(client.upload(Path.of("id_front.jpg")));
+    }
+}
+```
+
+```go Go
+package main
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"time"
+
+	"example.com/sigdemo/keysecure" // 替换为签名工具所在的包
+)
+
+type Client struct {
+	Host       string
+	APIKey     string
+	PrivateKey ed25519.PrivateKey
+	HTTP       *http.Client
+}
+
+func newNonce() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b) // 32 位
+}
+
+func (c *Client) send(method, path, query, contentType string, body, digestSource []byte) (string, error) {
+	timestamp := strconv.FormatInt(time.Now().UnixNano()/int64(time.Millisecond), 10)
+	nonce := newNonce()
+	signature := keysecure.SignRequest(c.PrivateKey, method, path, query, c.APIKey, timestamp, nonce, digestSource)
+	url := c.Host + path
+	if query != "" {
+		url += "?" + query
+	}
+	req, err := http.NewRequest(method, url, bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	req.Header.Set("Api-Key", c.APIKey)
+	req.Header.Set("Timestamp", timestamp)
+	req.Header.Set("Nonce", nonce)
+	req.Header.Set("Signature", signature)
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	out, err := io.ReadAll(resp.Body)
+	return string(out), err
+}
+
+// Call JSON 接口。query 没有传 ""；body 没有（如 GET）传 nil。签名与发送使用同一份字节
+func (c *Client) Call(method, path, query string, body []byte) (string, error) {
+	contentType := ""
+	if body != nil {
+		contentType = "application/json"
+	}
+	return c.send(method, path, query, contentType, body, body)
+}
+
+// Upload 文件上传：签名第 8 行为文件内容的 SHA-256
+func (c *Client) Upload(file string) (string, error) {
+	content, err := os.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	part, err := w.CreateFormFile("file", filepath.Base(file))
+	if err != nil {
+		return "", err
+	}
+	if _, err = part.Write(content); err != nil {
+		return "", err
+	}
+	if err = w.Close(); err != nil {
+		return "", err
+	}
+	return c.send(http.MethodPost, "/open-api/v1/files/upload", "", w.FormDataContentType(), buf.Bytes(), content)
+}
+
+func main() {
+	pemBytes, err := os.ReadFile("merchant_private.pem")
+	if err != nil {
+		panic(err)
+	}
+	privateKey, err := keysecure.LoadPrivateKey(pemBytes)
+	if err != nil {
+		panic(err)
+	}
+	client := &Client{Host: "https://sandbox-openplatform.keysecure.io", APIKey: "your_api_key",
+		PrivateKey: privateKey, HTTP: &http.Client{Timeout: 10 * time.Second}}
+
+	// POST：json.Marshal 得到的 []byte 直接用于签名和发送
+	fmt.Println(client.Call(http.MethodPost, "/open-api/v1/account/transfer", "",
+		[]byte(`{"cardholder_no":"U0261126FJ8XH43K","transfer_unique_no":"T202612150001","type":"In","balance":"100.00"}`)))
+	// GET：无请求体
+	fmt.Println(client.Call(http.MethodGet, "/open-api/v1/card/C202605220001/detail", "", nil))
+	// 文件上传
+	fmt.Println(client.Upload("id_front.jpg"))
+}
+```
+
+```python Python
+import json
+import os
+import time
+import uuid
+
+import requests
+
+from keysecure_signer import load_private_key, sign_request
+
+HOST = "https://sandbox-openplatform.keysecure.io"
+API_KEY = "your_api_key"
+with open("merchant_private.pem", "rb") as f:
+    PRIVATE_KEY = load_private_key(f.read())
+
+
+def _signed_headers(method: str, path: str, query: str, digest_source: bytes) -> dict:
+    timestamp = str(int(time.time() * 1000))
+    nonce = uuid.uuid4().hex
+    return {
+        "Api-Key": API_KEY,
+        "Timestamp": timestamp,
+        "Nonce": nonce,
+        "Signature": sign_request(PRIVATE_KEY, method, path, query, API_KEY, timestamp, nonce, digest_source),
+    }
+
+
+def call(method: str, path: str, query: str = "", body=None) -> dict:
+    """JSON 接口。body 为 dict 时先序列化成字节，签名与发送都用这一份字节"""
+    data = b"" if body is None else json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    headers = _signed_headers(method, path, query, data)
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    url = HOST + path + (f"?{query}" if query else "")
+    # 用 data= 发送同一份字节；不要用 json=，也不要用 params= 让库重新拼查询串
+    return requests.request(method, url, data=data if body is not None else None, headers=headers, timeout=10).json()
+
+
+def upload(file_path: str) -> dict:
+    """文件上传：签名第 8 行为文件内容的 SHA-256"""
+    path = "/open-api/v1/files/upload"
+    with open(file_path, "rb") as f:
+        content = f.read()
+    headers = _signed_headers("POST", path, "", content)
+    files = {"file": (os.path.basename(file_path), content)}
+    return requests.post(HOST + path, headers=headers, files=files, timeout=30).json()
+
+
+if __name__ == "__main__":
+    print(call("POST", "/open-api/v1/account/transfer", body={
+        "cardholder_no": "U0261126FJ8XH43K", "transfer_unique_no": "T202612150001",
+        "type": "In", "balance": "100.00",
+    }))
+    print(call("GET", "/open-api/v1/card/C202605220001/detail"))
+    print(upload("id_front.jpg"))
+```
+
+```javascript Node.js（18+）
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+const { loadPrivateKey, signRequest } = require("./keysecureSigner");
+
+const HOST = "https://sandbox-openplatform.keysecure.io";
+const API_KEY = "your_api_key";
+const PRIVATE_KEY = loadPrivateKey(fs.readFileSync("merchant_private.pem", "utf8"));
+
+function signedHeaders(method, urlPath, query, digestSource) {
+  const timestamp = String(Date.now());
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  return {
+    "Api-Key": API_KEY,
+    "Timestamp": timestamp,
+    "Nonce": nonce,
+    "Signature": signRequest(PRIVATE_KEY, method, urlPath, query, API_KEY, timestamp, nonce, digestSource),
+  };
+}
+
+/** JSON 接口。body 为对象时先 JSON.stringify，签名与发送都用这个字符串；没有请求体传 undefined */
+async function call(method, urlPath, query = "", body) {
+  const payload = body === undefined ? "" : JSON.stringify(body);
+  const headers = signedHeaders(method, urlPath, query, payload);
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const url = HOST + urlPath + (query ? `?${query}` : "");
+  const resp = await fetch(url, { method, headers, body: body === undefined ? undefined : payload });
+  return resp.json();
+}
+
+/** 文件上传（Node.js 18+）：签名第 8 行为文件内容的 SHA-256 */
+async function upload(filePath) {
+  const urlPath = "/open-api/v1/files/upload";
+  const content = fs.readFileSync(filePath);
+  const form = new FormData();
+  form.append("file", new Blob([content]), path.basename(filePath));
+  const resp = await fetch(HOST + urlPath, { method: "POST", headers: signedHeaders("POST", urlPath, "", content), body: form });
+  return resp.json();
+}
+
+(async () => {
+  console.log(await call("POST", "/open-api/v1/account/transfer", "", {
+    cardholder_no: "U0261126FJ8XH43K", transfer_unique_no: "T202612150001", type: "In", balance: "100.00",
+  }));
+  console.log(await call("GET", "/open-api/v1/card/C202605220001/detail"));
+  console.log(await upload("id_front.jpg"));
+})();
+```
+
+</CodeGroup>
+
+## 文件上传的签名
+
+[上传文件](/cn/API/api-list/file/upload) 使用 `multipart/form-data`，签名规则只有一处不同：**第 8 行是文件内容的 SHA-256**，而不是整个请求体的摘要（multipart 分隔边界由 HTTP 库生成，签名前拿不到最终字节）。
+
+- 表单中只能有一个名为 `file` 的文件，**不能有其他表单字段**；
+- 按 HTTP 库的普通 multipart 写法发送即可，不需要手工计算整个请求体。
+
+## 重试与时间同步
+
+- **重试**：网络超时等需要重试时，重新生成 `Timestamp`、`Nonce` 并重新签名；业务单号（如 `transfer_unique_no`）保持不变，平台按业务单号防重；
+- **时间同步**：商户服务器请开启 NTP。时间偏差超过 30 秒的请求返回 **1005**；
+- **同一张卡按顺序调用**：[修改卡状态](/cn/API/api-list/card/status-update)、[设置实体卡 PIN](/cn/API/api-list/card/pin-set) 按卡记录最近一次成功处理的请求 `Timestamp`，同类操作中不晚于该时间戳的请求返回 **1005**，防止旧请求被重放导致状态回退。
+
+## 常见错误排查
+
+| 错误码 | 常见原因 | 处理 |
+| --- | --- | --- |
+| 1028 签名校验失败 | 签名用的请求体和实际发送的不是同一份字节（库重新序列化、空格、字段顺序、中文转义） | 先序列化成字符串 / 字节，签名和发送都用它 |
+| 1028（纯英文参数正常，含中文、emoji 时失败） | 签名和发送的编码不一致，或其中一边把中文转成了 `\uXXXX` | 请求体先按 UTF-8 转成字节，签名和发送都用这份字节 |
+| 1028 | 路径缺少 `/open-api` 前缀，或带了域名、查询串 | 路径从 `/open-api/` 开始，到 `?` 之前结束 |
+| 1028 | 查询串被排序、编码或解码，和 URL 中的不一致 | 查询串按 URL 中实际发送的原样签名 |
+| 1028 | 无查询串时少了空行；末尾多了 `\n`；使用了 `\r\n` | 固定 8 行、`\n` 连接、末尾无换行 |
+| 1028 | 第一行不是 `ED25519`；签名输出成十六进制或 URL 安全 Base64 | 第一行固定 `ED25519`；签名使用标准 Base64 |
+| 1028 | 私钥与后台公钥不是一对；替换公钥后仍在用旧私钥 | 用公钥指纹核对；替换公钥后立即切换到新私钥 |
+| 1027 Signature 不能为空 | 使用签名凭证的 Api-Key，但请求没有带 `Signature` | 签名凭证的所有接口都要签名 |
+| 1029 Nonce 格式不正确 | `Nonce` 长度不在 16–64 位，或含 `[A-Za-z0-9_-]` 以外的字符 | 使用 UUID 去掉横线 |
+| 1030 凭证未绑定公钥 | 用 Access-Token 凭证的 Api-Key 发送了签名请求 | 签名请求请使用签名凭证的 Api-Key |
+| 1005 时间戳已失效 | 服务器时间偏差超过 30 秒；使用了秒级时间戳；同一张卡的改状态 / 设置 PIN 请求顺序倒置 | 开启 NTP；使用毫秒时间戳；同一张卡按顺序调用 |
+
+完整错误码见 [错误码](/cn/API/error-codes)。

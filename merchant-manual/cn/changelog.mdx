@@ -3,6 +3,81 @@ title: 更新日志
 description: 商户文档与接口变更记录
 ---
 
+<Update label="2026-12-24" description="商户 API 升级">
+  **Access-Token 请求认证和 V1 回调签名将于 2027 年 3 月 31 日下线。** 请在此之前完成 Ed25519 请求签名和 V2 回调验签切换。授权模式商户还须完成 Auth 应答签名。
+
+  **新增接口（6 个）**
+
+  - [上传文件](/cn/API/api-list/file/upload) `POST /open-api/v1/files/upload` — 上传认证附件，获取 `file_no`。
+  - [持卡人认证申请（资料模式）](/cn/API/api-list/cardholder/profile-apply) `POST /open-api/v1/cardholder/profile/apply` — 直接提交持卡人资料和附件，受理后返回 `In_progress`，最终结果通过持卡人状态通知推送。申请人须年满 18 周岁，名、姓各不超过 20 个字符，含中间空格合计不超过 23 个字符，超长返回 2019。请按渠道核对联系方式、地址和附件要求。
+  - [查询备付金当前余额](/cn/API/api-list/account/reserve-fund-balance) `GET /open-api/v1/reserve/fund/balance` — 查询 USD 余额。未开户返回 5004，已开户且余额为零才返回零余额。
+  - [查询备付金支持充值币种](/cn/API/api-list/account/reserve-fund-deposit-coins) `POST /open-api/v1/reserve/fund/deposit/coins` — 查询支持充值的币种、主链及代币合约地址。
+  - [获取备付金充值地址与预估报价](/cn/API/api-list/account/reserve-fund-deposit-preview) `POST /open-api/v1/reserve/fund/deposit/preview` — 获取充值地址、手续费、汇率及预计到账金额。充值数量最多输入两位小数，还须符合币种精度。接口页列出 1004、4018、5002 的触发条件。
+  - [查询备付金充值记录](/cn/API/api-list/account/reserve-fund-deposit-list) `POST /open-api/v1/reserve/fund/deposit/list` — 查询充值进度与结算结果。充值记录和充值通知在没有完成时间时省略 `completed_time`。
+
+  **已有接口调整**
+
+  - [持卡人认证申请（ShareToken 模式）](/cn/API/api-list/cardholder/apply) `POST /open-api/v1/cardholder/apply` — 保留 ShareToken 认证。收到 2018 时请核对国籍和居住地限制，符合条件后改用资料模式。
+  - [获取持卡人详细信息](/cn/API/api-list/cardholder/info) `GET /open-api/v1/cardholder/{cardholder_no}/info` — 新增 `fail_reason`，返回认证失败原因。
+  - [开卡申请](/cn/API/api-list/card/apply) `POST /open-api/v1/card/apply` — 按对接模式传 `package_no` 或 `card_bin_no`。传入 `address_info` 时须填写必填地址字段。实体卡缺少 `address_info` 时直接返回 4010。
+  - [获取卡详情](/cn/API/api-list/card/detail) `GET /open-api/v1/card/{card_no}/detail` — 平台数据异常时返回 1001，此前可能返回 2001 或 4001。
+  - [修改卡状态](/cn/API/api-list/card/status-update) `POST /open-api/v1/card/status/update` — 同一卡片的请求时间戳须晚于上一次成功修改状态的时间戳，否则返回 1005。
+  - [设置实体卡 PIN 码](/cn/API/api-list/card/pin-set) `POST /open-api/v1/card/pin/set` — 同一卡片的请求时间戳须晚于上一次成功设置 PIN的时间戳，否则返回 1005。
+  - [获取支持卡 BIN](/cn/API/api-list/card/support-bins) `POST /open-api/v1/card/support/bins` — 新增 `consumption_limit`，原 `balance_limit` 已标记为废弃，暂时保留。
+  - [获取卡消费详情](/cn/API/api-list/consume/info) `GET /open-api/v1/card/consume/{consume_no}/info` — 新增 `fee_detail`，原 `fee_list` 已标记为废弃，暂时保留。
+  - [获取账户划转流水列表](/cn/API/api-list/account/transfer-list) `POST /open-api/v1/account/transfer/list` — 新增 `type`，区分转入（`In`）和转出（`Out`）。
+  - [查询备付金余额明细](/cn/API/api-list/account/reserve-fund-list) `POST /open-api/v1/reserve/fund/transaction/list` — 新增毫秒时间戳 `transaction_time`，保留原时间字段。
+  - [颁发 PCI Client Access Token](/cn/API/api-list/card/client-token) `GET /open-api/v1/merchant/client/{card_no}/token` — 保留原 GET 调用。也可使用 `POST /open-api/v1/card/{card_no}/client/token`，通过可选字段 `epk_thumbprint` 将一次性令牌与 iframe 临时公钥绑定。
+
+  **新增 Webhook 通知（5 类）**
+
+  - [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) `Cardholder_status_update` — 推送持卡人认证最终结果。
+  - [备付金充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit) `Reserve_fund_deposit` — 推送充值中和充值成功两种状态。
+  - [备付金变动通知](/cn/API/api-list/webhook/reserve-fund-changed) `Reserve_fund_changed` — 推送备付金账户余额变动。
+  - [钱包绑卡验证码通知](/cn/API/api-list/webhook/card-binding-otp) `Card_binding_otp` — 仅限 Channel 02，关闭平台邮件后向商户推送绑卡验证码。
+  - [钱包绑卡失败通知](/cn/API/api-list/webhook/card-binding-failed) `Card_binding_failed` — 仅限 Channel 02，推送钱包绑卡失败原因。
+
+  **已有回调调整与重试规则**
+
+  - 平台使用 Ed25519 私钥签署 V2 回调，并在请求头中提供 `Platform-Key-Id`。V2 的 Auth 通知 `data` 字段名采用下划线格式，V1 保留驼峰格式。
+  - [Auth 授权通知](/cn/API/api-list/webhook/auth)的顶层 `id` 为授权流水号。V2 应答须返回 HTTP 200，响应体须包含 `code`、`api_key`、`timestamp` 和 `signature`。
+  - [消费订单通知](/cn/API/api-list/webhook/consumption)、[Auth 订单通知](/cn/API/api-list/webhook/auth)：`merchant_info` 补充 `merchant_mcc_category`、`state`、`zipcode`、`mid`
+  - [通知说明](/cn/API/api-list/webhook/notification-guide)补充可重试通知的推送规则，最多推送 5 次，间隔约 1、2、5、10 分钟
+  - `Auth` 和 [绑卡验证码](/cn/API/api-list/webhook/card-binding-otp)（`Card_binding_otp`）只推送一次，均不可手动重发。验证码回调发起后失败不补发邮件。
+
+  **签名认证与凭证**
+
+  - 新增 [签名升级指引](/cn/API/signature/upgrade-guide)、[请求签名（Ed25519）](/cn/API/signature/request-signing)、[回调验签与授权应答签名](/cn/API/signature/callback-verification)，含 Java、Go、Python、Node.js 示例与测试向量
+  - API 请求认证升级为 Ed25519 签名：请求头新增 `Nonce`、`Signature`，签名凭证无需 `Access-Token` 与 [获取 Token](/cn/API/api-list/auth/token) `GET /open-api/v1/merchant/token`。现有 Access-Token 凭证在过渡期内继续可用
+  - API 凭证：最多可同时启用 3 个，支持新旧凭证并存、平滑迁移和更换密钥；`SecretKey` 按本次请求所用凭证加解密敏感数据
+  - [请求头参数](/cn/API/api-list/common/request-headers)：说明同时携带 `Access-Token` 与 `Signature` 时按凭证类型处理，以及 Access-Token 停用后返回 1030
+  - [错误码](/cn/API/error-codes)：新增 1027～1030。1027、1028、1030 返回 HTTP 401，1029 返回 HTTP 400
+
+  **接入指南与文档更正**
+
+  - KYC 两种认证方式对比见 [业务流程](/cn/API/business-flow#kyc)；渠道写法统一为 Channel 01 / Channel 02
+  - [错误码](/cn/API/error-codes)：删除 4008（接口不会返回该码）；待激活的实体卡请调用 [实体卡激活](/cn/API/api-list/card/active) `POST /open-api/v1/card/active`
+  - [实体卡激活](/cn/API/api-list/card/active) `POST /open-api/v1/card/active`、[设置实体卡 PIN](/cn/API/api-list/card/pin-set)、[卡隐私信息](/cn/API/api-list/card/private-info) `GET /open-api/v1/card/{card_no}/private/info`：加密算法描述更正为 AES-256-CBC（与 [代码工具类](/cn/API/code-utils) 一致）
+  - 新增 [快速开始](/cn/API/quick-start)、[幂等与重试](/cn/API/api-list/common/idempotency)（含操作频繁 1009 的触发场景）、[术语表](/cn/API/api-list/common/glossary)
+  - [接口清单](/cn/API/api-list#response-conventions)：新增响应字段约定，值为空的字段不返回，平台可能新增字段，请忽略未知字段
+  - [返回参数](/cn/API/api-list/common/response-params#amount-format)：新增金额格式说明
+  - [错误码](/cn/API/error-codes)：补充 5005、5006，新增"处理建议"列；各接口页补充"相关错误码"
+  - GET 接口无请求体，不再需要 `Content-Type` 请求头
+</Update>
+
+<Update label="2026-12-11" description="开放平台能力">
+  - 备付金：新增 [支持充值币种](/cn/API/api-list/account/reserve-fund-deposit-coins)、[充值地址与预估报价](/cn/API/api-list/account/reserve-fund-deposit-preview)、[充值记录](/cn/API/api-list/account/reserve-fund-deposit-list)、[当前余额](/cn/API/api-list/account/reserve-fund-balance)
+  - [备付金明细](/cn/API/api-list/account/reserve-fund-list)：增加 `transaction_time`（毫秒时间戳），原有字段保留
+  - 新增 [备付金充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit)、[备付金变动通知](/cn/API/api-list/webhook/reserve-fund-changed)
+  - 新增 [文件上传](/cn/API/api-list/file/upload)、[持卡人认证申请（资料模式）](/cn/API/api-list/cardholder/profile-apply)。资料模式同步返回处理中，认证结果通过 [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) 推送。[持卡人认证申请（ShareToken 模式）](/cn/API/api-list/cardholder/apply)继续可用
+  - 持卡人资料的附件统一通过 `files` 列表提交（每项为 `type` + `file_no`），性别统一必填
+  - 持卡人资料按卡 BIN 校验必填项。证件正面均必填。Channel 01：自拍必填，中国大陆身份证反面必填。Channel 02：活体结果必填，身份证反面必填，手持照、地址证明选填；国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时仅支持护照 + 海外签证/海外居住证
+  - 钱包绑卡验证码 [Card_binding_otp](/cn/API/api-list/webhook/card-binding-otp)、绑卡失败 [Card_binding_failed](/cn/API/api-list/webhook/card-binding-failed) 本期仅 Channel 02
+  - 平台邮件默认开启。关闭后改为推送 `Card_binding_otp`，并停发该商户持卡人的模板邮件。站内信和 App 推送继续发送。未配置回调地址等发送前异常仍由平台发邮件，回调发起后失败不补发邮件。
+  - [请求头参数](/cn/API/api-list/common/request-headers)：商户回调支持签名 V2（`Sign-Version`）。存量商户保持 V1，新商户默认 V2，按商户切换
+  - [错误码](/cn/API/error-codes)：补充 2012～2017、5001～5004、6001～6005、6007
+</Update>
+
 <Update label="2026-12-02" description="接口调整">
   - [错误码](/cn/API/error-codes)：补充 1023～1026，对应 HTTP 404 / 405 / 415 / 406；3008 在无法区分扣款账户时仍会返回；列表查询不再按天数拒绝
   - [返回参数](/cn/API/api-list/common/response-params)：同步上述 HTTP 状态；响应忽略 `Accept`，固定 JSON

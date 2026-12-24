@@ -2,11 +2,22 @@
 title: 代码工具类
 ---
 
-## 10.1 签名工具类（SignUtils）
+## 回调签名工具类
 
-平台回调商户时，请求头携带 `Timestamp`、`Signature`、`Sign-Version`（V1）、`Timezone`（UTC+8）。
+平台回调商户时，请求头携带 `Timestamp`、`Signature`、`Sign-Version`、`Timezone`（UTC+8）。商户应按请求头中的 `Sign-Version` 选择验签方式：
 
-签名对 **`data` 对象**（JSON 字符串）计算，**不含** 顶层 `id`、`action` 字段。
+| 版本 | 签名方式 | 覆盖范围 | 验签说明 |
+| --- | --- | --- | --- |
+| **V2（推荐）** | 平台 Ed25519 私钥签名，商户用平台公钥验签 | 完整请求体（含 `id`、`action`、`data`） | 见 [回调验签与授权应答签名](/cn/API/signature/callback-verification)，含多语言示例与测试向量 |
+| V1 | HMAC-SHA256，密钥为 API Secret（`SecretKey`），`appId` 为 Api-Key | 仅 `data`，**不含** 顶层 `id`、`action` | 见下方 `SignUtils` |
+
+新商户默认 V2，存量商户为 V1，可在商户后台 **API配置管理** 中切换。
+
+<Warning>
+V1 回调签名将于 2027 年 3 月 31 日下线。仍在使用 V1 的商户请尽早按 [签名升级指引](/cn/API/signature/upgrade-guide) 完成 V2 验签改造并切换。
+</Warning>
+
+### V1. SignUtils
 
 ```java
 import com.alibaba.fastjson.JSONObject;
@@ -69,12 +80,20 @@ public class SignUtils {
 ```
 
 <Note>
-- 参与签名的公共参数仅 **`appId`**、**`timestamp`** 及 **data 内各字段**；顶层 `id`、`action` **不参与**签名。
-- `buildBodyMap` 为 **public** 方法，商户验签时可复用相同逻辑。
+- 参与 V1 签名的公共参数仅 **`appId`**、**`timestamp`** 及 **`data` 内各字段**；顶层 `id`、`action` **不参与**签名。`buildBodyMap` 为 **public** 方法，商户验签时可复用相同逻辑。
+- `appId` 与 `SecretKey` 取最早创建的已启用凭证；停用该凭证后，平台会改用另一个已启用凭证的 Api-Key 与 `SecretKey`。
 - 依赖版本：`com.alibaba:fastjson:2.0.64`、`org.apache.commons:commons-lang3:3.17.0`；HMAC 使用 JDK 自带 `javax.crypto`。
 </Note>
 
-## 10.2 商户敏感数据加解密工具类
+### V1. 验签流程
+
+1. 读取 `Sign-Version`：`V1` 按下列步骤验签；`V2` 按 [回调验签与授权应答签名](/cn/API/signature/callback-verification) 验签；其他值或缺失则拒绝。
+2. 校验 `Timestamp`：`|当前毫秒 - Timestamp| ≤ 300000`（5 分钟），超出则拒绝。
+3. 取请求体中 `data` 对象的 JSON 文本，用 `SignUtils.sign(appId, Timestamp, data 的 JSON 文本, SecretKey)` 计算期望签名，与 `Signature` 做**常量时间比较**，不一致则拒绝。
+4. 验签通过后再处理：按 [通知说明](/cn/API/api-list/webhook/notification-guide) 做幂等，按 `action` 分发。
+5. `Auth` 按[授权应答规则](/cn/API/api-list/webhook/auth)处理。其他通知处理成功时返回 HTTP 200 和 `{"code":0}`。`Auth` 和 `Card_binding_otp` 均不重发，其他通知的重试规则见[通知说明](/cn/API/api-list/webhook/notification-guide#auto-retry)。
+
+## 商户敏感数据加解密工具类
 
 ### 适用场景
 
@@ -83,6 +102,10 @@ public class SignUtils {
 | `GET /card/{card_no}/private/info` | 服务端 → 商户 | 响应 `data` 为加密字符串，商户解密后得 JSON |
 | `POST /card/active` | 商户 → 服务端 | 请求 `cvv` 须为加密后的 Base64 密文 |
 | `POST /card/pin/set` | 商户 → 服务端 | 请求 `pin` 须为加密后的 Base64 密文 |
+
+<Note>
+`SecretKey` 即商户后台显示的 API Secret，**每个凭证各不相同**。平台按 **本次请求所用凭证** 的 `SecretKey` 加解密，请按 `Api-Key` 对应保存；更换凭证时同时更换 `SecretKey`。`SecretKey` 不参与请求签名。
+</Note>
 
 ### 算法说明
 
@@ -103,9 +126,6 @@ public class SignUtils {
 ### 工具类代码
 
 ```java
-/**
- * 敏感字段加解密：PIN / CVV / 卡隐私 JSON
- */
 public class MerchantEncryptUtil {
 
     private static final String KEY_ALGORITHM = "AES";
@@ -118,7 +138,6 @@ public class MerchantEncryptUtil {
 
     public static String encrypt(String data, String secretKey) {
         if (StringUtils.isAnyBlank(data, secretKey)) {
-            log.error("MerchantEncryptUtil encrypt param is blank");
             return null;
         }
         try {
@@ -142,7 +161,6 @@ public class MerchantEncryptUtil {
 
     public static String decrypt(String encryptedData, String secretKey) {
         if (StringUtils.isAnyBlank(encryptedData, secretKey)) {
-            log.error("MerchantEncryptUtil decrypt param is blank");
             return null;
         }
         byte[] combined = Base64.decodeBase64(encryptedData);
@@ -156,10 +174,9 @@ public class MerchantEncryptUtil {
             cipher.init(Cipher.DECRYPT_MODE, buildAesKey(secretKey), ivSpec);
             byte[] decrypted = cipher.doFinal(cipherBytes);
             return new String(decrypted, StandardCharsets.UTF_8);
-        } catch (Exception cbcEx) {
-            log.warn("MerchantEncryptUtil CBC decrypt failed, fallback to ECB (legacy data): {}", cbcEx.getMessage());
+        } catch (Exception e) {
+            return null;
         }
-        return null;
     }
 
     private static SecretKeySpec buildAesKey(String secretKey) {
@@ -182,14 +199,17 @@ public class MerchantEncryptUtil {
 String SecretKey = "your_api_secret_plaintext";
 String plainCvv = "123";
 String encryptedCvv = MerchantEncryptUtil.encrypt(plainCvv, SecretKey);
+```
 
-// 请求体
-// {
-//   "card_no": "...",
-//   "cardholder_no": "...",
-//   "cvv": "<encryptedCvv>",
-//   "card_last_no": "1234"
-// }
+请求体：
+
+```json
+{
+  "card_no": "...",
+  "cardholder_no": "...",
+  "cvv": "<encryptedCvv>",
+  "card_last_no": "1234"
+}
 ```
 
 **2）设置实体卡 PIN — 商户加密后上送**
@@ -198,19 +218,23 @@ String encryptedCvv = MerchantEncryptUtil.encrypt(plainCvv, SecretKey);
 String SecretKey = "your_api_secret_plaintext";
 String plainPin = "194827";
 String encryptedPin = MerchantEncryptUtil.encrypt(plainPin, SecretKey);
+```
 
-// 请求体
-// { "card_no": "...", "cardholder_no": "...", "pin": "<encryptedPin>" }
+请求体：
+
+```json
+{ "card_no": "...", "cardholder_no": "...", "pin": "<encryptedPin>" }
 ```
 
 **3）获取卡隐私 JSON — 商户解密响应 data**
 
 ```java
 String SecretKey = "your_api_secret_plaintext";
-String encryptedData = response.getData(); // HTTP 响应中的 data 字段
+String encryptedData = response.getData();
 String json = MerchantEncryptUtil.decrypt(encryptedData, SecretKey);
-// json 为卡隐私信息 JSON 字符串
 ```
+
+`encryptedData` 为 HTTP 响应中的 `data` 字段，解密得到的 `json` 为卡隐私信息 JSON 字符串。
 
 ### 相关错误码
 
@@ -218,5 +242,6 @@ String json = MerchantEncryptUtil.decrypt(encryptedData, SecretKey);
 | ---- | -------- | 
 | 1013 | 未开通 PCI 敏感卡展示能力 |
 | 4015 | PIN 码解密失败，请检查加密方式与密钥 | 
+| 4016 | PIN 码格式不正确，须为 6 位数字，且不可含三位相同或连续数字（如 111111、123456、654321） |
 | 4018 | 未找到可用的 API 凭证 | 
 | 4019 | CVV 解密失败，请检查加密方式与密钥 | 

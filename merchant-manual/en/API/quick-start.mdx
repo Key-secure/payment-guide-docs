@@ -1,0 +1,167 @@
+---
+title: Quick Start
+description: Send your first signed request in the sandbox in 10 minutes
+---
+
+This page walks you through your first signed request in the sandbox: call [Get Cardholder List](/en/API/api-list/cardholder/list). A response with `"code": 0` means your credential, IP whitelist and signing are all set up correctly. The endpoint is read-only, incurs no fees, and is available in both credit extension and authorization modes.
+
+<Note>
+This page only covers sending the first request. For the full onboarding checklist (integration mode, KYC method, notification URL, and more), see the [Access Guide](/en/API/access-guide).
+</Note>
+
+## Before You Start
+
+- You have a **sandbox** merchant portal account (contact your account manager).
+- One of the following is installed on your machine:
+  - **OpenSSL 3.0 or later** and curl. On macOS, the built-in `/usr/bin/openssl` is LibreSSL and does not support Ed25519 signing. Run `brew install openssl` and use the Homebrew `openssl`.
+  - **Python 3.8 or later**, with `pip install cryptography`.
+
+## Step 1: Generate a Key Pair
+
+```bash
+openssl genpkey -algorithm ed25519 -out merchant_private.pem
+openssl pkey -in merchant_private.pem -pubout -out merchant_public.pem
+```
+
+`merchant_private.pem` is the private key and `merchant_public.pem` is the public key. You upload the public key to the merchant portal in the next step.
+
+<Warning>
+These commands produce a plaintext private key file and are **for sandbox testing only**. In production, protect the private key in one of the following ways instead of storing it as a plaintext file on a server:
+- **Key management service (KMS) or hardware security module (HSM)**: the most secure option. The key is generated and used inside the service and never leaves it in plaintext (the service must support Ed25519).
+- **Secrets manager**: such as your cloud provider's secrets manager or HashiCorp Vault. Your application loads the key into memory at startup.
+- **Encrypted key file**: encrypt the key file with a strong passphrase, inject the passphrase through an environment variable or a secrets manager, and never store it next to the key file. Make the file readable only by the service account (for example `chmod 600`). To encrypt: `openssl pkcs8 -topk8 -v2 aes-256-cbc -in merchant_private.pem -out merchant_private.enc.pem`, then delete the plaintext file. Pass the passphrase when loading, for example `load_pem_private_key(pem, password=passphrase.encode())` in Python.
+
+Whichever option you choose, never put the private key in a code repository, image, log, or plaintext configuration. Use different key pairs for sandbox and production, and never use the production private key for testing.
+</Warning>
+
+## Step 2: Configure the Sandbox Merchant Portal
+
+Sign in to the sandbox merchant portal and go to **System → Company Configuration → api manage**:
+
+1. Click **Create Credential**, select **Ed25519 signature (recommended)**, paste the full content of `merchant_public.pem`, confirm and submit. Note down the `Api-Key`.
+2. Under **IP whitelist**, add the public outbound IPv4 address of the machine that runs the sample script.
+
+![API configuration page showing API credentials, the IP whitelist, and the Notification URL](/en/images/api-basic-configuration.png)
+
+## Step 3: Send Your First Request
+
+Replace `your_api_key` with the `Api-Key` from the previous step, and run the script in the directory that contains `merchant_private.pem`.
+
+<CodeGroup>
+
+```bash Bash (OpenSSL + curl)
+#!/usr/bin/env bash
+# Requires OpenSSL 3.0+. On macOS use the Homebrew openssl, e.g. OPENSSL=/opt/homebrew/bin/openssl
+set -euo pipefail
+OPENSSL="${OPENSSL:-openssl}"
+
+HOST="https://sandbox-openplatform.keysecure.io"
+API_KEY="your_api_key"
+PRIVATE_KEY="merchant_private.pem"
+
+METHOD="POST"
+URL_PATH="/open-api/v1/cardholder/list"
+QUERY=""
+BODY='{"page":0,"size":10}'
+
+TIMESTAMP="$(date +%s)000"
+NONCE="$("$OPENSSL" rand -hex 16)"
+BODY_SHA256="$(printf '%s' "$BODY" | "$OPENSSL" dgst -sha256 -r | cut -d' ' -f1)"
+
+# String to sign: 8 lines joined by \n, with no newline after the last line
+printf 'ED25519\n%s\n%s\n%s\n%s\n%s\n%s\n%s' \
+  "$METHOD" "$URL_PATH" "$QUERY" "$API_KEY" "$TIMESTAMP" "$NONCE" "$BODY_SHA256" > string_to_sign.txt
+SIGNATURE="$("$OPENSSL" pkeyutl -sign -inkey "$PRIVATE_KEY" -rawin -in string_to_sign.txt | "$OPENSSL" base64 -A)"
+
+curl -sS -X "$METHOD" "$HOST$URL_PATH" \
+  -H "Api-Key: $API_KEY" \
+  -H "Timestamp: $TIMESTAMP" \
+  -H "Nonce: $NONCE" \
+  -H "Signature: $SIGNATURE" \
+  -H "Content-Type: application/json" \
+  --data-raw "$BODY"
+echo
+```
+
+```python Python (3.8+)
+"""Requires: pip install cryptography"""
+import base64
+import hashlib
+import json
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+from cryptography.hazmat.primitives import serialization
+
+HOST = "https://sandbox-openplatform.keysecure.io"
+API_KEY = "your_api_key"
+with open("merchant_private.pem", "rb") as f:
+    PRIVATE_KEY = serialization.load_pem_private_key(f.read(), password=None)
+
+method = "POST"
+path = "/open-api/v1/cardholder/list"
+query = ""
+# Serialize once; sign and send the same bytes
+body = json.dumps({"page": 0, "size": 10}, separators=(",", ":")).encode("utf-8")
+
+timestamp = str(int(time.time() * 1000))
+nonce = uuid.uuid4().hex
+string_to_sign = "\n".join([
+    "ED25519", method, path, query, API_KEY, timestamp, nonce, hashlib.sha256(body).hexdigest(),
+])
+signature = base64.b64encode(PRIVATE_KEY.sign(string_to_sign.encode("utf-8"))).decode("ascii")
+
+request = urllib.request.Request(HOST + path, data=body, method=method, headers={
+    "Api-Key": API_KEY,
+    "Timestamp": timestamp,
+    "Nonce": nonce,
+    "Signature": signature,
+    "Content-Type": "application/json",
+})
+try:
+    with urllib.request.urlopen(request, timeout=10) as response:
+        print(response.read().decode("utf-8"))
+except urllib.error.HTTPError as error:
+    # Common errors return non-2xx; the body still contains code and msg
+    print(error.code, error.read().decode("utf-8"))
+```
+
+</CodeGroup>
+
+For complete signing and request examples in Java, Go and Node.js, see [Request Signing - Code Examples](/en/API/signature/request-signing#code-examples).
+
+## Step 4: Check the Result
+
+`"code": 0` means you are connected. A new merchant has no cardholders yet, so `list` is empty:
+
+```json
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": []
+  }
+}
+```
+
+## Troubleshooting
+
+| Response | Cause | Fix |
+| --- | --- | --- |
+| `1003` Invalid IP address | The machine's outbound IP is not on the whitelist | Add the IP in the sandbox merchant portal. Proxies, VPNs and cloud NAT can change the outbound IP |
+| `1005` Timestamp expired | Your clock differs from the server by more than 30 seconds | Enable NTP time sync and run again |
+| `1008` Api-Key does not exist | Wrong `Api-Key`, or a production credential was used | Use the `Api-Key` created in the sandbox merchant portal |
+| `1028` Signature verification failed | The string to sign differs from what was sent, or the private key does not match the uploaded public key | Verify your signing function with the [Test Vectors](/en/API/signature/request-signing#test-vectors), then go through [Troubleshooting](/en/API/signature/request-signing#troubleshooting) |
+| `1030` No public key bound to the credential | The credential was not created with signature authentication | Create a new signature credential |
+| `pkeyutl` fails or does not recognize `-rawin` | LibreSSL or OpenSSL earlier than 1.1.1 is in use | Install OpenSSL 3.0+, or use the Python script |
+
+For all error codes and how to handle them, see [Error Codes](/en/API/error-codes).
+
+## Next Steps
+
+1. Read the [Access Guide](/en/API/access-guide) to choose your integration mode (credit extension / authorization) and configure the notification URL.
+2. Choose a KYC method, see [Business Flow - User Registration and KYC](/en/API/business-flow#kyc).
+3. Implement [Callback Verification](/en/API/signature/callback-verification) and handle notifications as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide).
+4. Follow the [Business Flow](/en/API/business-flow) to test the full flow in the sandbox: cardholder verification, card application, spending, and more.

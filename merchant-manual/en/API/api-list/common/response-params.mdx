@@ -52,7 +52,7 @@ Example:
 curl --request GET \
      --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
      --header 'Api-Key: your_api_key' \
-     --header "Timestamp: $(date +%s)000" \
+     --header 'Timestamp: 1716307200000' \
      --header 'Content-Type: application/json' \
      --header 'Language: zh_CN'
 ```
@@ -76,7 +76,7 @@ The `data` of list interfaces is an object containing a `list` array:
 }
 ```
 
-#### 2. Card Privacy Information Interface
+#### 2. Card Sensitive Information Interface
 
 The response `data` is an encrypted string, which the merchant must decrypt using **MerchantEncryptUtil**:
 
@@ -136,7 +136,7 @@ See [Error Codes](/en/API/error-codes) for the code meanings.
 | 1xxx | Common exceptions, permission exceptions, authentication exceptions, PCI-related |
 | 2xxx | Member/cardholder-related exceptions |
 | 3xxx | Account and transfer-related exceptions |
-| 4xxx | Card, card transaction, and card privacy-related exceptions |
+| 4xxx | Card, card transaction, and card sensitive information-related exceptions |
 
 See [Error Codes](/en/API/error-codes).
 
@@ -165,7 +165,23 @@ All time fields in responses are **Unix millisecond timestamps** (13 digits), ex
 Conversion example (JavaScript):
 
 ```javascript
-const timestamp = 1716307200000; // milliseconds
+const timestamp = 1716307200000;
 const date = new Date(timestamp);
 console.log(date.toISOString()); // 2024-05-21T16:00:00.000Z
 ```
+
+Output: `2024-05-21T16:00:00.000Z`.
+
+### Amount Format {#amount-format}
+
+| Where | Type | Notes |
+| --- | --- | --- |
+| Amounts in API responses | String | For example `"100.5"`. Trailing zeros are removed, and scientific notation is not used |
+| Amounts in Consumption and Auth notifications (`amount`, `local_amount`, `fee`, `fee_detail[].amount`) | JSON number | For example `100.5` |
+| Amounts in reserve fund notifications | String | Same as API responses |
+| Amounts in requests (such as the transfer `balance`) | String | Must be a decimal number greater than 0, with no more decimal places than the endpoint allows (at most 2 for transfers) |
+
+- **USD amounts**: kept to 2 decimal places, with extra digits **truncated** (rounded down, not rounded half up), then trailing zeros removed. For example `12.349` is returned as `"12.34"`, and `10.50` as `"10.5"`.
+- **Rates**: expressed as decimals; for example `consume_rate` of `0.01` means 1%.
+- **Currency**: unless stated otherwise, an amount is denominated in the currency field of the same object (such as `symbol` or `local_currency`); card fees, limits and the reserve fund are in USD.
+- **Parsing**: parse amounts with a decimal type (Java `BigDecimal`, Python `Decimal`, Go `shopspring/decimal`, and so on), and never use floating point for calculation or reconciliation. Parse numeric amounts in notifications as decimals too, for example by enabling Jackson `USE_BIG_DECIMAL_FOR_FLOATS` or using `json.loads(body, parse_float=Decimal)` in Python.

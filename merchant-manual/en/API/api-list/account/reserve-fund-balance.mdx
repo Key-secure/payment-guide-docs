@@ -1,0 +1,67 @@
+---
+title: Get Reserve Fund Balance
+api: GET /open-api/v1/reserve/fund/balance
+authMethod: none
+---
+
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
+Returns the merchant reserve fund balance. Returns **5004** if the reserve fund account is not open.
+
+## Request Headers
+
+<RequestHeaders />
+
+## Response
+
+<ResponseField name="code" type="number">
+  Response code. `0` means success
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  Response message
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Response data
+
+  <Expandable title="data">
+    <ResponseField name="symbol" type="string">Currency. Currently fixed as `USD`</ResponseField>
+    <ResponseField name="amount" type="string">Current balance. At most 2 decimal places, rounded down, trailing zeros removed</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request GET \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/balance \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "symbol": "USD",
+    "amount": "1250"
+  }
+}
+```
+
+</ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 5004 | Reserve fund account is not open. Contact your account manager to open it |
+| 5005 | Reserve fund account status is abnormal. Contact support |

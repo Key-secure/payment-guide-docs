@@ -8,17 +8,31 @@ Complete payment card service integration is divided into four stages, from user
 
 ---
 
-## Stage 1: User Registration & KYC Authentication
+## Stage 1: User Registration & KYC Authentication {#kyc}
 
 **Scenario**: Complete cardholder authentication. Cardholders must be authenticated before they can apply for cards.
 
-<Warning>
-KYC currently supports Sumsub only. The merchant must add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub and obtain the `shareToken`. When calling the Cardholder Authentication Application API, pass this `shareToken` to the platform through the `sumsub_share_token` field.
-</Warning>
+Cardholder authentication supports two methods. Choose the one that fits your setup:
+
+| | ShareToken mode | Profile mode |
+| --- | --- | --- |
+| Endpoint | [Cardholder Authentication Application (ShareToken Mode)](/en/API/api-list/cardholder/apply) | [Cardholder Authentication Application (Profile Mode)](/en/API/api-list/cardholder/profile-apply) |
+| Best for | Merchants that use or plan to use Sumsub for identity verification | Merchants with their own KYC flow that can collect ID photos, selfies or liveness results themselves |
+| Sumsub required | Yes: open your own Sumsub account, configure a verification level, and add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub | No |
+| What you submit | A Sumsub `shareToken` (valid for 20 minutes by default and invalid after use) | Cardholder details, the encrypted ID number, and attachments obtained first through [Upload file](/en/API/api-list/file/upload); required fields vary by card BIN, see the endpoint page |
+| Result | Final status is sent as a [cardholder status notification](/en/API/api-list/webhook/cardholder-status); you can also query the cardholder | Same |
+| After a rejection | Generate a new `shareToken` and submit again | Submit again with `cardholder_no` |
+| Prerequisite | Complete the Sumsub setup above | The card BINs enabled for your merchant account must support profile mode, otherwise 2016 is returned |
+
+<Note>
+Neither method needs to be enabled separately. You can use both, with different cardholders on different methods. `cardholder_unique_no` is shared across both methods and must not be reused.
+</Note>
+
+The flow below uses ShareToken mode.
 
 ### Flow Steps
 
-Before starting, follow the [Access Guide](/en/API/access-guide) to open and contract your Sumsub account and configure the verification level and recipient. The KeySecure sandbox also requires a working Sumsub integration and does not support simulated KYC review.
+When using ShareToken mode, before starting, follow the [Access Guide](/en/API/access-guide) to open and contract your Sumsub account and configure the verification level and recipient. The KeySecure sandbox also requires a working Sumsub integration and does not support simulated KYC review.
 
 1. **Frontend Integration of SumSub KYC Component** — User completes identity verification
 2. **Backend Initiates Cardholder Authentication** — Add ChainUp (`clientId: chainup.com_135887`) as a recipient, obtain the Sumsub `shareToken`, and pass it through the `sumsub_share_token` field when calling the API to create the cardholder and initiate authentication
@@ -28,8 +42,9 @@ Before starting, follow the [Access Guide](/en/API/access-guide) to open and con
 
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
-| Get Token | GET | `/open-api/v1/merchant/token` | Get Access-Token, required for all subsequent requests |
-| **Cardholder Authentication Application** | POST | `/open-api/v1/cardholder/apply` | Create cardholder and initiate authentication through this interface; after authentication failure, can update authentication info and re-initiate |
+| Get Token | GET | `/open-api/v1/merchant/token` | Access-Token credentials only (transition period); not needed with signature credentials. See [Request Signing](/en/API/signature/request-signing) |
+| **Cardholder Authentication Application (ShareToken Mode)** | POST | `/open-api/v1/cardholder/apply` | Create cardholder and initiate authentication through this interface; after authentication failure, can update authentication info and re-initiate |
+| **Cardholder Authentication Application (Profile Mode)** | POST | `/open-api/v1/cardholder/profile/apply` | Submit the cardholder profile directly to create and authenticate the cardholder; after a rejection, resubmit with `cardholder_no` |
 | Get Cardholder List | POST | `/open-api/v1/cardholder/list` | Get current cardholder list |
 | Get Cardholder Details | GET | `/open-api/v1/cardholder/{cardholder_no}/info` | Get cardholder's card list; can verify authentication status |
 
@@ -67,7 +82,7 @@ See [Constants - Cardholder Status](/en/API/constants#cardholder-status).
 **Scenario**: After cardholder authentication passes, user selects card type (virtual/physical) and applies for card, along with card management.
 
 <Warning>
-The card number (PAN), CVV, and expiration date are sensitive card information. Merchants that hold a PCI certificate and have PCI access enabled may call the [Get Card Privacy Information API](/en/API/api-list/card/private-info). Merchants without a PCI certificate must integrate the [Iframe SDK](/en/API/sdk-download) and display this information through a secure iframe.
+The card number (PAN), CVV, and expiration date are sensitive card information. Merchants that hold a PCI certificate and have PCI access enabled may call the [Get Card Sensitive Information API](/en/API/api-list/card/private-info). Merchants without a PCI certificate must integrate the [Iframe SDK](/en/API/sdk-download) and display this information through a secure iframe.
 </Warning>
 
 ### Flow Steps
@@ -75,7 +90,7 @@ The card number (PAN), CVV, and expiration date are sensitive card information. 
 1. **Get Card Package or BIN List** — Get available card products based on integration mode
 2. **Apply for Card** — User selects card type (virtual/physical) and submits application
 3. **Query Card Status** — Get card list or card details to confirm card application success
-4. **Retrieve Card Information** — Select the Card Privacy Information API or Iframe SDK depending on whether the merchant holds a PCI certificate
+4. **Retrieve Card Information** — Select the Card Sensitive Information API or Iframe SDK depending on whether the merchant holds a PCI certificate
 5. **Activate Card (Physical Cards)** — After user receives physical card, must activate to use
 6. **Manage Card Status** — Freeze, unfreeze, or delete cards
 
@@ -83,12 +98,12 @@ The card number (PAN), CVV, and expiration date are sensitive card information. 
 
 | Interface | Method | Path | Mode | Description |
 | --- | --- | --- | --- | --- |
-| Get Card Package List | POST | `/open-api/v1/card/package/list` | Credit | Login merchant backend to create card packages; charge based on corresponding package when applying |
+| Get Card Package List | POST | `/open-api/v1/card/package/list` | Credit | Log in to the merchant portal to create card packages; charge based on corresponding package when applying |
 | Supported Card BIN List | POST | `/open-api/v1/card/support/bins` | Auth | Get supported card BINs for authorization mode; card pricing needs to be maintained by the merchant |
 | **Apply for Card** | POST | `/open-api/v1/card/apply` | Common | Apply for card (pass `package_no` for credit, `card_bin_no` for auth) |
 | Get Card List | POST | `/open-api/v1/card/list` | Common | Get current card list |
 | Get Card Details | GET | `/open-api/v1/card/{card_no}/detail` | Common | Get card details (including rates, fees, etc.) |
-| Get Card Privacy Info | GET | `/open-api/v1/card/{card_no}/private/info` | Common | Get card's CVV, expiry, card number (requires contacting business to enable PCI permission) |
+| Get Card Sensitive Information | GET | `/open-api/v1/card/{card_no}/private/info` | Common | Get card's CVV, expiry, card number (requires contacting business to enable PCI permission) |
 | Iframe SDK | — | `/en/API/sdk-download` | Common | Display sensitive card information such as the card number, CVV, and expiration date through a secure iframe when the merchant does not hold a PCI certificate |
 | **Activate Physical Card** | POST | `/open-api/v1/card/active` | Common | Physical card needs activation after receipt (requires encrypted CVV) |
 | Update Card Status | POST | `/open-api/v1/card/status/update` | Common | Update card usage status (Frozen / Activated / Delete) |
@@ -97,7 +112,7 @@ The card number (PAN), CVV, and expiration date are sensitive card information. 
 
 ### Typical Flow
 
-**Credit Mode:**
+**Credit Extension Mode:**
 
 ```
 [POST /card/package/list] Get package list
@@ -155,20 +170,20 @@ Both modes can query reserve fund balance details. The cardholder limit queries,
 ### Flow Steps
 
 1. **Recharge Reserve** — Merchant manually recharges reserve in backend (no interface currently)
-2. **Query Reserve Fund Balance Details** — Query deposits, withdrawals, consumption, card issuance, and shipping by time range
+2. **Get Reserve Fund Transaction Details** — Query deposits, withdrawals, consumption, card issuance, and shipping by time range
 3. **Query Cardholder Spending Limit** — Check the available spending limit recorded by KeySecure (credit extension only)
 4. **Update Cardholder Spending Limit** — Use the transfer API to sync the spending limit when the cardholder’s assets change (credit extension only)
-5. **Query Transfer Flow** — Check transfer history for reconciliation
+5. **Query Spending Limit Transfers** — Check transfer history for reconciliation
 
 ### Related Interfaces
 
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
-| Reserve Recharge | — | — | Currently no interface available, must manually recharge in merchant backend |
-| Query Reserve Fund Balance Details | POST | `/open-api/v1/reserve/fund/transaction/list` | Query reserve fund account balance details by time range |
+| Reserve Recharge | — | — | Currently no interface available, must manually recharge in the merchant portal |
+| Get Reserve Fund Transaction Details | POST | `/open-api/v1/reserve/fund/transaction/list` | Query reserve fund account balance details by time range |
 | **Cardholder Spending Limit Transfer** | POST | `/open-api/v1/account/transfer` | Increase or decrease the recorded cardholder spending limit using In / Out; fixed currency TUSDT |
 | Get Cardholder Account Info List | GET | `/open-api/v1/account/{cardholder_no}/info` | Query the cardholder’s available spending limit recorded by KeySecure (credit extension only) |
-| Get Account Transfer Flow List | POST | `/open-api/v1/account/transfer/list` | Cardholder Spending Limit Transfer history |
+| Get Spending Limit Transfer List | POST | `/open-api/v1/account/transfer/list` | Cardholder Spending Limit Transfer history |
 
 ### Typical Flow
 
@@ -209,7 +224,7 @@ Transfer successful ✓ (returns transfer reference)
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
 | **Consumption Order Notification** | — | Webhook | Notification sent when cardholder consumes; also sent when order settles; includes fee details and merchant info |
-| Get Card Consumption List | POST | `/open-api/v1/card/consume/list` | Query historical consumption records by card; supports filtering by time range, card number, etc. |
+| Get Card Consumption List | POST | `/open-api/v1/card/consume/list` | Query historical consumption records by card; supports filtering by time range, card order number, etc. |
 | Get Card Consumption Details | GET | `/open-api/v1/card/consume/{consume_no}/info` | Query consumption details including rates, fees, merchant info |
 
 ### Typical Flow
@@ -257,7 +272,7 @@ If the platform has configured a management fee for your card package or card BI
 | Management fee cost | If the card BIN has a management fee cost configured, the platform deducts it in one lump sum at the beginning of the month/year from the merchant's reserve fund for all non-cancelled cards; view it in the reserve fund balance details |
 
 <Warning>
-Automatic cancellation applies only to modes where the fee is deducted from the cardholder's platform balance (credit mode). In authorization mode the platform does not deduct cardholder funds, so there is no unpaid management fee and no automatic cancellation; card fees under authorization mode are collected by the merchant itself.
+Automatic cancellation applies only to modes where the fee is deducted from the cardholder's spending limit (credit extension mode). In authorization mode the platform does not deduct cardholder funds, so there is no unpaid management fee and no automatic cancellation; card fees under authorization mode are collected by the merchant itself.
 </Warning>
 
 ---
@@ -293,7 +308,7 @@ Merchant declines, response times out, or reserve funds are insufficient → Tra
 | Preparation | Obtain a merchant account from the business team, then create API credentials and configure the API request IP whitelist and Notification URL in the merchant portal | 1-2 days |
 | Authentication | Integrate SumSub, complete KYC | 3-5 days |
 | Card Application | Card interface integration, test virtual + physical cards | 5-7 days |
-| Account | Complete account and transfer interface integration (credit mode) | 3-5 days |
+| Account | Complete account and transfer interface integration (credit extension mode) | 3-5 days |
 | Consumption | Receive and process Webhook notifications, consumption queries | 3-5 days |
 | Testing | Full chain testing, pre-launch review | 2-3 days |
 | **Total** | | **15-25 days** |
@@ -310,7 +325,7 @@ A: Virtual cards are immediately available after application; physical cards req
 
 **Q3: How do I distinguish between credit and authorization modes?**  
 A: Confirm `integration_mode` with the KeySecure business team during initial discussions. KeySecure opens the account in the agreed mode. Modes cannot be switched after go-live, and no API is available to look up the configured mode.
-- `CREDIT_EXTENSION` = Credit mode
+- `CREDIT_EXTENSION` = Credit extension mode
 - `AUTHORIZATION` = Authorization mode
 
 **Q4: Why must authorization mode confirm within 800 milliseconds?**  

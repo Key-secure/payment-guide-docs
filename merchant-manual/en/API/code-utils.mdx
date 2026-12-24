@@ -2,11 +2,22 @@
 title: Code Utilities
 ---
 
-## 10.1 Signature Utility Class (SignUtils)
+## Callback Signature Utilities
 
-When the platform calls back the merchant, the request headers carry `Timestamp`, `Signature`, `Sign-Version` (V1), and `Timezone` (UTC+8).
+When the platform calls back the merchant, the request headers carry `Timestamp`, `Signature`, `Sign-Version` and `Timezone` (UTC+8). Verify according to the `Sign-Version` header:
 
-The signature is calculated on the **`data` object** (JSON string), **excluding** the top-level `id` and `action` fields.
+| Version | Signing | Coverage | Verification |
+| --- | --- | --- | --- |
+| **V2 (recommended)** | Platform Ed25519 private key; verify with the platform public key | Entire request body (`id`, `action`, `data`) | See [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification), with examples in several languages and test vectors |
+| V1 | HMAC-SHA256 keyed with the API Secret (`SecretKey`); `appId` is the Api-Key | `data` only, **excluding** top-level `id` and `action` | See `SignUtils` below |
+
+New merchants default to V2; existing merchants are on V1 and can switch under **api manage** in the merchant portal.
+
+<Warning>
+V1 callback signatures will be retired on March 31, 2027. Merchants still on V1 should implement V2 verification and switch as soon as possible by following the [Signature Upgrade Guide](/en/API/signature/upgrade-guide).
+</Warning>
+
+### V1. SignUtils
 
 ```java
 import com.alibaba.fastjson.JSONObject;
@@ -69,12 +80,20 @@ public class SignUtils {
 ```
 
 <Note>
-- Parameters involved in signature: **`appId`**, **`timestamp`**, and **all fields in data**; top-level `id` and `action` **are not** involved in signature.
-- `buildBodyMap` is a **public** method that can be reused by merchants during signature verification.
-- Dependencies: `com.alibaba:fastjson:2.0.64`, `org.apache.commons:commons-lang3:3.17.0`; HMAC uses the JDK `javax.crypto` package.
+- V1 signs only **`appId`**, **`timestamp`** and **the fields inside `data`**; top-level `id` and `action` are **not** signed. `buildBodyMap` is **public** so you can reuse the same logic when verifying.
+- `appId` and `SecretKey` come from the earliest created enabled credential. If it is disabled, the platform switches to another enabled credential's Api-Key and `SecretKey`.
+- Dependencies: `com.alibaba:fastjson:2.0.64`, `org.apache.commons:commons-lang3:3.17.0`; HMAC uses the JDK's built-in `javax.crypto`.
 </Note>
 
-## 10.2 Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
+### V1. Verification Flow
+
+1. Read `Sign-Version`: verify `V1` with the steps below and `V2` as described in [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification). Reject any other value or a missing header.
+2. Check `Timestamp`: `|now in ms - Timestamp| ≤ 300000` (5 minutes); otherwise reject.
+3. Take the JSON text of the `data` object from the body, compute the expected signature with `SignUtils.sign(appId, Timestamp, dataJson, SecretKey)`, and compare it with `Signature` in **constant time**; reject if different.
+4. Process only after verification: deduplicate as described in the [Notification Guide](/en/API/api-list/webhook/notification-guide) and dispatch by `action`.
+5. Follow the [Auth reply rules](/en/API/api-list/webhook/auth) for `Auth`. For other notifications, return HTTP 200 with `{"code":0}` on success. The platform never resends `Auth` or `Card_binding_otp`. See the [retry rules](/en/API/api-list/webhook/notification-guide#auto-retry) for other notifications.
+
+## Merchant Sensitive Data Encryption/Decryption Utility (MerchantEncryptUtil)
 
 ### Use Cases
 
@@ -83,6 +102,10 @@ public class SignUtils {
 | `GET /card/{card_no}/private/info` | Server → Merchant | Response `data` is encrypted string, merchant decrypts to get JSON |
 | `POST /card/active` | Merchant → Server | Request `cvv` must be encrypted Base64 ciphertext |
 | `POST /card/pin/set` | Merchant → Server | Request `pin` must be encrypted Base64 ciphertext |
+
+<Note>
+`SecretKey` is the API Secret shown in the merchant portal, and **each credential has its own**. The platform uses the `SecretKey` of **the credential used for the current request**, so store each one against its `Api-Key`, and switch the `SecretKey` together with the credential. The `SecretKey` is not used for request signing.
+</Note>
 
 ### Algorithm Description
 
@@ -103,9 +126,6 @@ Physical card activation plaintext CVV must be **3 pure digits**; decryption fai
 ### Utility Class Code
 
 ```java
-/**
- * Sensitive field encryption/decryption: PIN / CVV / Card privacy JSON
- */
 public class MerchantEncryptUtil {
 
     private static final String KEY_ALGORITHM = "AES";
@@ -118,7 +138,6 @@ public class MerchantEncryptUtil {
 
     public static String encrypt(String data, String secretKey) {
         if (StringUtils.isAnyBlank(data, secretKey)) {
-            log.error("MerchantEncryptUtil encrypt param is blank");
             return null;
         }
         try {
@@ -142,7 +161,6 @@ public class MerchantEncryptUtil {
 
     public static String decrypt(String encryptedData, String secretKey) {
         if (StringUtils.isAnyBlank(encryptedData, secretKey)) {
-            log.error("MerchantEncryptUtil decrypt param is blank");
             return null;
         }
         byte[] combined = Base64.decodeBase64(encryptedData);
@@ -156,10 +174,9 @@ public class MerchantEncryptUtil {
             cipher.init(Cipher.DECRYPT_MODE, buildAesKey(secretKey), ivSpec);
             byte[] decrypted = cipher.doFinal(cipherBytes);
             return new String(decrypted, StandardCharsets.UTF_8);
-        } catch (Exception cbcEx) {
-            log.warn("MerchantEncryptUtil CBC decrypt failed, fallback to ECB (legacy data): {}", cbcEx.getMessage());
+        } catch (Exception e) {
+            return null;
         }
-        return null;
     }
 
     private static SecretKeySpec buildAesKey(String secretKey) {
@@ -182,14 +199,17 @@ public class MerchantEncryptUtil {
 String SecretKey = "your_api_secret_plaintext";
 String plainCvv = "123";
 String encryptedCvv = MerchantEncryptUtil.encrypt(plainCvv, SecretKey);
+```
 
-// Request body
-// {
-//   "card_no": "...",
-//   "cardholder_no": "...",
-//   "cvv": "<encryptedCvv>",
-//   "card_last_no": "1234"
-// }
+Request body:
+
+```json
+{
+  "card_no": "...",
+  "cardholder_no": "...",
+  "cvv": "<encryptedCvv>",
+  "card_last_no": "1234"
+}
 ```
 
 **2) Set Physical Card PIN — Merchant Encrypts Before Submission**
@@ -198,19 +218,23 @@ String encryptedCvv = MerchantEncryptUtil.encrypt(plainCvv, SecretKey);
 String SecretKey = "your_api_secret_plaintext";
 String plainPin = "194827";
 String encryptedPin = MerchantEncryptUtil.encrypt(plainPin, SecretKey);
-
-// Request body
-// { "card_no": "...", "cardholder_no": "...", "pin": "<encryptedPin>" }
 ```
 
-**3) Get Card Privacy JSON — Merchant Decrypts Response Data**
+Request body:
+
+```json
+{ "card_no": "...", "cardholder_no": "...", "pin": "<encryptedPin>" }
+```
+
+**3) Get Card Sensitive Information JSON — Merchant Decrypts Response Data**
 
 ```java
 String SecretKey = "your_api_secret_plaintext";
-String encryptedData = response.getData(); // data field from HTTP response
+String encryptedData = response.getData();
 String json = MerchantEncryptUtil.decrypt(encryptedData, SecretKey);
-// json is card privacy information JSON string
 ```
+
+`encryptedData` is the `data` field of the HTTP response; the decrypted `json` is the card sensitive information JSON string.
 
 ### Related Error Codes
 
@@ -218,5 +242,6 @@ String json = MerchantEncryptUtil.decrypt(encryptedData, SecretKey);
 | ---- | -------- |
 | 1013 | PCI sensitive card display is not enabled |
 | 4015 | PIN decryption failed, check encryption method and key |
+| 4016 | Invalid PIN format. Must be 6 digits without three identical or consecutive digits (e.g. 111111, 123456, 654321) |
 | 4018 | No available API credential found |
 | 4019 | CVV decryption failed, check encryption method and key |

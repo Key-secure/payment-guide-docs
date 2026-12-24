@@ -96,8 +96,9 @@ curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/client/C202605220001/token \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token'
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature'
 ```
 
 返回示例：
@@ -128,7 +129,6 @@ curl --request GET \
 <div id="exp-box"></div>
 <div id="cvv-box"></div>
 
-<!-- 复制组件会覆盖在按钮区域上，容器必须设置 position: relative 并具有明确尺寸。 -->
 <div id="copy-pan-box" style="position: relative; width: 96px; height: 32px;">
   <button type="button">复制卡号</button>
 </div>
@@ -140,21 +140,23 @@ curl --request GET \
 </div>
 ```
 
+复制组件会覆盖在按钮区域上，容器必须设置 `position: relative` 并具有明确尺寸。
+
 ### 初始化 SDK
 
 ```js
 window.widget.bootstrap({
-  clientAccessToken: 'eyJ...', // 从商户后端获取
+  clientAccessToken: 'eyJ...',
   component: {
     showPan: {
       cardPan: {
         domId: 'pan-box',
-        format: true, // 按 4-4-4-4 分组
+        format: true,
         styles: { span: { color: '#222', fontSize: '18px' } },
       },
       cardExp: {
         domId: 'exp-box',
-        format: true, // MM/YY
+        format: true,
         styles: { span: { color: '#666' } },
       },
       cardCvv: {
@@ -182,6 +184,8 @@ window.widget.bootstrap({
   },
 });
 ```
+
+`clientAccessToken` 由商户后端获取后下发给前端。`format: true` 时，卡号按 4-4-4-4 分组展示，有效期按 `MM/YY` 展示。
 
 ### 销毁和重排
 

@@ -1,0 +1,167 @@
+---
+title: 快速开始
+description: 10 分钟在沙盒环境发出第一个签名请求
+---
+
+本页带你在沙盒环境发出第一个签名请求：调用 [获取持卡人列表](/cn/API/api-list/cardholder/list)，收到 `"code": 0` 就说明凭证、IP 白名单和签名都已配置正确。这个接口只读、不产生费用，授信模式和授权模式都可以调用。
+
+<Note>
+本页只覆盖"发出第一个请求"。完整的对接准备（对接模式、KYC 方式、通知地址等）见 [接入说明](/cn/API/access-guide)。
+</Note>
+
+## 开始前
+
+- 已获得 **沙盒** 商户后台账号（联系商务开通）。
+- 本机安装以下任一工具：
+  - **OpenSSL 3.0 及以上** 和 curl。macOS 自带的 `/usr/bin/openssl` 是 LibreSSL，不支持 Ed25519 签名，请先执行 `brew install openssl`，并使用 Homebrew 安装的 `openssl`。
+  - **Python 3.8 及以上**，并执行 `pip install cryptography`。
+
+## 第 1 步：生成密钥对
+
+```bash
+openssl genpkey -algorithm ed25519 -out merchant_private.pem
+openssl pkey -in merchant_private.pem -pubout -out merchant_public.pem
+```
+
+`merchant_private.pem` 是私钥，`merchant_public.pem` 是公钥，下一步把公钥上传到商户后台。
+
+<Warning>
+以上命令生成的是明文私钥文件，**仅适用于沙盒联调**。生产环境请选择以下任一方式保管私钥，不要以明文文件直接存放在服务器上：
+- **密钥管理服务（KMS）或硬件安全模块（HSM）**：安全性最高，私钥在服务内生成和使用，明文不出服务（需服务支持 Ed25519）。
+- **密钥托管服务**：如云厂商的凭据管理服务或 HashiCorp Vault，应用启动时读取私钥到内存使用。
+- **加密的私钥文件**：用强口令加密私钥文件，口令通过环境变量或密钥托管服务注入，不要和私钥文件放在一起；文件权限设为仅运行账号可读（如 `chmod 600`）。加密命令：`openssl pkcs8 -topk8 -v2 aes-256-cbc -in merchant_private.pem -out merchant_private.enc.pem`，加密后删除明文文件；加载时传入口令，如 Python 的 `load_pem_private_key(pem, password=口令.encode())`。
+
+无论采用哪种方式，都不要把私钥放进代码仓库、镜像、日志或明文配置；沙盒和生产使用不同的密钥对，生产私钥不要用于测试。
+</Warning>
+
+## 第 2 步：在沙盒商户后台完成配置
+
+登录沙盒商户后台，进入 **系统管理 → 商户配置 → API配置管理**：
+
+1. 点击 **创建凭证**，认证方式选择 **签名认证 Ed25519（推荐）**，粘贴 `merchant_public.pem` 的完整内容，勾选确认后提交，记下 `Api-Key`。
+2. 在 **IP 白名单** 中添加运行示例脚本的机器的公网出口 IPv4 地址。
+
+![API 配置管理页面，展示 API 凭证、IP 白名单和通知地址](/cn/images/api-basic-configuration.png)
+
+## 第 3 步：发送第一个请求
+
+把脚本中的 `your_api_key` 换成上一步得到的 `Api-Key`，在 `merchant_private.pem` 所在目录运行。
+
+<CodeGroup>
+
+```bash Bash（OpenSSL + curl）
+#!/usr/bin/env bash
+# 需要 OpenSSL 3.0+。macOS 请使用 Homebrew 安装的 openssl，例如：OPENSSL=/opt/homebrew/bin/openssl
+set -euo pipefail
+OPENSSL="${OPENSSL:-openssl}"
+
+HOST="https://sandbox-openplatform.keysecure.io"
+API_KEY="your_api_key"
+PRIVATE_KEY="merchant_private.pem"
+
+METHOD="POST"
+URL_PATH="/open-api/v1/cardholder/list"
+QUERY=""
+BODY='{"page":0,"size":10}'
+
+TIMESTAMP="$(date +%s)000"
+NONCE="$("$OPENSSL" rand -hex 16)"
+BODY_SHA256="$(printf '%s' "$BODY" | "$OPENSSL" dgst -sha256 -r | cut -d' ' -f1)"
+
+# 待签名字符串：8 行，用 \n 连接，最后一行之后没有换行
+printf 'ED25519\n%s\n%s\n%s\n%s\n%s\n%s\n%s' \
+  "$METHOD" "$URL_PATH" "$QUERY" "$API_KEY" "$TIMESTAMP" "$NONCE" "$BODY_SHA256" > string_to_sign.txt
+SIGNATURE="$("$OPENSSL" pkeyutl -sign -inkey "$PRIVATE_KEY" -rawin -in string_to_sign.txt | "$OPENSSL" base64 -A)"
+
+curl -sS -X "$METHOD" "$HOST$URL_PATH" \
+  -H "Api-Key: $API_KEY" \
+  -H "Timestamp: $TIMESTAMP" \
+  -H "Nonce: $NONCE" \
+  -H "Signature: $SIGNATURE" \
+  -H "Content-Type: application/json" \
+  --data-raw "$BODY"
+echo
+```
+
+```python Python（3.8+）
+"""依赖：pip install cryptography"""
+import base64
+import hashlib
+import json
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+from cryptography.hazmat.primitives import serialization
+
+HOST = "https://sandbox-openplatform.keysecure.io"
+API_KEY = "your_api_key"
+with open("merchant_private.pem", "rb") as f:
+    PRIVATE_KEY = serialization.load_pem_private_key(f.read(), password=None)
+
+method = "POST"
+path = "/open-api/v1/cardholder/list"
+query = ""
+# 先序列化成字节，签名和发送都用这一份
+body = json.dumps({"page": 0, "size": 10}, separators=(",", ":")).encode("utf-8")
+
+timestamp = str(int(time.time() * 1000))
+nonce = uuid.uuid4().hex
+string_to_sign = "\n".join([
+    "ED25519", method, path, query, API_KEY, timestamp, nonce, hashlib.sha256(body).hexdigest(),
+])
+signature = base64.b64encode(PRIVATE_KEY.sign(string_to_sign.encode("utf-8"))).decode("ascii")
+
+request = urllib.request.Request(HOST + path, data=body, method=method, headers={
+    "Api-Key": API_KEY,
+    "Timestamp": timestamp,
+    "Nonce": nonce,
+    "Signature": signature,
+    "Content-Type": "application/json",
+})
+try:
+    with urllib.request.urlopen(request, timeout=10) as response:
+        print(response.read().decode("utf-8"))
+except urllib.error.HTTPError as error:
+    # 公共错误返回非 2xx，响应体同样带 code 和 msg
+    print(error.code, error.read().decode("utf-8"))
+```
+
+</CodeGroup>
+
+Java、Go、Node.js 的完整签名和请求示例见 [请求签名 - 代码示例](/cn/API/signature/request-signing#代码示例)。
+
+## 第 4 步：确认结果
+
+返回 `"code": 0` 即表示接通。新商户还没有持卡人，`list` 为空：
+
+```json
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": []
+  }
+}
+```
+
+## 常见问题
+
+| 返回 | 原因 | 处理 |
+| --- | --- | --- |
+| `1003` IP 地址不正确 | 运行脚本的机器出口 IP 不在白名单 | 在沙盒商户后台添加该 IP。注意代理、VPN 和云服务器 NAT 会改变出口 IP |
+| `1005` 时间戳已失效 | 本机时间与服务器相差超过 30 秒 | 开启 NTP 时间同步后重新运行 |
+| `1008` Api-Key 不存在 | `Api-Key` 填错，或用了生产环境的凭证 | 使用沙盒商户后台创建的 `Api-Key` |
+| `1028` 签名校验失败 | 待签名字符串与实际发送的内容不一致，或私钥与上传的公钥不是一对 | 先用 [测试向量](/cn/API/signature/request-signing#测试向量) 核对签名函数，再按 [常见错误排查](/cn/API/signature/request-signing#常见错误排查) 逐项检查 |
+| `1030` 凭证未绑定公钥 | 创建凭证时选的不是签名认证 | 重新创建签名认证凭证 |
+| `pkeyutl` 报错或提示不支持 `-rawin` | 使用了 LibreSSL 或 OpenSSL 1.1.1 以下版本 | 安装 OpenSSL 3.0+，或改用 Python 脚本 |
+
+更多错误码及处理建议见 [错误码](/cn/API/error-codes)。
+
+## 下一步
+
+1. 阅读 [接入说明](/cn/API/access-guide)，确认对接模式（授信 / 授权）并完成通知地址等配置。
+2. 选择 KYC 认证方式，见 [业务流程 - 用户注册与 KYC 认证](/cn/API/business-flow#kyc)。
+3. 实现 [回调验签](/cn/API/signature/callback-verification)，按 [通知说明](/cn/API/api-list/webhook/notification-guide) 处理通知。
+4. 按 [业务流程说明](/cn/API/business-flow) 在沙盒完成持卡人认证、开卡、消费等全流程测试。

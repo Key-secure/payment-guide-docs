@@ -4,24 +4,18 @@ api: POST /open-api/v1/account/transfer
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
 本接口仅适用于**授信模式**。通过 `In` 增加、`Out` 减少 KeySecure 记录的持卡人可消费额度，不会将额度设为指定值，也不会转移持卡人的真实资产。划转币种固定为 USDT，与 USD 按 1:1 折算；请求无需传入币种。
 持卡人消费和查询时同样显示为USDT(USD汇率固定为 1 : 1 )
 
 发起 `Out` 前，可通过[获取持卡人账户信息列表](/cn/API/api-list/account/info)查询余额。返回的 `balance` 已扣除已授权但尚未清算的金额，无需重复扣减。
 
+发起 `Out` 前，可通过[获取持卡人账户信息列表](/cn/API/api-list/account/info)查询余额。返回的 `balance` 已扣除已授权但尚未清算的金额，无需重复扣减。
+
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   固定为 `application/json`
@@ -50,6 +44,8 @@ authMethod: none
 `transfer_unique_no` 为划转的防重键：同一唯一单号重复提交返回 **3004**（划转流水号已存在）；并发重复提交时后到的请求返回 **1009**（操作频繁）。接口不会返回首次提交的结果。
 
 划转会变动持卡人余额。若请求超时或网络异常导致结果未知，请先调用 [获取账户划转流水列表](/cn/API/api-list/account/transfer-list) 并按 `transfer_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
+
+通用规则（含并发提交、结果未知时的处理步骤）见 [幂等与重试](/cn/API/api-list/common/idempotency)。
 
 ## 返回参数
 
@@ -80,8 +76,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/transfer \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "transfer_unique_no": "TRANSFER_202605220001",
@@ -109,3 +106,18 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 1012 | 商户对接模式不支持：仅授信模式可调用 |
+| 2002 | 持卡人不存在：`cardholder_no` 错误或不属于当前商户 |
+| 3006 | `type` 不是 `In` 或 `Out` |
+| 3005 | `balance` 格式或精度不合法：须大于 0，最多 2 位小数 |
+| 3002 | 转出（`Out`）金额超过持卡人当前额度 |
+| 3004 | `transfer_unique_no` 已存在，请按唯一单号查询结果 |
+| 3001 | 商户未配置额度币种，请联系技术支持 |
+| 1009 | 同一唯一单号的划转正在处理 |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

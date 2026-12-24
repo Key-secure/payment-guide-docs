@@ -1,0 +1,71 @@
+---
+title: 钱包绑卡失败通知
+playground: none
+---
+
+钱包绑卡失败时，POST 至商户配置的通知地址。本期仅 Channel 02。`reason` 为渠道原文。
+
+## 触发场景
+
+- Channel 02 钱包绑卡失败。
+
+## 推送参数
+
+<ParamField body="id" type="string" required>
+  推送 ID。
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  固定为 `Card_binding_failed`。
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  推送数据。
+</ParamField>
+
+### data 字段
+
+<ResponseField name="card_no" type="string">卡单号</ResponseField>
+<ResponseField name="card_unique_no" type="string">商户侧卡唯一单号</ResponseField>
+<ResponseField name="channel" type="string">钱包渠道，见 [常量表 - 钱包渠道](/cn/API/constants#wallet-channel)</ResponseField>
+<ResponseField name="reason" type="string">失败原因，渠道原文</ResponseField>
+<ResponseField name="event_time" type="number">事件时间，毫秒时间戳</ResponseField>
+
+<RequestExample>
+
+```json Request
+{
+  "id": "N2612110000005",
+  "action": "Card_binding_failed",
+  "data": {
+    "card_no": "CA2612110000001",
+    "card_unique_no": "MERCHANT_CARD_001",
+    "channel": "apple_pay",
+    "reason": "binding rejected",
+    "event_time": 1765420800000
+  }
+}
+```
+
+</RequestExample>
+
+## 商户应答
+
+<ResponseField name="code" type="number" required>
+  code 码，`0` 表示成功。
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  失败原因，失败时必填。
+</ResponseField>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "message": ""
+}
+```
+
+</ResponseExample>

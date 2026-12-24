@@ -4,30 +4,23 @@ api: POST /open-api/v1/card/pin/set
 authMethod: none
 ---
 
-设置实体卡 PIN 码。仅支持**实体卡**（Physical），卡状态须为正常（`Activated`）。`pin` 须使用 **AES/ECB/PKCS5Padding + Base64** 加密后传入。
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
+设置实体卡 PIN 码。仅支持**实体卡**（Physical），卡状态须为正常（`Activated`）。`pin` 须使用本次请求所用凭证的 `SecretKey` 以 **AES-256-CBC（PKCS5Padding，随机 IV）+ Base64** 加密后传入，见 [代码工具类](/cn/API/code-utils)。
 
 <Note>
-- 仅支持实体卡，虚拟卡调用返回 **4017**
-- 明文 PIN 须为 **6 位纯数字**，且不可含三位及以上相同或连续数字（如 `111111`、`123456`），否则返回 **4016**
-- 卡状态须为 `Activated`，否则返回 **4005**
+- 仅支持实体卡，不支持虚拟卡
+- 明文 PIN 须为 **6 位纯数字**，且不可含三位及以上相同或连续数字（如 `111111`、`123456`）
+- 卡状态须为 `Activated`
 - 加密算法详见 [代码工具类](/cn/API/code-utils)
+- 同一张卡设置 PIN 请按顺序调用：时间戳不晚于上一次成功请求的返回 **1005**，并发请求可能返回 **1005** 或 **1009**，重新生成 `Timestamp`、`Nonce` 并签名后重试。通用规则见 [幂等与重试](/cn/API/api-list/common/idempotency)
 </Note>
 
 本接口支持首次设置 PIN，也支持之后多次修改。修改成功后，新 PIN 立即生效。
 
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   固定为 `application/json`
@@ -72,8 +65,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/pin/set \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "card_no": "C202605220001",
     "cardholder_no": "CD202603150001",
@@ -94,3 +88,11 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 4005 | 卡状态不是 `Activated` |
+| 4016 | PIN 码格式不正确，须为 6 位数字，且不可含三位相同或连续数字 |
+| 4017 | 虚拟卡不支持设置 PIN |

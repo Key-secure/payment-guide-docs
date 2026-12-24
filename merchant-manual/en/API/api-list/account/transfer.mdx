@@ -4,24 +4,18 @@ api: POST /open-api/v1/account/transfer
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
 This endpoint is available only in **credit extension mode**. Use `In` to increase or `Out` to decrease the cardholder’s available spending limit recorded by KeySecure. It does not set an absolute balance or move the cardholder’s actual assets. Transfers use USDT at a 1:1 rate with USD; no currency parameter is required.
 Cardholder spending and account queries are also displayed in USDT (the USD exchange rate is fixed at 1:1).
 
-Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information List](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
+Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
+
+Before submitting an `Out` transfer, you can check the balance using [Get Cardholder Account Information](/en/API/api-list/account/info). The returned `balance` already excludes amounts authorized but not yet cleared; do not subtract them again.
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   Fixed to `application/json`
@@ -34,7 +28,7 @@ Before submitting an `Out` transfer, you can check the balance using [Get Cardho
 </ParamField>
 
 <ParamField body="transfer_unique_no" type="string" required >
-  Merchant-side unique transfer order number (max 64 characters). Only letters, digits, colon, underscore, and hyphen are allowed.
+  Merchant-side unique transfer number (max 64 characters). Only letters, digits, colon, underscore, and hyphen are allowed.
 </ParamField>
 
 <ParamField body="type" type="string" required>
@@ -49,7 +43,9 @@ Before submitting an `Out` transfer, you can check the balance using [Get Cardho
 
 `transfer_unique_no` is the deduplication key for transfers. Submitting the same unique number again returns **3004** (transfer serial number already exists); for concurrent duplicate submissions, the later request returns **1009** (operation too frequent). The endpoint does not return the result of the first submission.
 
-Transfers change cardholder balances. If a request times out or the result is unknown due to a network error, call [Get Account Transfer List](/en/API/api-list/account/transfer-list) and filter by `transfer_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+Transfers change cardholder spending limits. If a request times out or the result is unknown due to a network error, call [Get Spending Limit Transfer List](/en/API/api-list/account/transfer-list) and filter by `transfer_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+
+For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 
 ## Response Parameters
 
@@ -66,7 +62,7 @@ Transfers change cardholder balances. If a request times out or the result is un
 
   <Expandable title="data">
     <ResponseField name="transfer_no" type="string">Transfer order number</ResponseField>
-    <ResponseField name="transfer_unique_no" type="string">Merchant-side unique transfer order number</ResponseField>
+    <ResponseField name="transfer_unique_no" type="string">Merchant-side unique transfer number</ResponseField>
     <ResponseField name="before_balance" type="string">Cardholder spending limit before the transfer</ResponseField>
     <ResponseField name="after_balance" type="string">Cardholder spending limit after the transfer</ResponseField>
     <ResponseField name="status" type="string">Status of this transfer record. A successful synchronous posting currently returns `Success`. See [Constants - Common Status](/en/API/constants#common-status)</ResponseField>
@@ -80,8 +76,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/account/transfer \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "transfer_unique_no": "TRANSFER_202605220001",
@@ -109,3 +106,18 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1012 | Integration mode not supported: available in credit extension mode only |
+| 2002 | Cardholder not found: `cardholder_no` is wrong or does not belong to your merchant account |
+| 3006 | `type` is not `In` or `Out` |
+| 3005 | Invalid `balance`: must be greater than 0 with at most 2 decimal places |
+| 3002 | The transfer-out (`Out`) amount exceeds the cardholder's current spending limit |
+| 3004 | `transfer_unique_no` already exists; query the result by the unique number |
+| 3001 | The spending limit currency is not configured for your merchant account; contact technical support |
+| 1009 | A transfer with the same unique number is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

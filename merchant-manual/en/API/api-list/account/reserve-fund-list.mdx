@@ -1,24 +1,16 @@
 ---
-title: Query Reserve Fund Balance Details
+title: Get Reserve Fund Transaction Details
 api: POST /open-api/v1/reserve/fund/transaction/list
 authMethod: none
 ---
+
+import RequestHeaders from '/snippets/en/request-headers.mdx';
 
 Queries the merchant reserve fund account balance details.
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   Fixed to `application/json`
@@ -76,11 +68,12 @@ Queries the merchant reserve fund account balance details.
       <Expandable title="list">
         <ResponseField name="transaction_no" type="string">Balance detail number</ResponseField>
         <ResponseField name="type" type="string">Detail type. See [Constants - Balance Detail Type](/en/API/constants#reserve-fund-type)</ResponseField>
-        <ResponseField name="amount_type" type="string">Balance change direction: `add` increase, `reduce` decrease</ResponseField>
+        <ResponseField name="amount_type" type="string">Balance change direction. See [Constants - Amount Direction](/en/API/constants#amount-type)</ResponseField>
         <ResponseField name="symbol" type="string">Currency</ResponseField>
         <ResponseField name="amount" type="string">Transaction amount</ResponseField>
         <ResponseField name="reserve_amount" type="string">Balance after the transaction</ResponseField>
-        <ResponseField name="ctime" type="string">Transaction time (`yyyy-MM-dd HH:mm:ss`)</ResponseField>
+        <ResponseField name="ctime" type="string">Transaction time (`yyyy-MM-dd HH:mm:ss`). Same instant as `transaction_time`</ResponseField>
+        <ResponseField name="transaction_time" type="number">Transaction time as a millisecond timestamp. New integrations should use this field</ResponseField>
       </Expandable>
     </ResponseField>
   </Expandable>
@@ -93,8 +86,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/transaction/list \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --header 'Timezone: UTC+8' \
   --data '{
     "start_time": "2026-09-01",
@@ -121,10 +115,20 @@ curl --request POST \
       "symbol": "USD",
       "amount": "100",
       "reserve_amount": "619.3",
-      "ctime": "2026-09-05 15:11:17"
+      "ctime": "2026-09-05 15:11:17",
+      "transaction_time": 1788592277000
     }]
   }
 }
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1004 | Invalid parameter, for example `type` is not a supported transaction type, or `page` or `size` is out of range |
+| 1019 | End time is earlier than start time |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

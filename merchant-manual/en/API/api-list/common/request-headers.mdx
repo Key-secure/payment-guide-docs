@@ -2,16 +2,18 @@
 title: Request Headers
 ---
 
-All API requests must include the following request headers (except those marked as callback-only):
+All API requests must include the following headers. Authentication uses either **signatures (Ed25519, recommended)** or **Access-Token (transition period)**, depending on the credential type. See [Request Signing](/en/API/signature/request-signing#credential-types).
 
 | **Field Name** | **Description** | **Required** | **Notes** |
 | --- | --- | --- | --- |
-| Api-Key | apiKey (merchant credential, bound to IP whitelist) | Yes | Required for all endpoints; Get Token only needs this field (with Timestamp) |
+| Api-Key | apiKey (merchant credential, bound to IP whitelist) | Yes | Required for all endpoints |
 | Timestamp | Unix timestamp in milliseconds | Yes | A value more than 30 seconds from server time (inclusive) or that cannot be parsed returns **1005** with HTTP **400** |
-| Access-Token | Login token | Yes* | Required for all except Get Token. Missing returns **1006**, expired returns **1007**, both with HTTP **401** |
+| Nonce | Request nonce | Yes* | Required for signature credentials. Unique per request, 16–64 characters from `[A-Za-z0-9_-]`; an invalid value returns **1029** with HTTP **400** |
+| Signature | Ed25519 request signature | Yes* | Required for signature credentials. Standard Base64. Missing returns **1027**, invalid returns **1028**, both with HTTP **401**. See [Request Signing](/en/API/signature/request-signing) |
+| Access-Token | Login token | Yes* | Required only for Access-Token credentials (transition period); not used with signature credentials. Missing returns **1006**, expired returns **1007**, both with HTTP **401** |
 | Timezone | Timezone | No | Defaults to UTC+8. Accepts Java ZoneId formats such as `Asia/Shanghai`, `UTC+8`, `+08:00`; only affects list queries with `start_time` / `end_time` and returned times. An invalid value returns **1001** as a system error |
 | Language | Response `msg` language | No | e.g. `zh_CN` / `en_US`; affects multilingual error messages |
-| Content-Type | Request content type | Yes* | Endpoints with a request body must use `application/json`, optionally with a charset parameter (e.g. `application/json; charset=utf-8`); GET requests without a body may omit it. Any other type returns **1025** with HTTP **415** |
+| Content-Type | Request content type | Yes* | Endpoints with a request body must use `application/json`, optionally with a charset parameter (e.g. `application/json; charset=utf-8`); GET requests without a body may omit it. Any other type returns **1025** with HTTP **415**. [File upload](/en/API/api-list/file/upload) uses `multipart/form-data` |
 
 ### Callback Headers (Platform → Merchant)
 
@@ -19,20 +21,24 @@ The platform includes the following headers when pushing notifications to mercha
 
 | **Field Name** | **Description** |
 | --- | --- |
-| Timestamp | Signature timestamp (Unix milliseconds) |
-| Signature | HMAC-SHA256 signature |
-| Sign-Version | Signature algorithm version, fixed to `V1` |
+| Timestamp | Signature timestamp (Unix milliseconds), regenerated for every delivery including retries |
+| Signature | Signature. V2: Ed25519 signature in standard Base64; V1: HMAC-SHA256 as 64 lowercase hex characters |
+| Sign-Version | Signature version, `V1` or `V2`. New merchants default to V2; existing merchants are on V1 and can switch in the merchant portal |
+| Platform-Key-Id | V2 only. ID of the platform key used for signing; use it to select the platform public key |
 | Timezone | Defaults to UTC+8 |
-| Content-Type | `application/json` |
+| Content-Type | V2: `application/json; charset=utf-8`; V1: `application/json` |
 
-See [Code Utilities - SignUtils](/en/API/code-utils) for signature verification rules.
+For V2 verification, see [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification). For V1, see [Code Utilities - V1 Signing Utility](/en/API/code-utils).
 
 ### Usage Notes
 
 #### Authentication Modes
 
-- **Get Token**: Only requires `Api-Key` + `Timestamp`; no `Access-Token` needed.
-- **Other interfaces**: All require `Api-Key` + `Timestamp` + `Access-Token`.
+- **Signature credentials (recommended)**: every endpoint requires `Api-Key` + `Timestamp` + `Nonce` + `Signature`. `Access-Token` is not used and Get Token is not needed.
+- **Access-Token credentials (transition period)**: call Get Token first (only `Api-Key` + `Timestamp`), then send `Api-Key` + `Timestamp` + `Access-Token` with other requests.
+- A request with a signature credential but no `Signature` returns **1027**; a signed request with an Access-Token credential returns **1030**.
+- The authentication method depends only on the credential type, not on which headers the request carries: a signature credential is accepted once the signature is verified, and any `Access-Token` in the request is ignored; an Access-Token credential returns **1030** whenever `Signature` is present, even if the `Access-Token` is valid.
+- Starting March 31, 2027, every request with an Access-Token credential (including Get Token) returns **1030**. Please [migrate](/en/API/signature/upgrade-guide) before then.
 
 #### Timestamp Validation
 
@@ -60,27 +66,25 @@ See [Code Utilities - SignUtils](/en/API/code-utils) for signature verification 
 - An invalid timezone makes the list query fail with **1001** (HTTP 500)
 - Optionally use `Language: zh_CN` or `en_US` to control the language of error messages
 
+#### Callback Signature
+
+Callback requests include `Sign-Version`, `Timestamp` and `Signature` (plus `Platform-Key-Id` for V2).
+
+- **V2 (recommended)**: the platform generates a dedicated Ed25519 key for each merchant. Verify with the platform public key; the signature covers the entire body, and replies to Auth callbacks must be signed. See [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification).
+- **V1**: HMAC-SHA256 keyed with the API Secret over `appId`, `timestamp` and the first-level fields of `data`. See [Code Utilities - V1 Signing Utility](/en/API/code-utils).
+
 ### curl Examples
 
-Basic example (Get Token):
-
-```bash
-curl --request GET \
-     --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
-     --header 'Content-Type: application/json' \
-     --header 'Api-Key: your_api_key' \
-     --header "Timestamp: $(date +%s)000"
-```
-
-Full example (with Access-Token):
+Signature credential (recommended): `Nonce` and `Signature` are computed by your server following [Request Signing](/en/API/signature/request-signing); the values below are placeholders.
 
 ```bash
 curl --request POST \
      --url https://sandbox-openplatform.keysecure.io/open-api/v1/cardholder/apply \
      --header 'content-type: application/json' \
      --header 'Api-Key: your_api_key' \
-     --header "Timestamp: $(date +%s)000" \
-     --header 'Access-Token: your_access_token' \
+     --header 'Timestamp: 1716307200000' \
+     --header 'Nonce: your_nonce' \
+     --header 'Signature: your_signature' \
      --header 'Timezone: UTC+8' \
      --header 'Language: zh_CN' \
      --data '{
@@ -88,6 +92,15 @@ curl --request POST \
        "cardholder_unique_no": "MERCHANT_USER_001",
        "sumsub_share_token": "your_sumsub_share_token"
      }'
+```
+
+Access-Token credential (transition period): get a token first, then replace the `Nonce` and `Signature` headers above with `Access-Token`.
+
+```bash
+curl --request GET \
+     --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
+     --header 'Api-Key: your_api_key' \
+     --header 'Timestamp: 1716307200000'
 ```
 
 ### Domain Replacement
@@ -110,3 +123,7 @@ The curl examples use the sandbox API domain by default. For production, replace
 | 1026 | 不支持请求的响应格式 | Response format not acceptable |
 | 1006 | Access-Token 不能为空 | Access-Token is required |
 | 1007 | Access-Token 已失效 | Access-Token invalid or expired |
+| 1027 | Signature 不能为空 | Signature is required |
+| 1028 | 签名校验失败 | Signature verification failed |
+| 1029 | Nonce 格式不正确 | Invalid Nonce format |
+| 1030 | 凭证未绑定公钥，请绑定公钥后使用签名认证 | No public key is bound to this credential. Bind a public key and use signature authentication |

@@ -1,0 +1,82 @@
+---
+title: Wallet Binding OTP Notification
+playground: none
+---
+
+The platform POSTs to the merchant notification URL when a wallet binding needs a verification code. This release covers Channel 02 only.
+
+Platform email is on by default. The platform emails the code without sending this notification. When you turn off platform email, the platform sends `Card_binding_otp` and stops template emails to your cardholders. In-app messages and app pushes continue.
+
+- Before delivery, the platform falls back to email if the callback URL is missing, the notification configuration fails validation, or the creation timestamp is missing or nonpositive. Expired codes are discarded.
+- Once the callback starts, a timeout or unsuccessful reply does not trigger an email. The platform sends the OTP only once. Automatic retries and manual resends are unavailable.
+
+Ignore a `scene` value you do not recognize.
+
+## Trigger
+
+- A Channel 02 wallet binding OTP, and the merchant has turned platform email off.
+
+## Payload
+
+<ParamField body="id" type="string" required>
+  Notification ID.
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  Fixed as `Card_binding_otp`.
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Notification data.
+</ParamField>
+
+### data fields
+
+<ResponseField name="card_no" type="string">Card order number</ResponseField>
+<ResponseField name="card_unique_no" type="string">Merchant-side unique card number</ResponseField>
+<ResponseField name="scene" type="string">Scene. See [Constants - Card Binding OTP Scene](/en/API/constants#card-binding-otp-scene)</ResponseField>
+<ResponseField name="channel" type="string">Wallet channel. See [Constants - Wallet Channel](/en/API/constants#wallet-channel)</ResponseField>
+<ResponseField name="otp" type="string">Verification code in plaintext</ResponseField>
+<ResponseField name="create_time" type="number">Code creation time, millisecond timestamp</ResponseField>
+<ResponseField name="expire_seconds" type="number">Code lifetime in seconds</ResponseField>
+
+<RequestExample>
+
+```json Request
+{
+  "id": "N2612110000004",
+  "action": "Card_binding_otp",
+  "data": {
+    "card_no": "CA2612110000001",
+    "card_unique_no": "MERCHANT_CARD_001",
+    "scene": "WALLET_BINDING",
+    "channel": "apple_pay",
+    "otp": "123456",
+    "create_time": 1765420800000,
+    "expire_seconds": 300
+  }
+}
+```
+
+</RequestExample>
+
+## Merchant Response
+
+<ResponseField name="code" type="number" required>
+  `0` means success.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Failure reason. Required when the notification is not accepted.
+</ResponseField>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "message": ""
+}
+```
+
+</ResponseExample>

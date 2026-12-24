@@ -18,7 +18,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 ## Push Parameters
 
 <ParamField body="id" type="string" required>
-  Push ID, a unique number for each notification. It stays unchanged when the same notification is retried or manually resent, and is regenerated for each new event of the same business order. See [Notification Guide](/en/API/api-list/webhook/notification-guide) for idempotent processing.
+  Authorization reference. Use this top-level `id` exactly as received when signing the V2 reply. Do not substitute `data.consume_no`.
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -35,7 +35,7 @@ In authorization mode, the platform sends a POST request to the configured merch
 <ResponseField name="card_no" type="string">Card order number</ResponseField>
 <ResponseField name="cardholder_no" type="string">Cardholder order number</ResponseField>
 <ResponseField name="type" type="string">Consumption type, see [Constants - Consumption Type](/en/API/constants#consume-type)</ResponseField>
-<ResponseField name="amount" type="number">Authorization amount (BigDecimal)</ResponseField>
+<ResponseField name="amount" type="number">Authorization amount (JSON number; see [Amount Format](/en/API/api-list/common/response-params#amount-format))</ResponseField>
 <ResponseField name="local_amount" type="number">Original amount</ResponseField>
 <ResponseField name="local_currency" type="string">Original currency</ResponseField>
 <ResponseField name="merchant_info" type="object">Merchant information</ResponseField>
@@ -46,8 +46,16 @@ In authorization mode, the platform sends a POST request to the configured merch
 
 <ResponseField name="merchant_name" type="string">Merchant name</ResponseField>
 <ResponseField name="merchant_mcc" type="string">Merchant MCC</ResponseField>
+<ResponseField name="merchant_mcc_category" type="string">MCC category</ResponseField>
 <ResponseField name="city" type="string">Merchant city</ResponseField>
 <ResponseField name="country" type="string">Merchant country</ResponseField>
+<ResponseField name="state" type="string">Merchant state / province</ResponseField>
+<ResponseField name="zipcode" type="string">Merchant postal code</ResponseField>
+<ResponseField name="mid" type="string">Merchant MID (acquirer merchant ID)</ResponseField>
+
+<Note>
+The `merchant_info` fields are provided by the card scheme / issuing channel and vary by channel. Fields the channel does not provide are omitted, so treat all of them as optional.
+</Note>
 
 <RequestExample>
 
@@ -66,8 +74,12 @@ In authorization mode, the platform sends a POST request to the configured merch
     "merchant_info": {
       "merchant_name": "Example Store",
       "merchant_mcc": "5411",
+      "merchant_mcc_category": "Grocery Stores",
       "city": "New York",
-      "country": "US"
+      "country": "US",
+      "state": "NY",
+      "zipcode": "10001",
+      "mid": "MID000123456"
     },
     "status": "Pending",
     "time": 1788592277000
@@ -80,18 +92,41 @@ In authorization mode, the platform sends a POST request to the configured merch
 ## Merchant Response
 
 <ResponseField name="code" type="number" required>
-  Response code. `0` indicates success.
+  Response code. See [Constants - Authorization Response Code](/en/API/constants#auth-callback-code). `0` approves; `101` means insufficient balance.
 </ResponseField>
 
 <ResponseField name="message" type="string">
-  Failure reason, required when failing.
+  Failure reason, required when failing. Not signed.
+</ResponseField>
+
+<ResponseField name="api_key" type="string">
+  Required with callback signature V2. Api-Key of the signing credential; must be an enabled signature credential of your account.
+</ResponseField>
+
+<ResponseField name="timestamp" type="number">
+  Required with callback signature V2. Unix timestamp in milliseconds at reply time, within ±5 minutes of platform time.
+</ResponseField>
+
+<ResponseField name="signature" type="string">
+  Required with callback signature V2. Signature of the reply with the private key of the `api_key` credential (standard Base64). See [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification#signing-auth-replies).
 </ResponseField>
 
 <ResponseExample>
 
-```json Response
+```json Approved (V2)
 {
-  "code": 0
+  "code": 0,
+  "message": "",
+  "api_key": "AP0123456789abcdef0123456789abcdef123456",
+  "timestamp": 1765612800123,
+  "signature": "cpMXZ5wP0WOkbzozWcZQHXoOC1LYBGou8G76eyHPvdD4wpZq8gnEbUvmf1Clf4hziWnHB8PtjFrF+bj1agWOBw=="
+}
+```
+
+```json Insufficient balance (V1)
+{
+  "code": 101,
+  "message": "insufficient balance"
 }
 ```
 
@@ -106,9 +141,10 @@ In authorization mode, the platform sends a POST request to the configured merch
 | Any other `code` | Authorization declined |
 | No response within 800 ms | Authorization declined |
 | Notification URL not configured | Authorization declined immediately |
+| Callback signature V2: reply missing `api_key` / `signature`, invalid signature, or `timestamp` outside ±5 minutes | Authorization declined (`code = 101` is also treated as a decline, not insufficient balance) |
 
 - The 800 ms timeout starts when KeySecure sends the request and **includes network round-trip and merchant processing time**. KeySecure’s authorization servers are in Singapore. Deploy your authorization service in Singapore or a region with low network latency to Singapore.
-- Any HTTP response (including a decline) is treated as delivered; the platform does not resend the authorization notification. The decline fallback only applies on timeout or when no notification URL is configured.
+- Return HTTP 200 with a nonempty JSON body. For V2, a non-200 response or an empty body counts as no valid reply and the platform declines the authorization. A business decline returned with HTTP 200 counts as delivered. `Auth` supports neither automatic retries nor manual resends.
 - The response body must be JSON and `code` is required. `message` is recorded only as the decline reason and does not affect the decision based on `code`.
 
 ## Fund Handling (Authorization Mode)

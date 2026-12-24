@@ -1,0 +1,111 @@
+---
+title: 查询备付金支持充值币种
+api: POST /open-api/v1/reserve/fund/deposit/coins
+authMethod: none
+---
+
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
+查询备付金支持充值的币种与主链。过滤条件均可选，精确匹配且忽略大小写。
+
+## 请求头
+
+<RequestHeaders />
+
+<ParamField header="Content-Type" type="string" default="application/json">
+  固定为 `application/json`
+</ParamField>
+
+## 请求体
+
+<ParamField body="symbol" type="string">
+  币种，如 `USDT`、`USDC`。不传则不过滤
+</ParamField>
+
+<ParamField body="network" type="string">
+  主链，如 `TRC20`、`ERC20`。不传则不过滤
+</ParamField>
+
+<ParamField body="contract_address" type="string">
+  代币合约地址。不传则不过滤
+</ParamField>
+
+<ParamField body="page" type="number" default="0">
+  查询页码，从 0 开始，默认 `0`，最大 999
+</ParamField>
+
+<ParamField body="size" type="number" default="10">
+  每页数量，默认 `10`，范围 1 至 100
+</ParamField>
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="list" type="object[]">
+      支持充值的币种
+      <Expandable title="list">
+        <ResponseField name="symbol" type="string">币种，如 `USDT`、`USDC`</ResponseField>
+        <ResponseField name="network" type="string">主链，如 `TRC20`、`ERC20`。作为充值报价接口的 `network`</ResponseField>
+        <ResponseField name="contract_address" type="string">代币合约地址。无合约时为空字符串</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/deposit/coins \
+  --header 'Content-Type: application/json' \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
+  --data '{
+    "symbol": "USDT",
+    "page": 0,
+    "size": 10
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "list": [{
+      "symbol": "USDT",
+      "network": "TRC20",
+      "contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    }]
+  }
+}
+```
+
+</ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 5004 | 备付金账户未开通 |
+| 5005 | 备付金账户状态异常，请联系客服 |
+| 1004 | 参数不合法，如 `page`、`size` 超出范围 |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

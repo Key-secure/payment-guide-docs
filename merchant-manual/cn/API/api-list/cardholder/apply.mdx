@@ -1,13 +1,17 @@
 ---
-title: 持卡人认证申请
+title: 持卡人认证申请（ShareToken 模式）
 api: POST /open-api/v1/cardholder/apply
 authMethod: none
 ---
+
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
 
 新建或更新持卡人 KYC 认证申请。
 
 <Warning>
 KYC 认证存在受限地区。提交申请前，请查看[受限场景/区域](/cn/FAQ/restricted-scenarios-and-regions)中的 KYC 限制区域清单。
+
+开通 Channel 02 后，若国籍或居住地不受支持，或该国籍要求护照及额外地址证明，接口返回 `2018`。请先核对地区限制。符合条件的持卡人可改用[资料模式](/cn/API/api-list/cardholder/profile-apply)提交，资料模式仍会校验国籍和居住地。
 </Warning>
 
 <Note>
@@ -16,21 +20,11 @@ KYC 审核需要一定时间：正式环境预计约 1 个工作日，沙盒环�
 提交成功只表示申请已受理。`data.status` 是本次认证记录的状态快照，当前为 `In_progress`。后续是否通过请查询持卡人接口，不要按审核时长判断为已通过。见 [常量表 - 持卡人状态](/cn/API/constants#cardholder-status)。
 </Note>
 
-KeySecure 沙盒和正式环境共用同一个 Sumsub 接收方 `clientId`：`chainup.com_135887`。Sumsub `shareToken` 的有效期由 `ttlInSecs` 控制，默认 1,200 秒（20 分钟），使用后失效。KYC 被拒后重新提交时，请为 ChainUp 生成新的 `shareToken`，不要复用上次提交的令牌。详见 [Sumsub Share Token 文档](https://docs.sumsub.com/reference/generate-share-token)。
+KeySecure 沙盒和正式环境共用同一个 Sumsub 接收方 `clientId`：`chainup.com_135887`（在 Sumsub 中接收方名称显示为 ChainUp）。Sumsub `shareToken` 的有效期由 `ttlInSecs` 控制，默认 1,200 秒（20 分钟），使用后失效。KYC 被拒后重新提交时，请为 ChainUp 生成新的 `shareToken`，不要复用上次提交的令牌。详见 [Sumsub Share Token 文档](https://docs.sumsub.com/reference/generate-share-token)。
 
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required>
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   固定为 `application/json`
@@ -74,7 +68,7 @@ Sumsub 会生成对应的英文字段，只要生成的 Sumsub 英文字段符�
   - `^[A-Za-z0-9.\_%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$`
 - **邮箱一致性**：有注册用户时，须与注册邮箱忽略大小写一致；持卡人新建无用户则跳过。
 - **手机号**：空或不是合法国际号码 → 失败。
-- **证件类型**：只允许 `ID_CARD` / `PASSPORT`。无正则（忽略大小写字符串比较）。
+- **证件类型**：只允许 `ID_CARD` / `PASSPORT`，见 [常量表 - 证件类型](/cn/API/constants#id-doc-type)。无正则（忽略大小写字符串比较）。
 - **性别**：男、女
 - **证件照片**：需要清晰可见，目前支持身份证和护照，根据kyc限制区域进行传输；
 - **地址证明**：部分国家需要提供；
@@ -84,6 +78,8 @@ Sumsub 会生成对应的英文字段，只要生成的 Sumsub 英文字段符�
 `cardholder_unique_no` 为首次申请的防重键：同一唯一单号首次重复提交返回 **2001**（持卡人已存在），不会返回首次提交的结果。
 
 若请求超时或网络异常导致结果未知，请先调用 [获取持卡人列表](/cn/API/api-list/cardholder/list) 并按 `cardholder_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
+
+通用规则（含并发提交、结果未知时的处理步骤）见 [幂等与重试](/cn/API/api-list/common/idempotency)。
 
 ## 返回参数
 
@@ -112,8 +108,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/cardholder/apply \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_unique_no": "MERCHANT_USER_001",
     "sumsub_share_token": "your_sumsub_share_token"
@@ -137,3 +134,19 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 2001 | 首次申请时 `cardholder_unique_no` 已存在，或邮箱已被其他持卡人使用 |
+| 2006 | 读取 Sumsub KYC 资料失败：`shareToken` 已过期、已使用或无效，请重新生成 |
+| 2012 | KYC 资料校验未通过，`msg` 中带具体原因 |
+| 2018 | 当前国家或地区不支持 ShareToken 认证。核对地区限制后按资料模式要求提交 |
+| 2002 | 重新提交时 `cardholder_no` 不存在 |
+| 2011 | 重新提交时 `cardholder_no` 与 `cardholder_unique_no` 不属于同一持卡人 |
+| 2003 | 持卡人已认证成功，无需重新提交 |
+| 2004 | 持卡人有进行中的认证，请等待结果 |
+| 1009 | 同一唯一单号或同一邮箱的申请正在处理 |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

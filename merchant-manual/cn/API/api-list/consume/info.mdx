@@ -4,25 +4,13 @@ api: GET /open-api/v1/card/consume/{consume_no}/info
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
 获取单笔消费详情。
 
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  固定为 `application/json`
-</ParamField>
+<RequestHeaders />
 
 ## 路径参数
 
@@ -52,14 +40,17 @@ authMethod: none
     <ResponseField name="amount" type="string">金额</ResponseField>
     <ResponseField name="local_amount" type="string">原始金额</ResponseField>
     <ResponseField name="local_currency" type="string">原始币种</ResponseField>
-    <ResponseField name="fee" type="string">费用（fee_list 之和）</ResponseField>
-    <ResponseField name="fee_list" type="object[]">
-      费用详情列表
+    <ResponseField name="fee" type="string">费用合计（`fee_detail` 各 `amount` 之和）</ResponseField>
+    <ResponseField name="fee_detail" type="object[]">
+      费用详情列表，字段名与 [消费订单通知](/cn/API/api-list/webhook/consumption) 一致
 
-      <Expandable title="fee_list">
+      <Expandable title="fee_detail">
         <ResponseField name="fee_type" type="string">费用类型，见 [常量表 - 手续费类型](/cn/API/constants#fee-type)</ResponseField>
         <ResponseField name="amount" type="string">费用金额</ResponseField>
       </Expandable>
+    </ResponseField>
+    <ResponseField name="fee_list" type="object[]">
+      **已废弃**：内容与 `fee_detail` 完全相同，仅为兼容旧版本保留，后续版本下线，请改用 `fee_detail`。
     </ResponseField>
     <ResponseField name="merchant_info" type="object">
       商户信息
@@ -83,8 +74,9 @@ curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/consume/CONSUME2026090500001/info \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token'
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature'
 ```
 
 </RequestExample>
@@ -105,6 +97,9 @@ curl --request GET \
     "local_amount": "100",
     "local_currency": "USD",
     "fee": "1",
+    "fee_detail": [
+      { "fee_type": "Consume_fee", "amount": "1" }
+    ],
     "fee_list": [
       { "fee_type": "Consume_fee", "amount": "1" }
     ],
@@ -121,3 +116,11 @@ curl --request GET \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 4009 | 消费记录不存在：`consume_no` 错误或不属于当前商户 |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

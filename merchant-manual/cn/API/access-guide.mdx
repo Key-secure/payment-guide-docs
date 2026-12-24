@@ -3,7 +3,7 @@ title: 接入说明
 ---
 
 <Note>
-本目录下的文档仅适用于选择 API 对接的商户。选择 APP 定制（白标）的商户，请参阅[快速指引](/cn/quick-start/fitst-phase)中的 APP 定制流程。
+本目录下的文档仅适用于选择 API 对接的商户。选择 APP 定制（白标）的商户，请参阅[快速指引](/cn/quick-start/first-phase)中的 APP 定制流程。
 </Note>
 
 ## 对接模式说明
@@ -43,14 +43,15 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 | --- | --- | --- |
 | **选择对接模式** | 确认采用授信模式还是授权模式 | 商户 |
 | **申请商户账号** | 联系商务获取对应环境的商户账号。 | 商务团队 |
-| **配置 API 凭证** | 商户登录对应环境的商户后台，在「API配置管理」中创建凭证，获取 `Api-Key` 和 `SecretKey`。 | 商户 |
+| **配置 API 凭证** | 商户在服务端生成 Ed25519 密钥对，登录对应环境的商户后台，在「API配置管理」中创建签名凭证并上传公钥，获取 `Api-Key` 和 `API Secret`（即 `SecretKey`）。见 [请求签名](/cn/API/signature/request-signing) | 商户 |
 | **API 请求 IP 白名单（商户 → KeySecure）** | 在对应环境的商户后台添加实际调用 API 的商户服务器公网出口 IPv4 地址。KeySecure 根据该白名单校验 API 请求的来源 IP。 | 商户 |
 | **通知地址配置** | 配置接收交易通知的 URL（用于卡变动、消费订单、授权通知等） | 商户后台 |
-| **准备 Sumsub 账号与审核级别** | 商户自行开通 Sumsub 账号并与 Sumsub 签约，在后台[配置审核级别](https://docs.sumsub.com/docs/configure-verification-levels)。建议尽早启动，以免影响联调。 | 商户 |
-| **配置 KYC 数据共享** | 商户作为数据提供方，在 Sumsub 中[将 ChainUp 添加为接收方](https://docs.sumsub.com/docs/manage-sharing-partners)，接收方 `clientId` 为 `chainup.com_135887`。 | 商户 |
-| **集成并联调 Sumsub KYC** | 前端集成 Sumsub KYC；用户完成验证后，商户后端[生成发给 ChainUp 的 shareToken](https://docs.sumsub.com/reference/generate-share-token)，通过 `sumsub_share_token` 提交[持卡人认证申请](/cn/API/api-list/cardholder/apply)。沙盒也必须走实际的 Sumsub 流程，不支持模拟 KYC 审核。 | 商户前端／后端 |
+| **选择 KYC 认证方式** | ShareToken 模式（需要 Sumsub）或资料模式（商户自行采集资料），对比见 [业务流程 - 用户注册与 KYC 认证](/cn/API/business-flow#kyc)。以下三项 Sumsub 准备仅 ShareToken 模式需要 | 商户 |
+| **准备 Sumsub 账号与审核级别**（仅 ShareToken 模式） | 商户自行开通 Sumsub 账号并与 Sumsub 签约，在后台[配置审核级别](https://docs.sumsub.com/docs/configure-verification-levels)。建议尽早启动，以免影响联调。 | 商户 |
+| **配置 KYC 数据共享**（仅 ShareToken 模式） | 商户作为数据提供方，在 Sumsub 中[将 ChainUp 添加为接收方](https://docs.sumsub.com/docs/manage-sharing-partners)，接收方 `clientId` 为 `chainup.com_135887`。在 Sumsub 中，KeySecure 的 KYC 数据接收方名称显示为 ChainUp，按此 `clientId` 添加即可。 | 商户 |
+| **集成并联调 Sumsub KYC**（仅 ShareToken 模式） | 前端集成 Sumsub KYC；用户完成验证后，商户后端[生成发给 ChainUp 的 shareToken](https://docs.sumsub.com/reference/generate-share-token)，通过 `sumsub_share_token` 提交[持卡人认证申请](/cn/API/api-list/cardholder/apply)。沙盒也必须走实际的 Sumsub 流程，不支持模拟 KYC 审核。 | 商户前端／后端 |
 | **确认卡片信息获取方式** | 根据是否持有 PCI 证书选择接入方式：未持有 PCI 证书时接入 [Iframe SDK](/cn/API/sdk-download)；持有 PCI 证书并已开通相关权限时，可调用[卡隐私信息查询接口](/cn/API/api-list/card/private-info) | 商户 |
-| **密钥管理** | 安全保管 `SecretKey`，用于加解密敏感信息（CVV/PIN）和验签 | 商户后端 |
+| **密钥管理** | 安全保管商户私钥（请求签名、授权应答签名）和 `SecretKey`（敏感信息 CVV/PIN 加解密、回调 V1 验签）；配置平台公钥（回调 V2 验签） | 商户后端 |
 | **测试对接** | 在沙盒环境完成全流程测试（用户认证→开卡→消费等） | 商户 |
 
 ### 完成 API 基础配置
@@ -74,11 +75,10 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 
 
 <Note>
-- `SecretKey` 仅在创建凭证时显示一次，请立即复制并妥善保管。
-- 商户后台支持管理多套 API 凭证，但同一时间只允许启用一套。启用新凭证后，旧凭证立即失效，无过渡期。
-- 切换后，平台使用新启用凭证的 `SecretKey` 对补发或重试的通知签名，即使该通知最初是在切换前发送的。商户应使用新密钥验签。
-- 敏感数据加密和通知签名以生成时启用的 `SecretKey` 为准。即使请求在切换前发出，切换后生成的卡隐私信息也须用新密钥解密。
-- 如因切换导致请求失败，请使用新凭证重试。提交 CVV 或 PIN 时，请先用新密钥重新加密。若通知验签失败，请勿处理该通知；对于支持重试的通知，请等待重试或手动重发后再验签。
+- 推荐创建 **签名凭证（Ed25519）**：请求用商户私钥签名，无需 `Access-Token`。Access-Token 凭证仅在过渡期使用，见 [签名升级指引](/cn/API/signature/upgrade-guide)。
+- `SecretKey`（后台显示为 API Secret）仅在创建凭证时显示一次，请立即复制并妥善保管。它不参与请求签名，只用于敏感信息加解密和回调 V1 验签，每个凭证各不相同。
+- 每个商户最多可同时启用 3 个凭证，新旧凭证可以并存，便于平滑迁移和更换密钥。停用凭证立即生效。
+- 回调签名 V2 使用平台签名密钥，与凭证无关；回调签名 V1 使用最早创建的已启用凭证的 `SecretKey` 签名（包括补发和重试的通知），停用该凭证后会改用另一个凭证的 `SecretKey`。
 - `Api-Key` 没有过期时间。
 </Note>
 
@@ -96,7 +96,7 @@ KeySecure 不记录持卡人的可消费额度。持卡人发起消费时，KeyS
 1. **完成沙盒联调**：验证关键 API 调用和通知处理流程。
 2. **开通正式商户账号**：联系 KeySecure 商务确认上线安排，并获取正式环境商户账号。
 3. **配置生产环境**：登录正式商户后台创建 API 凭证，配置 API 请求 IP 白名单和通知地址。如商户侧限制入站流量，放行生产环境的回调来源 IP。沙盒和生产凭证分开配置，不要混用。
-4. **切换并验证**：将应用切换到生产 API 域名，使用正式凭证重新获取 `Access-Token`，验证请求鉴权和通知接收。
+4. **切换并验证**：将应用切换到生产 API 域名，使用正式环境的签名凭证（私钥与 `Api-Key`）调用接口，验证请求鉴权和通知验签。
 
 ### 回调来源 IP
 

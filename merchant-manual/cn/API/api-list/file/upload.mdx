@@ -1,0 +1,93 @@
+---
+title: 上传文件
+api: POST /open-api/v1/files/upload
+authMethod: none
+---
+
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
+上传一个持卡人资料附件，返回 `file_no`。一次请求只传一个文件。[持卡人认证申请（资料模式）](/cn/API/api-list/cardholder/profile-apply) 的 `files[].file_no` 填这里返回的文件号。
+
+本接口使用 `multipart/form-data`，不走 JSON。
+
+## 请求头
+
+<RequestHeaders />
+
+<ParamField header="Content-Type" type="string" default="multipart/form-data">
+  `multipart/form-data`
+</ParamField>
+
+## 表单字段
+
+<ParamField body="file" type="file" required>
+  文件内容。不能为空。单文件不超过 2,097,151 字节（小于 2 MB）。扩展名支持 `jpg`、`jpeg`、`png`、`bmp`、`pdf`，并以文件头为准
+</ParamField>
+
+<ParamField body="biz_type" type="string" default="KYC">
+  文件用途，见 [常量表 - 文件用途](/cn/API/constants#file-biz-type)。不传时按 `KYC` 处理
+</ParamField>
+
+`pdf` 只能作为地址证明，不能用于证件、自拍或手持照。
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="file_no" type="string">平台文件号，填入资料模式认证申请的 `files[].file_no`</ResponseField>
+    <ResponseField name="create_time" type="number">上传时间，毫秒时间戳</ResponseField>
+    <ResponseField name="status" type="string">文件状态。成功时为 `Success`</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request POST \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/files/upload \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
+  --form 'biz_type=KYC' \
+  --form 'file=@/path/to/id-front.jpg'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "file_no": "CF2612110000001",
+    "create_time": 1765420800000,
+    "status": "Success"
+  }
+}
+```
+
+</ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 1004 | `biz_type` 取值不在支持范围内 |
+| 6001 | 文件为空 |
+| 6002 | 文件超过大小限制 |
+| 6003 | 文件类型不支持 |
+| 6004 | 文件头与扩展名不符 |
+| 6007 | PDF 用在了证件、自拍或手持照上（[资料模式认证申请](/cn/API/api-list/cardholder/profile-apply)时返回） |

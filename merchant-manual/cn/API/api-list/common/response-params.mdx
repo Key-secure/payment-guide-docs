@@ -52,7 +52,7 @@ title: 返回参数
 curl --request GET \
      --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/token \
      --header 'Api-Key: your_api_key' \
-     --header "Timestamp: $(date +%s)000" \
+     --header 'Timestamp: 1716307200000' \
      --header 'Content-Type: application/json' \
      --header 'Language: zh_CN'
 ```
@@ -165,7 +165,23 @@ curl --request GET \
 转换示例（JavaScript）：
 
 ```javascript
-const timestamp = 1716307200000; // 毫秒
+const timestamp = 1716307200000;
 const date = new Date(timestamp);
 console.log(date.toISOString()); // 2024-05-21T16:00:00.000Z
 ```
+
+输出：`2024-05-21T16:00:00.000Z`。
+
+### 金额格式 {#amount-format}
+
+| 场景 | 类型 | 说明 |
+| --- | --- | --- |
+| 接口响应中的金额 | 字符串 | 如 `"100.5"`。去掉末尾的 0，不使用科学计数法 |
+| 消费订单通知、Auth 订单通知中的金额（`amount`、`local_amount`、`fee`、`fee_detail[].amount`） | JSON 数字 | 如 `100.5` |
+| 备付金相关通知中的金额 | 字符串 | 同接口响应 |
+| 请求中的金额（如划转 `balance`） | 字符串 | 须为十进制数字、大于 0，小数位不超过接口说明（划转最多 2 位） |
+
+- **USD 金额**：保留 2 位小数，超出部分 **向下取整**（直接截断，不四舍五入），再去掉末尾的 0。例如 `12.349` 返回 `"12.34"`，`10.50` 返回 `"10.5"`。
+- **费率**：以小数表示，例如 `consume_rate` 为 `0.01` 表示 1%。
+- **币种**：未单独说明时，金额的计价币种见同一对象中的币种字段（如 `symbol`、`local_currency`）；卡片费用、限额和备付金以 USD 计价。
+- **解析建议**：请用十进制类型解析金额（Java `BigDecimal`、Python `Decimal`、Go `shopspring/decimal` 等），不要用浮点数参与计算和对账。通知中的数字金额同样建议按十进制解析，例如 Jackson 开启 `USE_BIG_DECIMAL_FOR_FLOATS`、Python 使用 `json.loads(body, parse_float=Decimal)`。

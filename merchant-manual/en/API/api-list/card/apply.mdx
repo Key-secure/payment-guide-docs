@@ -4,7 +4,9 @@ api: POST /open-api/v1/card/apply
 authMethod: none
 ---
 
-Submits a card application. Pass `package_no` in credit extension mode, or `card_bin_no` in authorization mode (provide one of the two).
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
+Submits a card application. Pass the field that matches your integration mode: `package_no` in credit extension mode, or `card_bin_no` in authorization mode.
 
 <Warning>
 Card billing addresses are unavailable in certain restricted regions. Before submitting an application, review the billing restricted-region list in [Restricted Scenarios/Regions](/en/FAQ/restricted-scenarios-and-regions).
@@ -17,25 +19,15 @@ On success, `data.status` is the actual status of this card record. It is usuall
 
 Cardholding limits:
 
-- **Channel01**: Up to 5 virtual and physical cards combined.
-- **Channel02**: Up to 2 virtual cards and 3 physical cards.
+- **Channel 01**: Up to 5 virtual and physical cards combined.
+- **Channel 02**: Up to 2 virtual cards and 3 physical cards.
 
 Canceled cards do not count toward these limits.
 </Note>
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   Fixed to `application/json`
@@ -79,20 +71,20 @@ Canceled cards do not count toward these limits.
     <ParamField body="phone" type="string">
       Phone number (without country code; validated together with `phone_code`; required for physical cards).
     </ParamField>
-    <ParamField body="postal_code" type="string" required>
-      Postal code (must match `country` / `state` / `city`).
+    <ParamField body="postal_code" type="string">
+      Postal code (must match `country` / `state` / `city`). Required when `address_info` is provided.
     </ParamField>
-    <ParamField body="country" type="string" required>
-      Country ISO 3166-1 alpha-2 code (e.g. `CN`, `US`).
+    <ParamField body="country" type="string">
+      Country ISO 3166-1 alpha-2 code (e.g. `CN`, `US`). Required when `address_info` is provided.
     </ParamField>
-    <ParamField body="state" type="string" required>
-      State/Province (in English).
+    <ParamField body="state" type="string">
+      State/Province (in English). Required when `address_info` is provided.
     </ParamField>
-    <ParamField body="city" type="string" required>
-      City (in English).
+    <ParamField body="city" type="string">
+      City (in English). Required when `address_info` is provided.
     </ParamField>
-    <ParamField body="address_line1" type="string" required>
-      Address line 1 (letters, numbers, spaces, or common address symbols).
+    <ParamField body="address_line1" type="string">
+      Address line 1 (letters, numbers, spaces, or common address symbols). Required when `address_info` is provided.
     </ParamField>
     <ParamField body="address_line2" type="string">
       Address line 2 (same as above; optional).
@@ -102,7 +94,8 @@ Canceled cards do not count toward these limits.
 
 <Note>
 **Important Notes:**
-- At least one of `card_bin_no` or `package_no` must be provided; if both are empty, error code **1004** is returned.
+- Pass `package_no` (credit extension mode) or `card_bin_no` (authorization mode). If neither is provided, 1004 is returned.
+- If both are provided, `card_bin_no` takes precedence: the card is applied by card BIN and `package_no` is ignored. If the field does not match your integration mode, 1012 is returned.
 - For **physical cards** (`card_type = Physical`), the entire `address_info` object cannot be empty, and `first_name`, `last_name`, `phone_code`, `phone`, and all address fields are required.
 - For **virtual cards**, `address_info` may be omitted based on business needs; if provided, it must include `postal_code`, `country`, `state`, `city`, and `address_line1`, and these fields will be validated.
 - `phone_code` must contain digits only and must not include a `+` sign.
@@ -114,6 +107,8 @@ Canceled cards do not count toward these limits.
 `card_unique_no` is the deduplication key for card applications. Submitting the same unique number again returns **4003** (merchant card unique number already exists) and does not return the result of the first submission.
 
 Card applications incur fees. If a request times out or the result is unknown due to a network error, call [Get Card List](/en/API/api-list/card/list) and filter by `card_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+
+For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 
 ## Response Parameters
 
@@ -142,8 +137,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/apply \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "package_no": "PKG202603150001",
@@ -169,3 +165,21 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1004 | Both `card_bin_no` and `package_no` are empty |
+| 1012 | Integration mode not supported: `card_bin_no` was passed in credit extension mode, or only `package_no` was passed in authorization mode |
+| 2002 | Cardholder not found |
+| 2005 | The cardholder's KYC has not been approved |
+| 4001 | The card BIN is unavailable or does not support the requested card type |
+| 4003 | `card_unique_no` already exists; query the application result by the unique number |
+| 4006 | The card limit has been reached |
+| 4010 | `address_info` is missing for a physical card |
+| 4011 | The card does not support the cardholder's country |
+| 2007 / 2008 / 2009 / 2010 | Invalid address field: must be in English, the country is not supported, or the postal code does not match the state / city; `msg` contains the field name |
+| 1009 | A card application with the same unique number is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

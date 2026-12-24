@@ -18,7 +18,7 @@ playground: none
 ## 推送参数
 
 <ParamField body="id" type="string" required>
-  推送 ID，每条通知的唯一编号；同一条通知重试或手动重发时不变，同一业务的新事件会重新生成。幂等处理见 [通知说明](/cn/API/api-list/webhook/notification-guide)。
+  授权流水号。V2 应答签名使用此顶层 `id` 的原值，不能用 `data.consume_no` 替代。
 </ParamField>
 
 <ParamField body="action" type="string" required>
@@ -35,7 +35,7 @@ playground: none
 <ResponseField name="card_no" type="string">卡单号</ResponseField>
 <ResponseField name="cardholder_no" type="string">持卡人单号</ResponseField>
 <ResponseField name="type" type="string">消费类型，见 [常量表 - 消费类型](/cn/API/constants#consume-type)</ResponseField>
-<ResponseField name="amount" type="number">授权金额（BigDecimal）</ResponseField>
+<ResponseField name="amount" type="number">授权金额（JSON 数字，见 [金额格式](/cn/API/api-list/common/response-params#amount-format)）</ResponseField>
 <ResponseField name="local_amount" type="number">原始金额</ResponseField>
 <ResponseField name="local_currency" type="string">原始币种</ResponseField>
 <ResponseField name="merchant_info" type="object">商户信息</ResponseField>
@@ -46,8 +46,16 @@ playground: none
 
 <ResponseField name="merchant_name" type="string">商户名称</ResponseField>
 <ResponseField name="merchant_mcc" type="string">商户 MCC</ResponseField>
+<ResponseField name="merchant_mcc_category" type="string">MCC 分类</ResponseField>
 <ResponseField name="city" type="string">商户城市</ResponseField>
 <ResponseField name="country" type="string">商户国家</ResponseField>
+<ResponseField name="state" type="string">商户所在州 / 省</ResponseField>
+<ResponseField name="zipcode" type="string">商户邮编</ResponseField>
+<ResponseField name="mid" type="string">商户 MID（收单商户号）</ResponseField>
+
+<Note>
+`merchant_info` 各字段由卡组织 / 发卡渠道提供，不同渠道提供的字段不同；渠道未提供的字段不会推送，请按可选字段处理。
+</Note>
 
 <RequestExample>
 
@@ -66,8 +74,12 @@ playground: none
     "merchant_info": {
       "merchant_name": "Example Store",
       "merchant_mcc": "5411",
+      "merchant_mcc_category": "Grocery Stores",
       "city": "New York",
-      "country": "US"
+      "country": "US",
+      "state": "NY",
+      "zipcode": "10001",
+      "mid": "MID000123456"
     },
     "status": "Pending",
     "time": 1788592277000
@@ -80,18 +92,41 @@ playground: none
 ## 商户应答
 
 <ResponseField name="code" type="number" required>
-  code 码，`0` 表示成功。
+  应答码，见 [常量表 - 授权应答码](/cn/API/constants#auth-callback-code)。`0` 授权通过，`101` 余额不足。
 </ResponseField>
 
 <ResponseField name="message" type="string">
-  失败原因，失败时必填。
+  失败原因，失败时必填。不参与签名。
+</ResponseField>
+
+<ResponseField name="api_key" type="string">
+  回调签名 V2 必填。签名所用凭证的 Api-Key，须为本商户已启用的签名凭证。
+</ResponseField>
+
+<ResponseField name="timestamp" type="number">
+  回调签名 V2 必填。应答时的 Unix 毫秒时间戳，与平台时间相差不超过 ±5 分钟。
+</ResponseField>
+
+<ResponseField name="signature" type="string">
+  回调签名 V2 必填。用 `api_key` 对应凭证的私钥对应答签名（标准 Base64），规则见 [回调验签与授权应答签名](/cn/API/signature/callback-verification)。
 </ResponseField>
 
 <ResponseExample>
 
-```json Response
+```json 授权通过（V2）
 {
-  "code": 0
+  "code": 0,
+  "message": "",
+  "api_key": "AP0123456789abcdef0123456789abcdef123456",
+  "timestamp": 1765612800123,
+  "signature": "cpMXZ5wP0WOkbzozWcZQHXoOC1LYBGou8G76eyHPvdD4wpZq8gnEbUvmf1Clf4hziWnHB8PtjFrF+bj1agWOBw=="
+}
+```
+
+```json 余额不足（V1）
+{
+  "code": 101,
+  "message": "insufficient balance"
 }
 ```
 
@@ -106,9 +141,10 @@ playground: none
 | 其他任意 `code` | 拒绝授权 |
 | 800 毫秒内未收到应答 | 拒绝授权 |
 | 未配置通知地址 | 直接拒绝授权 |
+| 回调签名 V2：应答缺少 `api_key` / `signature`、签名错误或 `timestamp` 超出 ±5 分钟 | 拒绝授权（`code = 101` 也按拒绝处理，不视为余额不足） |
 
 - 800 毫秒从平台发出请求时开始计算，**包含网络往返和商户处理时间**。KeySecure 的授权服务器部署在新加坡，建议将授权应答服务部署在新加坡或与新加坡网络延迟较低的区域。
-- 商户返回任意 HTTP 应答（包括拒绝）即视为通知已送达，平台不会重推该授权通知；仅在超时或未配置通知地址时由平台兜底拒绝。
+- 请返回 HTTP 200 和非空 JSON 应答。V2 收到非 200 响应或空应答时，按未收到有效应答处理并拒绝授权。返回 HTTP 200 的业务拒绝应答也算已送达。`Auth` 不自动重试，也不支持后台手动重发。
 - 应答体必须为 JSON 且 `code` 必填；`message` 仅用于记录拒绝原因，不改变基于 `code` 的判定结果。
 
 ## 资金处理（授权模式）

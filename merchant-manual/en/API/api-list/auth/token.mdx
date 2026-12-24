@@ -6,6 +6,10 @@ authMethod: none
 
 Obtains a merchant API access token used for authentication on subsequent API calls. This endpoint only requires `Api-Key` and `Timestamp` — no `Access-Token` is needed.
 
+<Warning>
+This endpoint applies only to **Access-Token credentials (transition period)**. Merchants using signature credentials (Ed25519) do not call it; every request is signed directly. See [Request Signing](/en/API/signature/request-signing). This endpoint and Access-Token authentication will be retired on March 31, 2027. See the [Signature Upgrade Guide](/en/API/signature/upgrade-guide) to migrate early.
+</Warning>
+
 ## Token Validity and Single-Active Rule
 
 - Only one `Access-Token` is valid per `Api-Key` at any time.
@@ -16,15 +20,11 @@ Obtains a merchant API access token used for authentication on subsequent API ca
 ## Request Headers
 
 <ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
+  apiKey (merchant credential, bound to the IP whitelist)
 </ParamField>
 
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  Fixed to `application/json`
+<ParamField header="Timestamp" type="string" required>
+  Unix timestamp in milliseconds
 </ParamField>
 
 ## Response Parameters
@@ -76,3 +76,18 @@ curl --request GET \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1008 | `Api-Key` does not exist |
+| 1010 | The credential is not enabled |
+| 1011 | The credential has expired |
+| 1021 | Merchant does not exist |
+| 1022 | Merchant status is abnormal; contact your account manager |
+| 1012 | No API integration mode is configured for your merchant account; contact your account manager |
+| 1027 | A signature credential was used: signature credentials do not call this endpoint; sign your requests directly |
+| 1030 | Access-Token has been disabled by the platform; create a signature credential, see the [Signature Upgrade Guide](/en/API/signature/upgrade-guide) |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

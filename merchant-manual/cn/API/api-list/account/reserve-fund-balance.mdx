@@ -1,0 +1,67 @@
+---
+title: 查询备付金当前余额
+api: GET /open-api/v1/reserve/fund/balance
+authMethod: none
+---
+
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
+查询商户备付金账户当前余额。备付金账户未开通时返回 **5004**。
+
+## 请求头
+
+<RequestHeaders />
+
+## 返回参数
+
+<ResponseField name="code" type="number">
+  响应状态码，`0` 表示成功
+</ResponseField>
+
+<ResponseField name="msg" type="string">
+  响应消息
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  返回数据
+
+  <Expandable title="data">
+    <ResponseField name="symbol" type="string">币种，目前固定 `USD`</ResponseField>
+    <ResponseField name="amount" type="string">当前余额。最多 2 位小数、向下取整、去掉末尾 0</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+
+```bash Request
+curl --request GET \
+  --url https://sandbox-openplatform.keysecure.io/open-api/v1/reserve/fund/balance \
+  --header 'Api-Key: your_api_key' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json Response
+{
+  "code": 0,
+  "msg": "Success",
+  "data": {
+    "symbol": "USD",
+    "amount": "1250"
+  }
+}
+```
+
+</ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 5004 | 备付金账户未开通，请联系商务开通 |
+| 5005 | 备付金账户状态异常，请联系客服 |

@@ -4,28 +4,21 @@ api: POST /open-api/v1/card/active
 authMethod: none
 ---
 
-Activates a physical card. The card status must be `ToActivate`; after successful activation, it becomes `Activated`. The `cvv` must be encrypted with **AES/ECB/PKCS5Padding + Base64** before being passed in. **Transmitting plaintext CVV in the request body is strictly prohibited.**
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
+Activates a physical card. The card status must be `ToActivate`; after successful activation, it becomes `Activated`. The `cvv` must be encrypted with **AES-256-CBC (PKCS5Padding, random IV) + Base64** using the `SecretKey` of the credential used for this request. **Transmitting plaintext CVV in the request body is strictly prohibited.**
 
 <Note>
 - Plaintext CVV must be **3 digits only**.
 - `card_last_no` must match the last four digits of the card number recorded on the platform.
 - `cardholder_no` must belong to the cardholder associated with this card.
 - For encryption algorithm details, see [Code Utilities](/en/API/code-utils).
+- Do not activate the same card concurrently; concurrent requests return **1009**. If the result is unknown, call [Get Card Details](/en/API/api-list/card/detail) first: if the status is already `Activated`, activation succeeded and no retry is needed. When retrying, regenerate `Timestamp` and `Nonce` and sign again. For the general rules, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 </Note>
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   Fixed to `application/json`
@@ -74,8 +67,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/active \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "card_no": "C202605220001",
@@ -97,3 +91,15 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 2002 | Cardholder not found: `cardholder_no` is wrong |
+| 4019 | CVV decryption failed. Check the encryption method and key |
+| 4014 | The card cannot be activated: the last four digits or the cardholder do not match, or the card is not a physical card waiting for activation |
+| 4018 | No available API credential: the credential of the current `Api-Key` is not enabled |
+| 1009 | An activation request for the same card is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

@@ -6,7 +6,7 @@ title: 接口清单
 
 所有接口路径前缀均为 `/open-api`。
 
-除 **获取 Token** 外，其余接口均需请求头：`Api-Key`、`Timestamp`、`Access-Token`。
+所有接口均需请求头 `Api-Key`、`Timestamp`，并按凭证类型认证：签名凭证（推荐）携带 `Nonce`、`Signature`，见 [请求签名](/cn/API/signature/request-signing)；Access-Token 凭证（过渡期）携带 `Access-Token`。
 
 ### 1. 通用接口（授信 / 授权模式均可调用）
 
@@ -14,8 +14,10 @@ title: 接口清单
 
 | 模块 | 方法 | 路径 | 说明 |
 | ---- | ---- | ---- | ---- |
-| 认证 | GET | /open-api/v1/merchant/token | 获取 Access-Token（仅需 Api-Key，无需 Access-Token） |
-| 持卡人 | POST | /open-api/v1/cardholder/apply | 持卡人认证申请 |
+| 认证 | GET | /open-api/v1/merchant/token | 获取 Access-Token（仅 Access-Token 凭证使用，签名凭证无需调用） |
+| 持卡人 | POST | /open-api/v1/cardholder/apply | 持卡人认证申请（ShareToken 模式） |
+| 持卡人 | POST | /open-api/v1/cardholder/profile/apply | 持卡人认证申请（资料模式） |
+| 文件 | POST | /open-api/v1/files/upload | 上传资料附件（`multipart/form-data`） |
 | 持卡人 | POST | /open-api/v1/cardholder/list | 持卡人列表 |
 | 持卡人 | GET | /open-api/v1/cardholder/{cardholder_no}/info | 持卡人详情 |
 | 卡 | POST | /open-api/v1/card/apply | 开卡（授信传 `package_no`，授权传 `card_bin_no`） |
@@ -28,6 +30,10 @@ title: 接口清单
 | 消费 | GET | /open-api/v1/card/consume/{consume_no}/info | 消费详情 |
 | 消费 | POST | /open-api/v1/card/consume/list | 消费列表 |
 | PCI | GET | /open-api/v1/merchant/client/{card_no}/token | 颁发 PCI Client Access Token（iframe 集成时调用） |
+| 账户 | GET | /open-api/v1/reserve/fund/balance | 备付金当前余额 |
+| 账户 | POST | /open-api/v1/reserve/fund/deposit/coins | 备付金支持充值币种 |
+| 账户 | POST | /open-api/v1/reserve/fund/deposit/preview | 备付金充值地址与预估报价 |
+| 账户 | POST | /open-api/v1/reserve/fund/deposit/list | 备付金充值记录 |
 | 账户 | POST | /open-api/v1/reserve/fund/transaction/list | 备付金余额明细列表 |
 
 ### 2. 授信模式接口（CREDIT_EXTENSION）
@@ -69,7 +75,7 @@ title: 接口清单
 ### 按业务流程
 
 **持卡人流程：**
-1. 获取 Token → `GET /merchant/token`
+1. 准备签名（签名凭证）或获取 Token（Access-Token 凭证）→ `GET /merchant/token`
 2. 持卡人认证申请 → `POST /cardholder/apply`
 3. 查询持卡人 → `POST /cardholder/list` 或 `GET /cardholder/{cardholder_no}/info`
 
@@ -131,10 +137,11 @@ title: 接口清单
 
 ### 认证要求
 
-| 接口 | 需要 Api-Key | 需要 Access-Token | 说明 |
+| 接口 | 需要 Api-Key | 认证方式 | 说明 |
 | ---- | ---- | ---- | ---- |
-| 获取 Token | ✓ | ✗ | 仅需 Api-Key + Timestamp |
-| 其他接口 | ✓ | ✓ | 需要完整认证 |
+| 所有接口（签名凭证，推荐） | ✓ | `Nonce` + `Signature` | 无需 Access-Token，见 [请求签名](/cn/API/signature/request-signing) |
+| 获取 Token（Access-Token 凭证） | ✓ | 无 | 仅需 Api-Key + Timestamp |
+| 其他接口（Access-Token 凭证） | ✓ | `Access-Token` | 过渡期使用 |
 
 ### 前置条件
 
@@ -155,6 +162,17 @@ title: 接口清单
 - 仅支持实体卡
 - 卡状态须为 Activated
 - PIN 须 AES 加密后传入
+
+## 响应字段约定 {#response-conventions}
+
+以下约定适用于所有接口响应和通知推送：
+
+- **空值字段不返回**：值为空（`null`）的字段不会出现在 JSON 中，而不是以 `null` 返回。除文档标明必返的字段外，请按可选字段处理，不要假定字段一定存在。
+- **忽略未知字段**：平台可能在不另行通知的情况下新增返回字段或通知字段（不会删除或改变已有字段的含义）。商户解析时必须忽略不认识的字段，不要开启"遇到未知字段即报错"的严格反序列化（如 Jackson `FAIL_ON_UNKNOWN_PROPERTIES`、Go `DisallowUnknownFields`、pydantic `extra="forbid"`）。
+
+<Warning>
+Auth 订单通知要求在限定时间内应答。若因严格解析失败而无法及时应答，交易会被拒绝。
+</Warning>
 
 ## 错误处理
 

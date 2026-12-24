@@ -4,28 +4,21 @@ api: POST /open-api/v1/card/active
 authMethod: none
 ---
 
-实体卡激活。卡状态须为 `ToActivate`，激活成功后变为 `Activated`。`cvv` 须使用 **AES/ECB/PKCS5Padding + Base64** 加密后传入，**禁止**在请求体中传输明文 CVV。
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
+实体卡激活。卡状态须为 `ToActivate`，激活成功后变为 `Activated`。`cvv` 须使用本次请求所用凭证的 `SecretKey` 以 **AES-256-CBC（PKCS5Padding，随机 IV）+ Base64** 加密后传入，**禁止**在请求体中传输明文 CVV。
 
 <Note>
 - 明文 CVV 须为 **3 位纯数字**
 - `card_last_no` 须与平台记录的卡号后四位一致
 - `cardholder_no` 须与该卡的归属持卡人一致
 - 加密算法详见 [代码工具类](/cn/API/code-utils)
+- 同一张卡不要并发激活，并发请求返回 **1009**。结果未知时先调用 [获取卡详情](/cn/API/api-list/card/detail)，状态已是 `Activated` 说明激活成功，无需重试；重试时重新生成 `Timestamp`、`Nonce` 并签名。通用规则见 [幂等与重试](/cn/API/api-list/common/idempotency)
 </Note>
 
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   固定为 `application/json`
@@ -74,8 +67,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/active \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "card_no": "C202605220001",
@@ -97,3 +91,15 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 2002 | 持卡人不存在：`cardholder_no` 错误 |
+| 4019 | CVV 解密失败，请检查加密方式与密钥 |
+| 4014 | 当前卡不支持激活：卡号后四位、持卡人与卡不匹配，或卡不是待激活的实体卡 |
+| 4018 | 未找到可用的 API 凭证：当前 `Api-Key` 对应的凭证未启用 |
+| 1009 | 同一张卡的激活请求正在处理 |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

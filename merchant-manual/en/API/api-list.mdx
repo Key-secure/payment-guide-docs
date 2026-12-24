@@ -6,7 +6,7 @@ title: API List
 
 All interface paths use the `/open-api` prefix.
 
-Except for **Get Token**, all other interfaces require the headers: `Api-Key`, `Timestamp`, `Access-Token`.
+Every endpoint requires `Api-Key` and `Timestamp`, plus authentication by credential type: signature credentials (recommended) send `Nonce` and `Signature` (see [Request Signing](/en/API/signature/request-signing)); Access-Token credentials (transition period) send `Access-Token`.
 
 ### 1. Common Interfaces (Both Credit & Authorization Modes)
 
@@ -14,20 +14,26 @@ Interfaces supported by both credit extension and authorization modes.
 
 | Module | Method | Path | Description |
 | ---- | ---- | ---- | ---- |
-| Authentication | GET | /open-api/v1/merchant/token | Get Access-Token (only requires Api-Key; no Access-Token needed) |
-| Cardholder | POST | /open-api/v1/cardholder/apply | Cardholder authentication application |
+| Authentication | GET | /open-api/v1/merchant/token | Get Access-Token (Access-Token credentials only; not needed with signature credentials) |
+| Cardholder | POST | /open-api/v1/cardholder/apply | Cardholder authentication application (ShareToken mode) |
+| Cardholder | POST | /open-api/v1/cardholder/profile/apply | Cardholder authentication application (profile mode) |
+| File | POST | /open-api/v1/files/upload | Upload a profile attachment (`multipart/form-data`) |
 | Cardholder | POST | /open-api/v1/cardholder/list | Cardholder list |
 | Cardholder | GET | /open-api/v1/cardholder/{cardholder_no}/info | Cardholder details |
 | Card | POST | /open-api/v1/card/apply | Apply for card (pass `package_no` for credit, `card_bin_no` for auth) |
 | Card | POST | /open-api/v1/card/list | Card list |
 | Card | GET | /open-api/v1/card/{card_no}/detail | Card details |
-| Card | GET | /open-api/v1/card/{card_no}/private/info | Card privacy JSON (`data` is an AES-encrypted string) |
+| Card | GET | /open-api/v1/card/{card_no}/private/info | Card sensitive information JSON (`data` is an AES-encrypted string) |
 | Card | POST | /open-api/v1/card/active | Physical card activation (`cvv` must be AES-encrypted) |
 | Card | POST | /open-api/v1/card/status/update | Update card status (Frozen / Activated / Delete) |
 | Card | POST | /open-api/v1/card/pin/set | Set physical card PIN (`pin` must be AES-encrypted) |
 | Consumption | GET | /open-api/v1/card/consume/{consume_no}/info | Consumption details |
 | Consumption | POST | /open-api/v1/card/consume/list | Consumption list |
 | PCI | GET | /open-api/v1/merchant/client/{card_no}/token | Issue PCI Client Access Token (called when integrating iframe) |
+| Account | GET | /open-api/v1/reserve/fund/balance | Current reserve fund balance |
+| Account | POST | /open-api/v1/reserve/fund/deposit/coins | Supported reserve fund deposit coins |
+| Account | POST | /open-api/v1/reserve/fund/deposit/preview | Reserve fund deposit address and estimated quote |
+| Account | POST | /open-api/v1/reserve/fund/deposit/list | Reserve fund deposit records |
 | Account | POST | /open-api/v1/reserve/fund/transaction/list | Reserve fund balance details list |
 
 ### 2. Credit Extension Mode Interfaces (CREDIT_EXTENSION)
@@ -69,7 +75,7 @@ Path prefix:
 ### By Business Flow
 
 **Cardholder Flow:**
-1. Get Token → `GET /merchant/token`
+1. Prepare request signing (signature credentials) or get a token (Access-Token credentials) → `GET /merchant/token`
 2. Cardholder authentication application → `POST /cardholder/apply`
 3. Query cardholder → `POST /cardholder/list` or `GET /cardholder/{cardholder_no}/info`
 
@@ -107,7 +113,7 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - `/merchant/token` — Get Token
 - `/cardholder/{cardholder_no}/info` — Cardholder details
 - `/card/{card_no}/detail` — Card details
-- `/card/{card_no}/private/info` — Card privacy info (PCI)
+- `/card/{card_no}/private/info` — Card sensitive information (PCI)
 - `/card/consume/{consume_no}/info` — Consumption details
 - `/account/{cardholder_no}/info` — Account info
 - `/merchant/client/{card_no}/token` — PCI Client Token
@@ -131,10 +137,11 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 
 ### Authentication Requirements
 
-| Interface | Requires Api-Key | Requires Access-Token | Notes |
+| Interface | Requires Api-Key | Authentication | Notes |
 | ---- | ---- | ---- | ---- |
-| Get Token | ✓ | ✗ | Only requires Api-Key + Timestamp |
-| Other interfaces | ✓ | ✓ | Requires full authentication |
+| All endpoints (signature credentials, recommended) | ✓ | `Nonce` + `Signature` | No Access-Token; see [Request Signing](/en/API/signature/request-signing) |
+| Get Token (Access-Token credentials) | ✓ | None | Only requires Api-Key + Timestamp |
+| Other endpoints (Access-Token credentials) | ✓ | `Access-Token` | Transition period only |
 
 ### Prerequisites
 
@@ -142,7 +149,7 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - The cardholder must exist and have passed KYC authentication (status: Approved)
 - Otherwise returns 2002 (cardholder not found) or 2005 (authentication failed)
 
-**[Get Card Privacy Information](/en/API/api-list/card/private-info):**
+**[Get Card Sensitive Information](/en/API/api-list/card/private-info):**
 - Requires merchant to have PCI enabled
 - Not enabled returns 1013
 - Card status must be Activated
@@ -155,6 +162,17 @@ Make deposits through the [merchant portal](/en/API/reserve-fund).
 - Physical cards only
 - Card status must be Activated
 - PIN must be AES-encrypted before being passed
+
+## Response Field Conventions {#response-conventions}
+
+The following conventions apply to all API responses and webhook notifications:
+
+- **Null fields are omitted**: fields whose value is `null` are left out of the JSON instead of being returned as `null`. Unless a field is documented as always returned, treat it as optional and do not assume it is present.
+- **Ignore unknown fields**: the platform may add new response or notification fields without prior notice (existing fields are never removed or redefined). Your parser must ignore unknown fields. Do not enable strict deserialization that fails on unknown properties (for example Jackson `FAIL_ON_UNKNOWN_PROPERTIES`, Go `DisallowUnknownFields`, or pydantic `extra="forbid"`).
+
+<Warning>
+Auth notifications must be answered within a strict time limit. If strict parsing fails and you cannot respond in time, the transaction is declined.
+</Warning>
 
 ## Error Handling
 

@@ -4,10 +4,12 @@ api: POST /open-api/v1/card/apply
 authMethod: none
 ---
 
-开卡申请。授信模式传 `package_no`，授权模式传 `card_bin_no`（二选一）。
+import RequestHeaders from '/snippets/cn/request-headers.mdx';
+
+开卡申请。按对接模式传对应字段：授信模式传 `package_no`，授权模式传 `card_bin_no`。
 
 <Warning>
-Channel02开卡时需要填写账单地址，卡片账单地址存在受限地区。提交申请前，请查看[受限场景/区域](/cn/FAQ/restricted-scenarios-and-regions)中的账单限制区域清单。
+Channel 02 开卡时需要填写账单地址，卡片账单地址存在受限地区。提交申请前，请查看[受限场景/区域](/cn/FAQ/restricted-scenarios-and-regions)中的账单限制区域清单。
 </Warning>
 
 <Note>
@@ -20,25 +22,15 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
 
 持卡数量上限：
 
-- **Channel01**：虚拟卡和实体卡合计最多持有 5 张。
-- **Channel02**：虚拟卡最多持有 2 张，实体卡最多持有 3 张。
+- **Channel 01**：虚拟卡和实体卡合计最多持有 5 张。
+- **Channel 02**：虚拟卡最多持有 2 张，实体卡最多持有 3 张。
 
 已注销的卡片不占用上述持卡额度。
 </Note>
 
 ## 请求头
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey（商户凭证，与 IP 白名单绑定）
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  登录标识（除获取 Token 外必填）
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   固定为 `application/json`
@@ -82,20 +74,20 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
     <ParamField body="phone" type="string">
       手机号（不含国别码，与 `phone_code` 组合校验，实体卡必填）
     </ParamField>
-    <ParamField body="postal_code" type="string" required>
-      邮编（须与 `country` / `state` / `city` 匹配）
+    <ParamField body="postal_code" type="string">
+      邮编（须与 `country` / `state` / `city` 匹配）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="country" type="string" required>
-      国家 ISO 3166-1 alpha-2（如 `US`）
+    <ParamField body="country" type="string">
+      国家 ISO 3166-1 alpha-2（如 `US`）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="state" type="string" required>
-      省/州（英文）
+    <ParamField body="state" type="string">
+      省/州（英文）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="city" type="string" required>
-      城市（英文）
+    <ParamField body="city" type="string">
+      城市（英文）（传 `address_info` 时必填）
     </ParamField>
-    <ParamField body="address_line1" type="string" required>
-      地址1（英文字母、数字、空格或常用地址符号）
+    <ParamField body="address_line1" type="string">
+      地址1（英文字母、数字、空格或常用地址符号）（传 `address_info` 时必填）
     </ParamField>
     <ParamField body="address_line2" type="string">
       地址2（同上，可空）
@@ -105,7 +97,8 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
 
 <Note>
 **重要说明：**
-- `card_bin_no` 与 `package_no` 至少传一个；两者均为空时返回错误码 **1004**
+- 按对接模式传 `package_no`（授信模式）或 `card_bin_no`（授权模式），两者都不传返回 1004
+- 两者都传时以 `card_bin_no` 为准，按卡 BIN 开卡、忽略 `package_no`；传入字段与商户对接模式不符时返回 1012
 - **实体卡**（`card_type = Physical`）时 `address_info` 整体不能为空，且 `first_name`、`last_name`、`phone_code`、`phone` 及所有地址字段均必填
 - **虚拟卡**可按业务需要省略 `address_info`，若传入则必须包含 `postal_code`、`country`、`state`、`city`、`address_line1` 并参与校验
 - `phone_code` 为纯数字，不得含 `+` 号
@@ -117,6 +110,8 @@ Channel02开卡时需要填写账单地址，卡片账单地址存在受限地�
 `card_unique_no` 为开卡申请的防重键：同一唯一单号重复提交返回 **4003**（商户卡唯一号已存在），不会返回首次提交的结果。
 
 开卡会产生费用。若请求超时或网络异常导致结果未知，请先调用 [获取卡片列表](/cn/API/api-list/card/list) 并按 `card_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
+
+通用规则（含并发提交、结果未知时的处理步骤）见 [幂等与重试](/cn/API/api-list/common/idempotency)。
 
 ## 返回参数
 
@@ -145,8 +140,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/apply \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "cardholder_no": "CD202603150001",
     "package_no": "PKG202603150001",
@@ -172,3 +168,21 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 1004 | `card_bin_no` 与 `package_no` 均为空 |
+| 1012 | 商户对接模式不支持：授信模式传了 `card_bin_no`，或授权模式只传了 `package_no` |
+| 2002 | 持卡人不存在 |
+| 2005 | 持卡人 KYC 未认证通过 |
+| 4001 | 卡 BIN 不可用，或不支持所申请的卡类型 |
+| 4003 | `card_unique_no` 已存在，请按唯一单号查询开卡结果 |
+| 4006 | 持卡数量已达上限 |
+| 4010 | 实体卡未传 `address_info` |
+| 4011 | 当前卡不支持持卡人所在国家 |
+| 2007 / 2008 / 2009 / 2010 | 地址字段不合法：须用英文填写、国家不支持或邮编与州 / 城市不匹配，`msg` 带字段名 |
+| 1009 | 同一唯一单号的开卡请求正在处理 |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

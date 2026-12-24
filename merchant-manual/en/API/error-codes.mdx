@@ -13,8 +13,8 @@ title: Error Codes
 
 | HTTP | Description |
 | --- | --- |
-| 400 | Invalid parameter, expired timestamp, or invalid query time |
-| 401 | Missing, invalid, or expired credentials |
+| 400 | Invalid parameter, expired timestamp, invalid Nonce format, or invalid query time |
+| 401 | Missing, invalid, or expired credentials, including a missing or invalid signature and a credential with no public key bound |
 | 403 | IP, permission, PCI, or merchant-status restriction |
 | 404 | API not found (1023) |
 | 405 | HTTP method not allowed (1024). The response may include `Allow` |
@@ -31,88 +31,123 @@ title: Error Codes
 | 1xxx | Common, auth, and PCI errors |
 | 2xxx | Cardholder errors |
 | 3xxx | Account and transfer errors |
-| 4xxx | Card, transaction, and privacy errors |
+| 4xxx | Card, transaction, and sensitive information errors |
+| 5xxx | Reserve fund deposit errors |
+| 6xxx | File upload errors |
 
-## 9.1 Common / Auth / PCI (1xxx)
+## Common / Auth / PCI (1xxx)
 
-| code | Description |
-| ---- | -------- |
-| 1001 | System error, please try again later |
-| 1002 | Api-Key is required |
-| 1003 | IP address not allowed |
-| 1004 | Invalid request parameter |
-| 1005 | Timestamp invalid or expired. Must be a Unix timestamp in milliseconds, within 30 seconds of server time (inclusive) |
-| 1006 | Access-Token is required |
-| 1007 | Access-Token invalid or expired |
-| 1008 | Api-Key does not exist |
-| 1009 | Operation too frequent, please try again later (caused by concurrency or rate limiting; retry later) |
-| 1010 | Api-Key is not enabled |
-| 1011 | Api-Key has expired |
-| 1012 | Merchant integration mode not supported |
-| 1013 | PCI sensitive card display is not enabled |
-| 1014 | Client-Access-Token invalid or already used |
-| 1015 | Parent page Origin not in whitelist |
-| 1016 | Request Origin does not match hosted configuration |
-| 1017 | Request replay or nonce already used |
-| 1018 | Sec-Fetch validation failed |
-| 1019 | Query end time must be after start time |
-| 1020 | Query time range exceeds the allowed limit. Current list queries do not reject by day span; when both times are sent, an end time before the start time returns 1019 |
-| 1021 | Merchant does not exist |
-| 1022 | Merchant status is abnormal, please contact administrator |
-| 1023 | API not found. HTTP 404 |
-| 1024 | HTTP method not allowed. HTTP 405 |
-| 1025 | Request Content-Type is not supported. Use `application/json`. HTTP 415 |
-| 1026 | Requested response format is not supported. Use `application/json`. HTTP 406. Normal requests ignore `Accept` and always return JSON |
+| code | Description | How to handle |
+| ---- | -------- | ---- |
+| 1001 | System error, please try again later | Retry later. If the result of a write operation (such as card application or transfer) is unknown, query by the unique number first, and retry with the same unique number only if it did not succeed |
+| 1002 | Api-Key is required | Add the `Api-Key` header |
+| 1003 | IP address not allowed | Add your server's egress IP to the IP whitelist in the merchant portal |
+| 1004 | Invalid request parameter | Fix the field named in `msg` and retry |
+| 1005 | Timestamp invalid or expired. Must be a Unix timestamp in milliseconds, within 30 seconds of server time (inclusive) | Sync the server clock with NTP, regenerate `Timestamp` (re-sign for signature credentials) and retry |
+| 1006 | Access-Token is required | Add `Access-Token`; for signature credentials use `Nonce` + `Signature` instead |
+| 1007 | Access-Token invalid or expired | Call [Get Token](/en/API/api-list/auth/token) for a new token and retry |
+| 1008 | Api-Key does not exist | Check that `Api-Key` is correct and matches the environment (sandbox / production) |
+| 1009 | Operation too frequent, please try again later (caused by concurrency or rate limiting; retry later) | Retry with backoff (for example 1, 2, 4 seconds); call write operations on the same card sequentially. See [Too Frequent](/en/API/api-list/common/idempotency#rate-limit) for when it occurs |
+| 1010 | Api-Key is not enabled | Enable the credential in the merchant portal, or use an enabled credential |
+| 1011 | Api-Key has expired | Create a new credential in the merchant portal and replace it |
+| 1012 | Merchant integration mode not supported | Use the endpoints and parameters for your integration mode, e.g. `package_no` in credit extension mode and `card_bin_no` in authorization mode when applying for a card |
+| 1013 | PCI sensitive card display is not enabled | Contact your account manager to enable PCI |
+| 1014 | Client-Access-Token invalid or already used | Get a new Client-Access-Token and retry; each token can be used only once |
+| 1015 | Parent page Origin not in whitelist | Contact us to add the parent page Origin to the registered whitelist |
+| 1016 | Request Origin does not match hosted configuration | Check that the request Origin matches the hosted configuration |
+| 1017 | Request replay or nonce already used | Send a new request with a new nonce; do not replay old requests |
+| 1018 | Sec-Fetch validation failed | Send the request from the hosted page in a browser |
+| 1019 | Query end time must be after start time | Adjust the time range so that the end time is not earlier than the start time |
+| 1020 | Query time range exceeds the allowed limit. Current list queries do not reject by day span; when both times are sent, an end time before the start time returns 1019 | Narrow the query time range and retry |
+| 1021 | Merchant does not exist | Check the merchant bound to the `Api-Key`; contact technical support if it is correct |
+| 1022 | Merchant status is abnormal, please contact administrator | Contact your account manager or technical support |
+| 1023 | API not found. HTTP 404 | Check the request path; it must include the `/open-api` prefix |
+| 1024 | HTTP method not allowed. HTTP 405 | Use the HTTP method in the endpoint documentation |
+| 1025 | Request Content-Type is not supported. Use `application/json`. HTTP 415 | Set the `Content-Type` header to `application/json` |
+| 1026 | Requested response format is not supported. Use `application/json`. HTTP 406. Normal requests ignore `Accept` and always return JSON | Remove the `Accept` header or set it to `application/json` |
+| 1027 | Signature is required. With a signature credential, every request must be signed. See [Request Signing](/en/API/signature/request-signing). HTTP 401 | With signature credentials, every request must include `Nonce` and `Signature` |
+| 1028 | Signature verification failed. See [Request Signing - Troubleshooting](/en/API/signature/request-signing#troubleshooting) for common causes. HTTP 401 | Go through [Troubleshooting](/en/API/signature/request-signing#troubleshooting) and verify your signing function with the test vectors |
+| 1029 | Invalid Nonce format. Must be 16–64 characters from `[A-Za-z0-9_-]`. HTTP 400 | Regenerate the Nonce as required; a UUID without hyphens is recommended |
+| 1030 | No public key is bound to this credential. An Access-Token credential cannot send signed requests; use the Api-Key of a signature credential. HTTP 401 | Bind a public key to the credential in the merchant portal, or use the `Api-Key` of a signature credential |
 
-## 9.2 Cardholder (2xxx)
+## Cardholder (2xxx)
 
-| code | Description |
-| ---- | -------- |
-| 2001 | Cardholder already exists (deduplication hit: query by the unique number to confirm; do not resubmit) |
-| 2002 | Cardholder does not exist |
-| 2003 | Cardholder already verified |
-| 2004 | Cardholder has a pending verification |
-| 2005 | Cardholder verification failed |
-| 2006 | Failed to retrieve cardholder KYC information |
-| 2007 | Please use English letters, numbers, spaces, or common address symbols (e.g. - / #). |
-| 2008 | Only English is supported |
-| 2009 | Country is not supported |
-| 2010 | The postal code does not match the selected address (state/province, city) |
-| 2011 | Cardholder unique number mismatch |
+| code | Description | How to handle |
+| ---- | -------- | ---- |
+| 2001 | Cardholder already exists (deduplication hit: query by the unique number to confirm; do not resubmit) | Do not resubmit; query the existing cardholder by `cardholder_unique_no` |
+| 2002 | Cardholder does not exist | Check `cardholder_no` |
+| 2003 | Cardholder already verified | No need to verify again; you can apply for cards directly |
+| 2004 | Cardholder has a pending verification | Wait for the verification result notification or query the cardholder status; do not resubmit |
+| 2005 | Cardholder verification failed | Proceed after verification is approved; if rejected, guide the user to resubmit based on `fail_reason` |
+| 2006 | Failed to retrieve cardholder KYC information | Retry later; in ShareToken mode make sure the `shareToken` is neither expired nor used, otherwise generate a new one |
+| 2007 | Please use English letters, numbers, spaces, or common address symbols (e.g. - / #). | Use English letters, digits and common address symbols as prompted |
+| 2008 | Only English is supported | Use English |
+| 2009 | Country is not supported | Use a supported country |
+| 2010 | The postal code does not match the selected address (state/province, city) | Check that the postal code matches the state / province and city |
+| 2011 | Cardholder unique number mismatch | Check that `cardholder_no` and `cardholder_unique_no` belong to the same cardholder |
+| 2012 | Cardholder KYC information check failed | Guide the user to correct the information based on the reason in `msg`, then resubmit |
+| 2013 | Cardholder profile field is invalid. `msg` includes the field name | Fix the field named in `msg` and retry |
+| 2014 | The field is required for the current card BIN. `msg` includes the field name | Provide the field named in `msg` and retry |
+| 2015 | Document type is not supported for the current card BIN | Use an ID type supported by the card BIN |
+| 2016 | Card BIN is not configured. Please contact the administrator | Contact your account manager to configure the card BIN |
+| 2017 | ID number decryption failed. Check the encryption method and key | Re-encrypt the ID number with the method and key in [Code Utilities](/en/API/code-utils) |
+| 2018 | ShareToken is unavailable for this country or region | Check nationality and residence restrictions. If eligible, use [Profile Mode](/en/API/api-list/cardholder/profile-apply). |
+| 2019 | Name too long | Limit each name to 20 characters and the combined name including one space to 23 characters. |
 
-## 9.3 Account / Transfer (3xxx)
+## Account / Transfer (3xxx)
 
-| code | Description |
-| ---- | -------- |
-| 3001 | Currency not supported by merchant |
-| 3002 | Insufficient cardholder account balance. Returned when the cardholder balance is insufficient |
-| 3003 | Currency chain mismatch |
-| 3004 | Transfer reference number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) |
-| 3005 | Invalid transfer amount format or precision |
-| 3006 | Invalid transfer type |
-| 3007 | Insufficient merchant account balance. Returned when the reserve fund (merchant account) balance is insufficient |
-| 3008 | Insufficient account balance. Returned when the balance is insufficient but the debit account cannot be classified as the cardholder account or the merchant reserve fund. Classified cases return 3002 or 3007 |
+| code | Description | How to handle |
+| ---- | -------- | ---- |
+| 3001 | Currency not supported by merchant | Use a currency supported for your merchant account |
+| 3002 | Insufficient cardholder account balance. Returned when the cardholder balance is insufficient | Lower the transfer-out amount, or increase the cardholder's spending limit first |
+| 3003 | Currency chain mismatch | Check the currency's network |
+| 3004 | Transfer reference number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) | Do not resubmit; query the transfer result by `transfer_unique_no` |
+| 3005 | Invalid transfer amount format or precision | Fix the amount format and precision and retry |
+| 3006 | Invalid transfer type | Set `type` to `In` or `Out` |
+| 3007 | Insufficient merchant account balance. Returned when the reserve fund (merchant account) balance is insufficient | Top up the reserve fund and retry |
+| 3008 | Insufficient account balance. Returned when the balance is insufficient but the debit account cannot be classified as the cardholder account or the merchant reserve fund. Classified cases return 3002 or 3007 | Check the cardholder spending limit and the reserve fund balance, top up and retry |
 
-## 9.4 Card / Consumption / PIN / Privacy (4xxx)
+## Card / Consumption / PIN / Sensitive Information (4xxx)
 
-| code | Description |
-| ---- | -------- |
-| 4001 | Card BIN not available |
-| 4002 | Card package not found |
-| 4003 | Merchant card unique number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) |
-| 4004 | Card does not exist |
-| 4005 | Card status does not allow this operation |
-| 4006 | Card issuance limit reached |
-| 4007 | Card provider operation failed |
-| 4008 | Physical card activation must be completed in the merchant app (error message). For initial activation in an API integration, see the [Physical Card Activation API](/en/API/api-list/card/active); do not use Update Card Status. |
-| 4009 | Card transaction record not found |
-| 4010 | Physical card billing address cannot be empty |
-| 4011 | Country not supported for this card application |
-| 4012 | Card information not found |
-| 4013 | Card status not supported |
-| 4014 | Card activation not supported |
-| 4015 | PIN decryption failed, check encryption method and key |
-| 4016 | Invalid PIN format. Must be 6 digits without three identical or consecutive digits (e.g. 111111, 123456, 654321). |
-| 4017 | Not a physical card, PIN setting not supported |
-| 4018 | No available API credential found |
-| 4019 | CVV decryption failed, check encryption method and key |
+| code | Description | How to handle |
+| ---- | -------- | ---- |
+| 4001 | Card BIN not available | Use an available card BIN from [Supported Card BINs](/en/API/api-list/card/support-bins) |
+| 4002 | Card package not found | Use an existing package from [Card Package List](/en/API/api-list/card/package-list) |
+| 4003 | Merchant card unique number already exists (deduplication hit: query by the unique number to confirm; do not resubmit) | Do not resubmit; query the application result by `card_unique_no` |
+| 4004 | Card does not exist | Check `card_no` |
+| 4005 | Card status does not allow this operation | Query the card status first, then call an operation allowed in that status |
+| 4006 | Card issuance limit reached | The card limit has been reached; cancel unused cards before applying again |
+| 4007 | Card provider operation failed | Retry later; for write operations, query first to confirm the change has not taken effect; contact technical support if it keeps failing |
+| 4009 | Card transaction record not found | Check `consume_no` |
+| 4010 | Physical card billing address cannot be empty | Physical cards require `address_info` |
+| 4011 | Country not supported for this card application | Use a country supported by the card |
+| 4012 | Card information not found | Check `card_no` |
+| 4013 | Card status not supported | Query the card status first and make sure it allows the operation |
+| 4014 | Card activation not supported | Check that the card type and status support activation |
+| 4015 | PIN decryption failed, check encryption method and key | Re-encrypt the PIN with the method and key in [Code Utilities](/en/API/code-utils) |
+| 4016 | Invalid PIN format. Must be 6 digits without three identical or consecutive digits (e.g. 111111, 123456, 654321). | Set a PIN that meets the PIN rules |
+| 4017 | Not a physical card, PIN setting not supported | PIN is supported for physical cards only |
+| 4018 | No available API credential found | Make sure the credential of the current `Api-Key` is enabled; contact technical support if the error persists |
+| 4019 | CVV decryption failed, check encryption method and key | Re-encrypt the CVV with the method and key in [Code Utilities](/en/API/code-utils) |
+
+## Reserve Fund Deposit (5xxx)
+
+| code | Description | How to handle |
+| ---- | -------- | ---- |
+| 5001 | Currency or network is not supported | Use a currency and network from [Deposit Currencies](/en/API/api-list/account/reserve-fund-deposit-coins) |
+| 5002 | Deposit below the minimum or estimated net amount at or below zero | Check the minimum in `msg` and the fee, then request a new quote for a larger deposit. |
+| 5003 | Quote is temporarily unavailable. Try again later | Retry later |
+| 5004 | Reserve fund account is not open | Contact your account manager to open a reserve fund account |
+| 5005 | Reserve fund account status is abnormal. Contact support | Contact technical support |
+| 5006 | Deposit address is temporarily unavailable. Try again later | Retry later |
+
+## File (6xxx)
+
+| code | Description | How to handle |
+| ---- | -------- | ---- |
+| 6001 | File cannot be empty | Select a file and upload again |
+| 6002 | File size exceeds the limit | Reduce the file size and upload again |
+| 6003 | File type is not supported | Use a supported file type |
+| 6004 | File content does not match the declared type | Make sure the file content matches its extension |
+| 6005 | File does not exist or is not available. `msg` includes the field name | Upload the file again and use the newly returned file number |
+| 6007 | This field does not accept the file type. `msg` includes the field name. `pdf` can only be used as address proof | Use a file type allowed for the field; `pdf` is allowed only for address proof |

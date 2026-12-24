@@ -6,6 +6,10 @@ authMethod: none
 
 获取商户 API 访问凭证，用于后续接口鉴权。本接口仅需 `Api-Key` 与 `Timestamp`，无需 `Access-Token`。
 
+<Warning>
+本接口仅适用于 **Access-Token 凭证（过渡期）**。使用签名凭证（Ed25519）的商户无需调用本接口，所有请求直接签名即可，见 [请求签名](/cn/API/signature/request-signing)。本接口随 Access-Token 请求认证于 2027 年 3 月 31 日下线，请参阅 [签名升级指引](/cn/API/signature/upgrade-guide) 尽早迁移。
+</Warning>
+
 ## Token 有效期与单活规则
 
 - 同一 `Api-Key` 任意时刻仅有一个有效 `Access-Token`。
@@ -19,12 +23,8 @@ authMethod: none
   apiKey（商户凭证，与 IP 白名单绑定）
 </ParamField>
 
-<ParamField header="Timestamp" type="string" required >
+<ParamField header="Timestamp" type="string" required>
   Unix 时间戳（毫秒）
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  固定为 `application/json`
 </ParamField>
 
 ## 返回参数
@@ -76,3 +76,18 @@ curl --request GET \
 ```
 
 </ResponseExample>
+
+## 相关错误码
+
+| code | 中文描述 |
+| ---- | -------- |
+| 1008 | `Api-Key` 不存在 |
+| 1010 | 凭证未启用 |
+| 1011 | 凭证已过期 |
+| 1021 | 商户不存在 |
+| 1022 | 商户状态异常，请联系商务 |
+| 1012 | 商户未配置 API 对接模式，请联系商务 |
+| 1027 | 使用了签名凭证：签名凭证无需调用本接口，请直接签名请求 |
+| 1030 | 平台已停用 Access-Token，请创建签名凭证，见 [签名升级指引](/cn/API/signature/upgrade-guide) |
+
+签名、IP 白名单、时间戳等公共错误码及各错误码的处理建议见 [错误码](/cn/API/error-codes)。

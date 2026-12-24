@@ -4,25 +4,13 @@ api: GET /open-api/v1/merchant/client/{card_no}/token
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
 Issues a one-time Client Access Token for use with the PCI iframe.
 
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
-
-<ParamField header="Content-Type" type="string" default="application/json">
-  Fixed to `application/json`
-</ParamField>
+<RequestHeaders />
 
 ## Path Parameters
 
@@ -56,8 +44,9 @@ curl --request GET \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/merchant/client/C202605220001/token \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token'
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature'
 ```
 
 </RequestExample>
@@ -76,3 +65,14 @@ curl --request GET \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 1013 | PCI sensitive card display is not enabled |
+| 4004 | Card not found |
+| 4005 | The card status is not `Activated` |
+| 1009 | Too many tokens issued for the same card in a short time. Try again later |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).

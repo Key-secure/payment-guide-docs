@@ -4,25 +4,21 @@ api: POST /open-api/v1/card/status/update
 authMethod: none
 ---
 
+import RequestHeaders from '/snippets/en/request-headers.mdx';
+
 Use this endpoint only after the card has been successfully activated for the first time. For a physical card in `ToActivate` status, use the [Physical Card Activation API](/en/API/api-list/card/active). Passing `Activated` does not perform initial activation.
 
 - `Frozen`: Freeze the card.
 - `Activated`: Unfreeze a frozen card. Merchants can use this endpoint to unfreeze cards frozen by risk controls.
 - `Delete`: Permanently cancel the card. The card has no separate balance; funds remain in the account and are unaffected by cancellation. Apply for a new card to continue using card services.
 
+<Note>
+Update the same card's status in order: the platform records the `Timestamp` of the last successful request per card, and a request whose timestamp is not later than that returns **1005**, so a replayed old request cannot roll the card back. If you send concurrent updates for the same card, later requests may return **1005** or **1009**; generate a new `Timestamp` and `Nonce`, sign again and retry. If the result is unknown, call [Get Card Details](/en/API/api-list/card/detail) to check the current status before retrying. For the general rules, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
+</Note>
+
 ## Request Headers
 
-<ParamField header="Api-Key" type="string" required placeholder="your_api_key">
-  apiKey (merchant credential, bound to IP whitelist)
-</ParamField>
-
-<ParamField header="Timestamp" type="string" required >
-  Unix timestamp in milliseconds.
-</ParamField>
-
-<ParamField header="Access-Token" type="string" required placeholder="your_access_token">
-  Login token (required for all interfaces except Get Token).
-</ParamField>
+<RequestHeaders />
 
 <ParamField header="Content-Type" type="string" default="application/json">
   Fixed to `application/json`
@@ -35,7 +31,7 @@ Use this endpoint only after the card has been successfully activated for the fi
 </ParamField>
 
 <ParamField body="status" type="string" required >
-  Target status: Frozen — freeze / Activated — activate / Delete — deactivate (see [Constants - Card Status](/en/API/constants#card-status)).
+  Target status: Frozen — freeze / Activated — activate / Delete — cancel (see [Constants - Card Status](/en/API/constants#card-status)).
 </ParamField>
 
 ## Response Parameters
@@ -63,8 +59,9 @@ curl --request POST \
   --url https://sandbox-openplatform.keysecure.io/open-api/v1/card/status/update \
   --header 'Content-Type: application/json' \
   --header 'Api-Key: your_api_key' \
-  --header "Timestamp: $(date +%s)000" \
-  --header 'Access-Token: your_access_token' \
+  --header 'Timestamp: 1716307200000' \
+  --header 'Nonce: your_nonce' \
+  --header 'Signature: your_signature' \
   --data '{
     "card_no": "C202605220001",
     "status": "Frozen"
@@ -84,3 +81,14 @@ curl --request POST \
 ```
 
 </ResponseExample>
+
+## Related Error Codes
+
+| code | Description |
+| ---- | -------- |
+| 4012 | Card not found |
+| 4013 | The target status is not supported, or the current card status cannot change to it (for example only activated cards can be frozen, and only frozen cards can be unfrozen). A physical card waiting for activation cannot be activated here; use [Activate Physical Card](/en/API/api-list/card/active) |
+| 1005 | The timestamp is not later than the last successful request on this card |
+| 1009 | A status update for the same card is in progress |
+
+For common errors (signature, IP whitelist, timestamp, and so on) and how to handle each code, see [Error Codes](/en/API/error-codes).
