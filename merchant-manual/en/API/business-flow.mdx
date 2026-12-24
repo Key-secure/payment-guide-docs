@@ -169,7 +169,10 @@ Both modes can query reserve fund balance details. The cardholder limit queries,
 
 ### Flow Steps
 
-1. **Recharge Reserve** — Merchant manually recharges reserve in backend (no interface currently)
+1. **Deposit reserve funds** — In both sandbox and production, obtain a deposit address through the [merchant portal or API](/en/API/reserve-fund).
+   - **Get the address:** When using the API, check supported currencies and networks first, then request a deposit address and quote. The quote neither locks in the exchange rate nor creates a deposit order.
+   - **Transfer funds:** Whichever method you use, send funds from an external wallet to the deposit address using the same currency and network. Do not send funds to the token contract address.
+   - **Confirm the deposit:** Track progress through [deposit status notifications](/en/API/api-list/webhook/reserve-fund-deposit). KeySecure also sends a [reserve fund change notification](/en/API/api-list/webhook/reserve-fund-changed) when funds are credited. Failed deposits do not trigger a deposit status notification, so check the deposit list for failures.
 2. **Get Reserve Fund Transaction Details** — Query deposits, withdrawals, consumption, card issuance, and shipping by time range
 3. **Query Cardholder Spending Limit** — Check the available spending limit recorded by KeySecure (credit extension only)
 4. **Update Cardholder Spending Limit** — Use the transfer API to sync the spending limit when the cardholder’s assets change (credit extension only)
@@ -179,7 +182,10 @@ Both modes can query reserve fund balance details. The cardholder limit queries,
 
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
-| Reserve Recharge | — | — | Currently no interface available, must manually recharge in the merchant portal |
+| [Get Supported Deposit Currencies](/en/API/api-list/account/reserve-fund-deposit-coins) | POST | `/open-api/v1/reserve/fund/deposit/coins` | Check currencies, networks, and token contracts |
+| [Get Deposit Address and Quote](/en/API/api-list/account/reserve-fund-deposit-preview) | POST | `/open-api/v1/reserve/fund/deposit/preview` | Get the address, fee, exchange rate, and estimated credit |
+| [Get Deposit List](/en/API/api-list/account/reserve-fund-deposit-list) | POST | `/open-api/v1/reserve/fund/deposit/list` | Check individual deposits, including failures |
+| [Get Current Balance](/en/API/api-list/account/reserve-fund-balance) | GET | `/open-api/v1/reserve/fund/balance` | Check the current reserve fund balance |
 | Get Reserve Fund Transaction Details | POST | `/open-api/v1/reserve/fund/transaction/list` | Query reserve fund account balance details by time range |
 | **Cardholder Spending Limit Transfer** | POST | `/open-api/v1/account/transfer` | Increase or decrease the recorded cardholder spending limit using In / Out; fixed currency TUSDT |
 | Get Cardholder Account Info List | GET | `/open-api/v1/account/{cardholder_no}/info` | Query the cardholder’s available spending limit recorded by KeySecure (credit extension only) |

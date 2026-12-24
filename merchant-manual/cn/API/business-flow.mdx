@@ -169,7 +169,10 @@ title: 业务流程说明
 
 ### 流程步骤
 
-1. **充值备付金** —— 商户在后台手动充值备付金（暂无接口）
+1. **充值备付金** —— 沙盒和正式环境均支持通过[商户后台或 API](/cn/API/reserve-fund)获取充值地址。
+   - **获取地址**：使用 API 时，先查询支持的币种和网络，再获取充值地址与预估报价。报价不锁定汇率，也不会创建充值订单。
+   - **转账**：无论通过哪种方式获取地址，都须使用外部钱包，选择相同的币种和网络，向充值地址转账。请勿向代币合约地址转账。
+   - **确认到账**：通过[备付金充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit)跟踪充值进度。实际入账后，KeySecure 还会发送[备付金变动通知](/cn/API/api-list/webhook/reserve-fund-changed)。充值失败时不推送充值状态通知，请主动查询充值记录。
 2. **查询备付金余额明细** —— 按时间范围查询充值、提现、消费、制卡、快递等变动
 3. **查询持卡人额度** —— 查看 KeySecure 记录的可消费额度（仅授信模式）
 4. **更新持卡人额度** —— 持卡人资产变动时，通过划转接口同步可消费额度（仅授信模式）
@@ -179,7 +182,10 @@ title: 业务流程说明
 
 | 接口 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
-| 备付金充值 | — | — | 目前没开放接口，需要手动在商户后台完成充值 |
+| [查询支持充值币种](/cn/API/api-list/account/reserve-fund-deposit-coins) | POST | `/open-api/v1/reserve/fund/deposit/coins` | 确认币种、网络及代币合约地址 |
+| [获取充值地址与预估报价](/cn/API/api-list/account/reserve-fund-deposit-preview) | POST | `/open-api/v1/reserve/fund/deposit/preview` | 获取充值地址、手续费、汇率和预计到账金额 |
+| [查询充值记录](/cn/API/api-list/account/reserve-fund-deposit-list) | POST | `/open-api/v1/reserve/fund/deposit/list` | 核对单笔充值状态，包括失败记录 |
+| [查询当前余额](/cn/API/api-list/account/reserve-fund-balance) | GET | `/open-api/v1/reserve/fund/balance` | 查看备付金账户当前余额 |
 | 查询备付金余额明细列表 | POST | `/open-api/v1/reserve/fund/transaction/list` | 按时间范围查询备付金账户余额明细 |
 | **持卡人额度划转** | POST | `/open-api/v1/account/transfer` | 按 In / Out 增减平台记录的持卡人可消费额度，固定币种 TUSDT |
 | 获取持卡人账户信息列表 | GET | `/open-api/v1/account/{cardholder_no}/info` | 查询平台记录的持卡人可消费额度（仅授信模式） |

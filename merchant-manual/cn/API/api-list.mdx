@@ -98,7 +98,7 @@ title: 接口清单
 **备付金流程（两种模式通用）：**
 
 授信和授权模式均须提前充值备付金。消费本金和平台手续费在交易授权时实时从备付金扣除；余额不足时交易失败。
-充值通过[商户后台](/cn/API/reserve-fund)完成。
+可通过[商户后台或 API](/cn/API/reserve-fund)获取充值地址，再使用外部钱包转账。通过[充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit)跟踪进度，或查询[充值记录](/cn/API/api-list/account/reserve-fund-deposit-list)核对结果。
 
 1. 查询备付金余额明细 → `POST /reserve/fund/transaction/list`
 

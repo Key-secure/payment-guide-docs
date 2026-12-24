@@ -98,7 +98,7 @@ Path prefix:
 **Reserve Fund Flow (Both Modes):**
 
 Both modes require a pre-funded reserve fund. The purchase amount and platform fees are deducted from the reserve fund in real time at authorization. If the reserve balance is insufficient, the transaction fails.
-Make deposits through the [merchant portal](/en/API/reserve-fund).
+Get a deposit address through the [merchant portal or API](/en/API/reserve-fund), then transfer funds from an external wallet. Track progress through [deposit status notifications](/en/API/api-list/webhook/reserve-fund-deposit) or check the [deposit list](/en/API/api-list/account/reserve-fund-deposit-list).
 
 1. Query balance details → `POST /reserve/fund/transaction/list`
 
