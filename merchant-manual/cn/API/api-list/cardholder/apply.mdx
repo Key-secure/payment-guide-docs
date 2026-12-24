@@ -33,21 +33,19 @@ KeySecure 沙盒和正式环境共用同一个 Sumsub 接收方 `clientId`：`ch
 ## 请求体
 
 <ParamField body="cardholder_no" type="string">
-  持卡人单号（**更新认证时必填**）
+  KeySecure 生成的持卡人单号，与商户分配的 `cardholder_unique_no` 不同。
+
+  - **首次申请**：省略此字段，不要传空字符串。申请受理后，请保存响应中的 `data.cardholder_no`。
+  - **重新提交**：仅当认证状态为 `Rejected` 且[持卡人状态通知](/cn/API/api-list/webhook/cardholder-status)中的 `can_resubmit` 为 `true` 时，才可重提。重提时必须传入首次申请返回的 `data.cardholder_no`，并沿用原 `cardholder_unique_no`。
 </ParamField>
 
-<ParamField body="cardholder_unique_no" type="string" required >
-  商户侧持卡人唯一单号（最长 64 字符）。仅支持字母、数字、冒号、下划线和短横线
+<ParamField body="cardholder_unique_no" type="string" required>
+  商户为持卡人分配的唯一单号。重新提交时须与首次申请一致。最长 64 个字符，仅支持字母、数字、冒号、下划线和短横线。
 </ParamField>
 
 <ParamField body="sumsub_share_token" type="string" required placeholder="your_sumsub_share_token">
   Sumsub shareToken
 </ParamField>
-
-<Note>
-- **新建**：不传 `cardholder_no`，须传 `cardholder_unique_no` + `sumsub_share_token`。
-- **更新认证**：须传 `cardholder_no`，且 `cardholder_unique_no` 须与平台记录一致。
-</Note>
 
 ## 字段校验建议
 
@@ -75,9 +73,11 @@ Sumsub 会生成对应的英文字段，只要生成的 Sumsub 英文字段符�
 
 ### 防重说明
 
-`cardholder_unique_no` 为首次申请的防重键：同一唯一单号首次重复提交返回 **2001**（持卡人已存在），不会返回首次提交的结果。
+首次申请时，平台按 `cardholder_unique_no` 防重。重复申请会返回 **2001**（持卡人已存在），不会返回首次申请的结果。
 
-若请求超时或网络异常导致结果未知，请先调用 [获取持卡人列表](/cn/API/api-list/cardholder/list) 并按 `cardholder_unique_no` 查询；查到结果后不要重复提交，查不到再使用相同唯一单号重试。
+认证失败后，请查看[持卡人状态通知](/cn/API/api-list/webhook/cardholder-status)中的 `can_resubmit`。若为 `true`，可使用原 `cardholder_no` 和 `cardholder_unique_no` 重新提交。平台将更新同一持卡人的认证申请，不触发首次申请的防重校验。
+
+若首次申请超时或因网络异常无法确认结果，先调用[获取持卡人列表](/cn/API/api-list/cardholder/list)，按 `cardholder_unique_no` 查询。仅在查不到记录时，使用原 `cardholder_unique_no` 重试。
 
 通用规则（含并发提交、结果未知时的处理步骤）见 [幂等与重试](/cn/API/api-list/common/idempotency)。
 
@@ -95,7 +95,7 @@ Sumsub 会生成对应的英文字段，只要生成的 Sumsub 英文字段符�
   返回数据
 
   <Expandable title="data">
-    <ResponseField name="cardholder_no" type="string">持卡人单号</ResponseField>
+    <ResponseField name="cardholder_no" type="string">KeySecure 生成的持卡人单号。请保存此值，供认证失败后重新提交时使用。</ResponseField>
     <ResponseField name="cardholder_unique_no" type="string">商户侧持卡人唯一单号</ResponseField>
     <ResponseField name="status" type="string">本次认证记录状态。新建或编辑提交成功时当前为 `In_progress`。见 [常量表 - 持卡人状态](/cn/API/constants#cardholder-status)</ResponseField>
   </Expandable>

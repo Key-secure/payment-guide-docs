@@ -3,11 +3,11 @@ title: Wallet Binding Failure Notification
 playground: none
 ---
 
-The platform POSTs to the merchant notification URL when wallet binding fails. This release covers Channel 02 only. `reason` is the channel's original text.
+If a cardholder cannot add a Channel 02 card to **Apple Pay** or **Google Pay**, KeySecure sends a failure notification to your notification URL via POST.
 
 ## Trigger
 
-- Channel 02 wallet binding fails.
+- An attempt to add a Channel 02 card to Apple Pay or Google Pay fails.
 
 ## Payload
 
@@ -27,8 +27,8 @@ The platform POSTs to the merchant notification URL when wallet binding fails. T
 
 <ResponseField name="card_no" type="string">Card order number</ResponseField>
 <ResponseField name="card_unique_no" type="string">Merchant-side unique card number</ResponseField>
-<ResponseField name="channel" type="string">Wallet channel. See [Constants - Wallet Channel](/en/API/constants#wallet-channel)</ResponseField>
-<ResponseField name="reason" type="string">Failure reason, original channel text</ResponseField>
+<ResponseField name="channel" type="string">Wallet channel: `apple_pay` (Apple Pay) or `google_pay` (Google Pay). See [Constants - Wallet Channel](/en/API/constants#wallet-channel)</ResponseField>
+<ResponseField name="reason" type="string">Reason for the wallet binding failure</ResponseField>
 <ResponseField name="event_time" type="number">Event time, millisecond timestamp</ResponseField>
 
 <RequestExample>

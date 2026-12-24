@@ -3,11 +3,11 @@ title: 钱包绑卡失败通知
 playground: none
 ---
 
-钱包绑卡失败时，POST 至商户配置的通知地址。本期仅 Channel 02。`reason` 为渠道原文。
+持卡人将 Channel 02 卡片添加到 **Apple Pay** 或 **Google Pay** 失败时，KeySecure 会通过 POST 请求向商户配置的通知地址发送失败通知。
 
 ## 触发场景
 
-- Channel 02 钱包绑卡失败。
+- 持卡人尝试将 Channel 02 卡片添加到 Apple Pay 或 Google Pay，但绑卡失败。
 
 ## 推送参数
 
@@ -27,8 +27,8 @@ playground: none
 
 <ResponseField name="card_no" type="string">卡单号</ResponseField>
 <ResponseField name="card_unique_no" type="string">商户侧卡唯一单号</ResponseField>
-<ResponseField name="channel" type="string">钱包渠道，见 [常量表 - 钱包渠道](/cn/API/constants#wallet-channel)</ResponseField>
-<ResponseField name="reason" type="string">失败原因，渠道原文</ResponseField>
+<ResponseField name="channel" type="string">钱包渠道：`apple_pay`（Apple Pay）或 `google_pay`（Google Pay）。见 [常量表 - 钱包渠道](/cn/API/constants#wallet-channel)</ResponseField>
+<ResponseField name="reason" type="string">绑卡失败原因</ResponseField>
 <ResponseField name="event_time" type="number">事件时间，毫秒时间戳</ResponseField>
 
 <RequestExample>

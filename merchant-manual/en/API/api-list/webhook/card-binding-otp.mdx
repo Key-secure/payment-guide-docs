@@ -3,18 +3,19 @@ title: Wallet Binding OTP Notification
 playground: none
 ---
 
-The platform POSTs to the merchant notification URL when a wallet binding needs a verification code. This release covers Channel 02 only.
+This notification applies only when a cardholder needs a verification code to add a Channel 02 card to **Apple Pay** or **Google Pay**.
 
-Platform email is on by default. The platform emails the code without sending this notification. When you turn off platform email, the platform sends `Card_binding_otp` and stops template emails to your cardholders. In-app messages and app pushes continue.
+- **Email notifications enabled (default):** KeySecure emails the verification code directly to the cardholder and does not send you a `Card_binding_otp` webhook.
+- **Email notifications disabled:** KeySecure stops sending template emails to your cardholders and sends `Card_binding_otp` to your notification URL instead. **You must deliver the code to the cardholder when you receive the webhook.** In-app messages and push notifications are unaffected.
 
-- Before delivery, the platform falls back to email if the callback URL is missing, the notification configuration fails validation, or the creation timestamp is missing or nonpositive. Expired codes are discarded.
-- Once the callback starts, a timeout or unsuccessful reply does not trigger an email. The platform sends the OTP only once. Automatic retries and manual resends are unavailable.
+- Before sending the webhook, KeySecure falls back to email if the notification URL is missing, the notification configuration fails validation, or the code’s creation timestamp is missing or nonpositive. Expired codes are not sent.
+- Once KeySecure initiates the webhook, it does not send a fallback email, even if the request times out or your response indicates failure. KeySecure sends the webhook only once. Automatic retries and manual resends are unavailable.
 
 Ignore a `scene` value you do not recognize.
 
 ## Trigger
 
-- A Channel 02 wallet binding OTP, and the merchant has turned platform email off.
+- You have disabled KeySecure email notifications, and a cardholder needs a verification code to add a Channel 02 card to Apple Pay or Google Pay.
 
 ## Payload
 
@@ -35,7 +36,7 @@ Ignore a `scene` value you do not recognize.
 <ResponseField name="card_no" type="string">Card order number</ResponseField>
 <ResponseField name="card_unique_no" type="string">Merchant-side unique card number</ResponseField>
 <ResponseField name="scene" type="string">Scene. See [Constants - Card Binding OTP Scene](/en/API/constants#card-binding-otp-scene)</ResponseField>
-<ResponseField name="channel" type="string">Wallet channel. See [Constants - Wallet Channel](/en/API/constants#wallet-channel)</ResponseField>
+<ResponseField name="channel" type="string">Wallet channel: `apple_pay` (Apple Pay) or `google_pay` (Google Pay). See [Constants - Wallet Channel](/en/API/constants#wallet-channel)</ResponseField>
 <ResponseField name="otp" type="string">Verification code in plaintext</ResponseField>
 <ResponseField name="create_time" type="number">Code creation time, millisecond timestamp</ResponseField>
 <ResponseField name="expire_seconds" type="number">Code lifetime in seconds</ResponseField>

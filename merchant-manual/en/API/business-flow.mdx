@@ -21,11 +21,11 @@ Cardholder authentication supports two methods. Choose the one that fits your se
 | Sumsub required | Yes: open your own Sumsub account, configure a verification level, and add ChainUp (`clientId: chainup.com_135887`) as a recipient in Sumsub | No |
 | What you submit | A Sumsub `shareToken` (valid for 20 minutes by default and invalid after use) | Cardholder details, the encrypted ID number, and attachments obtained first through [Upload file](/en/API/api-list/file/upload); required fields vary by card BIN, see the endpoint page |
 | Result | Final status is sent as a [cardholder status notification](/en/API/api-list/webhook/cardholder-status); you can also query the cardholder | Same |
-| After a rejection | Generate a new `shareToken` and submit again | Submit again with `cardholder_no` |
+| If resubmission is allowed after a rejection | Send the original `cardholder_no` and a new `shareToken` | Correct the profile and send the original `cardholder_no` |
 | Prerequisite | Complete the Sumsub setup above | The card BINs enabled for your merchant account must support profile mode, otherwise 2016 is returned |
 
 <Note>
-Neither method needs to be enabled separately. You can use both, with different cardholders on different methods. `cardholder_unique_no` is shared across both methods and must not be reused.
+Neither method needs to be enabled separately. Different cardholders can use different methods. Omit `cardholder_no` on the first application. Each `cardholder_unique_no` must identify a single cardholder across both methods. Keep it unchanged when resubmitting for that cardholder.
 </Note>
 
 The flow below uses ShareToken mode.
@@ -43,8 +43,8 @@ When using ShareToken mode, before starting, follow the [Access Guide](/en/API/a
 | Interface | Method | Path | Description |
 | --- | --- | --- | --- |
 | Get Token | GET | `/open-api/v1/merchant/token` | Access-Token credentials only (transition period); not needed with signature credentials. See [Request Signing](/en/API/signature/request-signing) |
-| **Cardholder Authentication Application (ShareToken Mode)** | POST | `/open-api/v1/cardholder/apply` | Create cardholder and initiate authentication through this interface; after authentication failure, can update authentication info and re-initiate |
-| **Cardholder Authentication Application (Profile Mode)** | POST | `/open-api/v1/cardholder/profile/apply` | Submit the cardholder profile directly to create and authenticate the cardholder; after a rejection, resubmit with `cardholder_no` |
+| **Cardholder Authentication Application (ShareToken Mode)** | POST | `/open-api/v1/cardholder/apply` | Apply for cardholder verification with a Sumsub `shareToken` |
+| **Cardholder Authentication Application (Profile Mode)** | POST | `/open-api/v1/cardholder/profile/apply` | Apply for cardholder verification by submitting the profile directly |
 | Get Cardholder List | POST | `/open-api/v1/cardholder/list` | Get current cardholder list |
 | Get Cardholder Details | GET | `/open-api/v1/cardholder/{cardholder_no}/info` | Get cardholder's card list; can verify authentication status |
 

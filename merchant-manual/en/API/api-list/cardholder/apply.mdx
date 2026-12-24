@@ -33,21 +33,19 @@ KeySecure sandbox and production use the same Sumsub recipient `clientId`: `chai
 ## Request Body
 
 <ParamField body="cardholder_no" type="string">
-  Cardholder order number (**required when updating authentication**).
+  The cardholder order number assigned by KeySecure, distinct from the merchant-assigned `cardholder_unique_no`.
+
+  - **First application:** Omit this field rather than sending an empty string. Save `data.cardholder_no` from the response once the application is accepted.
+  - **Resubmission:** Resubmit only if the status is `Rejected` and `can_resubmit` is `true` in the [cardholder status notification](/en/API/api-list/webhook/cardholder-status). You must provide `data.cardholder_no` from the first response and reuse the original `cardholder_unique_no`.
 </ParamField>
 
-<ParamField body="cardholder_unique_no" type="string" required >
-  Merchant-side unique cardholder number (maximum 64 characters). Only letters, digits, colon, underscore, and hyphen are allowed.
+<ParamField body="cardholder_unique_no" type="string" required>
+  Merchant-side cardholder number, unique within your merchant account. Reuse the original value when resubmitting. Up to 64 characters. Only letters, digits, colons, underscores, and hyphens are allowed.
 </ParamField>
 
 <ParamField body="sumsub_share_token" type="string" required placeholder="your_sumsub_share_token">
   Sumsub shareToken.
 </ParamField>
-
-<Note>
-- **Create new**: Do not pass `cardholder_no`; provide `cardholder_unique_no` + `sumsub_share_token`.
-- **Update authentication**: Pass `cardholder_no`, and `cardholder_unique_no` must match the record on the platform.
-</Note>
 
 ## Field Validation Guidelines
 
@@ -75,9 +73,11 @@ Sumsub generates the corresponding English fields, and the generated English fie
 
 ### Duplicate Submission (Deduplication)
 
-`cardholder_unique_no` is the deduplication key for the first application. Submitting the same unique number again returns **2001** (cardholder already exists) and does not return the result of the first submission.
+KeySecure uses `cardholder_unique_no` to detect duplicate first applications. A duplicate returns **2001** (cardholder already exists) without the original result.
 
-If a request times out or the result is unknown due to a network error, call [Get Cardholder List](/en/API/api-list/cardholder/list) and filter by `cardholder_unique_no` first. Do not resubmit if a result is found; retry with the same unique number only if nothing is found.
+After a rejection, check `can_resubmit` in the [cardholder status notification](/en/API/api-list/webhook/cardholder-status). If it is `true`, resubmit with the original `cardholder_no` and `cardholder_unique_no`. This updates the same cardholder’s application, so the duplicate check for first applications does not apply.
+
+If the first application times out or a network error leaves its outcome unknown, call [Get Cardholder List](/en/API/api-list/cardholder/list) and filter by `cardholder_unique_no` first. Retry with the original `cardholder_unique_no` only if no record is found.
 
 For the general rules, including concurrent submissions and what to do when the result is unknown, see [Idempotency and Retries](/en/API/api-list/common/idempotency).
 
@@ -95,7 +95,7 @@ For the general rules, including concurrent submissions and what to do when the 
   Response data.
 
   <Expandable title="data">
-    <ResponseField name="cardholder_no" type="string">Cardholder order number</ResponseField>
+    <ResponseField name="cardholder_no" type="string">Cardholder order number assigned by KeySecure. Save it for resubmission after a rejection.</ResponseField>
     <ResponseField name="cardholder_unique_no" type="string">Merchant-side unique cardholder number</ResponseField>
     <ResponseField name="status" type="string">Status of this authentication record. A successful create or update currently returns `In_progress`. See [Constants - Cardholder Status](/en/API/constants#cardholder-status)</ResponseField>
   </Expandable>

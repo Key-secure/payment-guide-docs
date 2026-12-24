@@ -21,11 +21,11 @@ title: 业务流程说明
 | 是否需要 Sumsub | 需要：商户自行开通 Sumsub、配置审核级别，并在 Sumsub 中将 ChainUp（`clientId: chainup.com_135887`）添加为接收方 | 不需要 |
 | 商户提交的内容 | Sumsub `shareToken`（默认 20 分钟有效，使用后失效） | 持卡人基本信息、加密后的证件号，以及先通过 [上传文件](/cn/API/api-list/file/upload) 取得的附件；必填项因卡 BIN 而异，见接口说明 |
 | 认证结果 | [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) 推送终态，也可查询持卡人 | 同左 |
-| 认证失败后 | 生成新的 `shareToken` 后再次提交 | 带上 `cardholder_no` 再次提交 |
+| 认证失败且允许重提 | 传入原 `cardholder_no` 和新的 `shareToken` | 修正资料后传入原 `cardholder_no` |
 | 使用前提 | 完成上述 Sumsub 配置 | 商户开通的卡 BIN 须支持资料模式，否则返回 2016 |
 
 <Note>
-两种方式无需单独开通，可以同时使用，不同持卡人可以走不同方式。`cardholder_unique_no` 在两种方式间共用，不能重复。
+两种方式无需单独开通，不同持卡人可以使用不同方式。首次申请时不传 `cardholder_no`。两种方式共用 `cardholder_unique_no`，不同持卡人不能使用同一编号。同一持卡人重新提交时，须沿用首次申请的 `cardholder_unique_no`。
 </Note>
 
 下方流程以 ShareToken 模式为例。
@@ -43,8 +43,8 @@ title: 业务流程说明
 | 接口 | 方法 | 路径 | 说明 |
 | --- | --- | --- | --- |
 | 获取 Token | GET | `/open-api/v1/merchant/token` | 仅 Access-Token 凭证（过渡期）使用；签名凭证无需调用，见 [请求签名](/cn/API/signature/request-signing) |
-| **持卡人认证申请（ShareToken 模式）** | POST | `/open-api/v1/cardholder/apply` | 通过这个接口完成持卡人创建和认证；持卡人认证失败后，可以通过该接口完成认证信息更新和重新发起认证 |
-| **持卡人认证申请（资料模式）** | POST | `/open-api/v1/cardholder/profile/apply` | 直接提交持卡人资料完成创建和认证；认证失败后传 `cardholder_no` 重新提交 |
+| **持卡人认证申请（ShareToken 模式）** | POST | `/open-api/v1/cardholder/apply` | 使用 Sumsub `shareToken` 申请持卡人认证 |
+| **持卡人认证申请（资料模式）** | POST | `/open-api/v1/cardholder/profile/apply` | 直接提交持卡人资料申请认证 |
 | 获取持卡人列表 | POST | `/open-api/v1/cardholder/list` | 获取当前持卡人的列表 |
 | 获取持卡人详细信息 | GET | `/open-api/v1/cardholder/{cardholder_no}/info` | 获取持卡人的卡片列表；可用于验证认证状态 |
 

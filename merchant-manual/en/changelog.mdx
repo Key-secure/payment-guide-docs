@@ -34,7 +34,7 @@ description: Merchant documentation and API changes
   - [Cardholder Status Notification](/en/API/api-list/webhook/cardholder-status) `Cardholder_status_update` — Reports the final verification result.
   - [Reserve Fund Deposit Notification](/en/API/api-list/webhook/reserve-fund-deposit) `Reserve_fund_deposit` — Reports deposits in progress and successful deposits.
   - [Reserve Fund Change Notification](/en/API/api-list/webhook/reserve-fund-changed) `Reserve_fund_changed` — Reports reserve fund balance changes.
-  - [Wallet Binding OTP Notification](/en/API/api-list/webhook/card-binding-otp) `Card_binding_otp` — Channel 02 only. Sends the binding code when platform email is disabled.
+  - [Wallet Binding OTP Notification](/en/API/api-list/webhook/card-binding-otp) `Card_binding_otp` — Channel 02 only. If you disable KeySecure email notifications, you must receive this webhook and deliver the code to the cardholder.
   - [Wallet Binding Failure Notification](/en/API/api-list/webhook/card-binding-failed) `Card_binding_failed` — Channel 02 only. Reports why wallet binding failed.
 
   **Changes to existing webhooks and retry rules**
@@ -73,7 +73,7 @@ description: Merchant documentation and API changes
   - Cardholder profile attachments are submitted in one `files` list (each item is `type` + `file_no`). Gender is required for all channels
   - Profile fields are validated by card BIN. The ID front is required for all channels. Channel 01: a selfie is required; the back of a mainland China ID card is required. Channel 02: the liveness result is required; the back of an ID card is required; handheld ID photo and address proof are optional; for nationalities in the [KYC restricted regions](/en/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions), only passport + overseas visa/residence permit is supported
   - Wallet binding OTP [Card_binding_otp](/en/API/api-list/webhook/card-binding-otp) and binding failure [Card_binding_failed](/en/API/api-list/webhook/card-binding-failed) are available for Channel 02 in this release
-  - Platform email is on by default. Turning it off enables `Card_binding_otp` and stops template emails to cardholders. In-app messages and app pushes continue. The platform can fall back to email before delivery if the callback URL is missing. A failed callback does not trigger an email.
+  - By default, KeySecure emails wallet binding codes directly to cardholders. If you disable email notifications, KeySecure stops sending template emails and sends you `Card_binding_otp` instead. You must deliver the code to the cardholder. In-app messages and push notifications are unaffected. KeySecure falls back to email for pre-delivery issues such as a missing notification URL, but not after a webhook attempt fails.
   - [Request Headers](/en/API/api-list/common/request-headers): merchant callbacks support signature V2 (`Sign-Version`). Existing merchants stay on V1; new merchants default to V2; the version is switched per merchant
   - [Error Codes](/en/API/error-codes): added 2012–2017, 5001–5004, 6001–6005, and 6007
 </Update>

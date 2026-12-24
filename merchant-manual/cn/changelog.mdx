@@ -34,7 +34,7 @@ description: 商户文档与接口变更记录
   - [持卡人状态通知](/cn/API/api-list/webhook/cardholder-status) `Cardholder_status_update` — 推送持卡人认证最终结果。
   - [备付金充值状态通知](/cn/API/api-list/webhook/reserve-fund-deposit) `Reserve_fund_deposit` — 推送充值中和充值成功两种状态。
   - [备付金变动通知](/cn/API/api-list/webhook/reserve-fund-changed) `Reserve_fund_changed` — 推送备付金账户余额变动。
-  - [钱包绑卡验证码通知](/cn/API/api-list/webhook/card-binding-otp) `Card_binding_otp` — 仅限 Channel 02，关闭平台邮件后向商户推送绑卡验证码。
+  - [钱包绑卡验证码通知](/cn/API/api-list/webhook/card-binding-otp) `Card_binding_otp` — 仅限 Channel 02。关闭 KeySecure 邮件通知后，商户须接收该通知并自行将验证码发送给持卡人。
   - [钱包绑卡失败通知](/cn/API/api-list/webhook/card-binding-failed) `Card_binding_failed` — 仅限 Channel 02，推送钱包绑卡失败原因。
 
   **已有回调调整与重试规则**
@@ -73,7 +73,7 @@ description: 商户文档与接口变更记录
   - 持卡人资料的附件统一通过 `files` 列表提交（每项为 `type` + `file_no`），性别统一必填
   - 持卡人资料按卡 BIN 校验必填项。证件正面均必填。Channel 01：自拍必填，中国大陆身份证反面必填。Channel 02：活体结果必填，身份证反面必填，手持照、地址证明选填；国籍属于 [KYC 限制区域](/cn/FAQ/restricted-scenarios-and-regions#kyc-restricted-regions) 时仅支持护照 + 海外签证/海外居住证
   - 钱包绑卡验证码 [Card_binding_otp](/cn/API/api-list/webhook/card-binding-otp)、绑卡失败 [Card_binding_failed](/cn/API/api-list/webhook/card-binding-failed) 本期仅 Channel 02
-  - 平台邮件默认开启。关闭后改为推送 `Card_binding_otp`，并停发该商户持卡人的模板邮件。站内信和 App 推送继续发送。未配置回调地址等发送前异常仍由平台发邮件，回调发起后失败不补发邮件。
+  - KeySecure 默认通过邮件向持卡人发送绑卡验证码。关闭邮件通知后，KeySecure 停发模板邮件，改向商户推送 `Card_binding_otp`，由商户自行将验证码发送给持卡人。站内信和 App 推送不受影响。若发起通知前发现未配置通知地址等异常，KeySecure 会改发邮件；通知发起后即使失败也不补发邮件。
   - [请求头参数](/cn/API/api-list/common/request-headers)：商户回调支持签名 V2（`Sign-Version`）。存量商户保持 V1，新商户默认 V2，按商户切换
   - [错误码](/cn/API/error-codes)：补充 2012～2017、5001～5004、6001～6005、6007
 </Update>
