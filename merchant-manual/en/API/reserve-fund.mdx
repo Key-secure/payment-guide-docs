@@ -22,6 +22,12 @@ The addresses above are token contract addresses, not deposit addresses. Before 
 
 Open the reserve fund deposit page in the merchant portal. Select the currency for your environment, obtain the deposit address, and transfer funds from an external wallet. You can check the deposit status in the merchant portal. See [Reserve Fund Management](/en/feature-guide/finance/reserve) for details.
 
-### Option 2: Deposit via API (Coming Soon)
+### Option 2: Deposit via API
 
-Once available, merchants will be able to obtain a deposit address via API and receive a notification from the platform when the deposit is credited. Until then, use the merchant portal to make deposits.
+Reserve fund deposits via API are available in both sandbox and production. Use the API to obtain a deposit address and an estimated quote, transfer funds from an external wallet, and track the deposit via webhooks.
+
+1. Call [Get Supported Deposit Currencies](/en/API/api-list/account/reserve-fund-deposit-coins) to check which currencies and networks are available in your environment.
+2. Call [Get Reserve Fund Deposit Address and Quote](/en/API/api-list/account/reserve-fund-deposit-preview) to obtain the deposit address, fee, exchange rate, and estimated amount to be credited. The quote does not lock in the exchange rate or create a deposit order.
+3. In your external wallet, select the same currency and network. Verify the deposit address returned in the previous step before transferring funds. Do not send funds to the token contract address.
+4. Use the [Reserve Fund Deposit Notification](/en/API/api-list/webhook/reserve-fund-deposit) webhook to track progress. Match the `Processing` and `Success` notifications using `deposit_no`. Once the funds are credited, KeySecure also sends a [Reserve Fund Change Notification](/en/API/api-list/webhook/reserve-fund-changed).
+5. Call [Get Reserve Fund Deposit List](/en/API/api-list/account/reserve-fund-deposit-list) to verify an individual deposit or [Get Reserve Fund Balance](/en/API/api-list/account/reserve-fund-balance) to check the current balance. Failed deposits do not trigger a deposit status notification, so check the deposit list for failures.
