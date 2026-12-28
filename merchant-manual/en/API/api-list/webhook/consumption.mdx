@@ -3,12 +3,14 @@ title: Consumption Order Notification
 playground: none
 ---
 
-The platform sends a POST request to the configured merchant **Notification URL** when a consumption transaction is created, its status changes, or when fees and merchant information are supplemented.
+KeySecure sends a POST request to your notification URL when a consumption order is created or its status changes.
 
 ## Trigger Scenarios
 
-- Consumption transaction created, transaction status changed (success / failure / reversal / refund).
-- After fee breakdown and merchant information are supplemented, proactively push to the merchant **Notification URL**.
+- A consumption order is created.
+- The order status changes, for example from `Pending` to `Success`.
+
+KeySecure calculates applicable fees when the order is created. Adding fee or merchant details alone does not trigger another notification. See the [Notification Guide](/en/API/api-list/webhook/notification-guide) for handling repeated deliveries.
 
 ## Push Parameters
 

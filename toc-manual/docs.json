@@ -50,7 +50,8 @@
                 "group": "Q&A",
                 "pages": [
                   "cn/FAQ/deposit",
-                  "cn/FAQ/withdrawal"
+                  "cn/FAQ/withdrawal",
+                  "cn/FAQ/atm-withdrawal"
                 ]
               }
             ]
@@ -90,7 +91,8 @@
                 "group": "Q&A",
                 "pages": [
                   "en/FAQ/deposit",
-                  "en/FAQ/withdrawal"
+                  "en/FAQ/withdrawal",
+                  "en/FAQ/atm-withdrawal"
                 ]
               }
             ]

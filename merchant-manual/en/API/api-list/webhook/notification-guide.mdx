@@ -34,15 +34,28 @@ For `Auth`, the top-level `id` is the authorization reference used to sign the V
 
 | Scenario | Does `id` change? |
 | --- | --- |
-| Automatic retry of the same notification | No (the same notification is retried) |
-| Manual resend in the merchant portal | No (the original notification is resent) |
-| A new push for the same business due to a status change (e.g. `Pending → Success`) or fee / merchant information supplementation | Yes (a new `id` is generated for each push) |
+| Automatic retry or manual resend in the merchant portal | No. The notification ID and payload stay the same. |
+| A status change on the same order (e.g. `Pending → Success`) | Yes. The new notification has a new ID. |
 
-When designing idempotency keys:
+Callback signature V2 covers the entire body, including `id` and `action` (see [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification)). V1 covers `data` only; top-level `id` and `action` are not signed (see [Code Utilities](/en/API/code-utils)). Never treat a notification that fails verification as successful, and with V1 do not judge a request legitimate by `id` or `action` alone.
 
-- `id` only identifies one notification delivery and must not be used as the business idempotency key; a single business order number (e.g. `consume_no` of a consumption notification) can map to multiple notifications with different `id` values.
-- Implement business idempotency on the business order number in `data` plus status or event, advance statuses in order, and ignore duplicate arrivals of a status already processed.
-- Callback signature V2 covers the entire body, including `id` and `action` (see [Callback Verification and Auth Reply Signing](/en/API/signature/callback-verification)). V1 covers `data` only; top-level `id` and `action` are not signed (see [Code Utilities](/en/API/code-utils)). Never treat a notification that fails verification as successful, and with V1 do not judge a request legitimate by `id` or `action` alone.
+### Handling consumption notifications
+
+After verifying the signature, handle delivery, accounting, and order updates separately:
+
+1. **Deduplicate deliveries:** Use `id` to identify repeated deliveries. If processing already succeeded, return `code = 0` again. If it failed, resume the unfinished steps. Receiving an ID before does not mean processing succeeded.
+2. **Prevent duplicate ledger entries:** Track each accounting action by `data.consume_no` and the action performed. Post the purchase amount and each applicable fee only once per order. Different notification IDs do not necessarily represent different orders.
+3. **Update order fields:** Do not let a late `Pending` notification overwrite a confirmed `Success`. Update `fee_detail` and `merchant_info` using the latest valid data. Keep existing values when fields are absent. Updating order details must not repeat completed accounting actions.
+
+**Example: Two `Success` deliveries for the same order**
+
+| Notification ID | Order number | Status | Merchant action |
+| --- | --- | --- | --- |
+| N01 | C01 | `Pending` | Record the pending status. |
+| N02 | C01 | `Success` | Mark the order successful, post the transaction, save the processing result, and return `code = 0`. |
+| N02 (retry) | C01 | `Success` | If processing succeeded but the acknowledgment was lost, return `code = 0` again without posting any entries. |
+
+The second `Success` is a redelivery of the original notification, not a new fee.
 
 ## Manual Resending {#manual-resend}
 
